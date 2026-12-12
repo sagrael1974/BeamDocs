@@ -101,7 +101,9 @@ internal fun PdfViewerPageItem(
     Box(
         modifier = modifier
             .documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = config.keepScreenSize)
-            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
+            // Merged, so TalkBack stops on the page once and hears the counter with it; a retry
+            // button stays its own stop.
+            .then(if (description != null) Modifier.semantics(mergeDescendants = true) { contentDescription = description } else Modifier)
     ) {
         state.peek?.let { PdfViewerPagePeekLayer(it) }
         Box(

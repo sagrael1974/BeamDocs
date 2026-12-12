@@ -181,7 +181,11 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
             contentAlignment = Alignment.Center
         ) {
             PdfViewerPageItem(
-                state = model.pageItemState(pageIndex, peekVisibility = { pagerState.peekVisibility(pageIndex) }),
+                // A zoomed page locks paging, so it offers no next page meanwhile.
+                state = model.pageItemState(
+                    pageIndex,
+                    peekVisibility = { if (model.userScrollEnabled) pagerState.peekVisibility(pageIndex) else 0f }
+                ),
                 callbacks = model.pageItemCallbacks(pageIndex),
                 config = model.pageItemConfig()
             )

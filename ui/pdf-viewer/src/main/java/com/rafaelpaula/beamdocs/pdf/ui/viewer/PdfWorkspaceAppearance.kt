@@ -73,7 +73,7 @@ enum class PdfWorkspaceAppearance {
  * must be at least the arc's depth on the diagonal, r * (1 - 1/sqrt 2), or the arc cuts into the
  * page (`PdfWorkspaceTrayHeightTest`).
  */
-data class PdfWorkspacePageInsets(val horizontal: Dp, val top: Dp, val bottom: Dp) {
+internal data class PdfWorkspacePageInsets(val horizontal: Dp, val top: Dp, val bottom: Dp) {
     val totalHorizontal: Dp get() = horizontal * 2
     val totalVertical: Dp get() = top + bottom
 }
@@ -84,7 +84,7 @@ internal val PdfWorkspaceAppearance.trayCornerRadius: Dp
         PdfWorkspaceAppearance.PostScanBoard -> BeamPreviewContainerRadius
     }
 
-val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
+internal val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
     get() = when (this) {
         PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.pageContentPadding.let { PdfWorkspacePageInsets(it, it, it) }
         // The board sets the page well inside the container; the bottom keeps room for the counter.

@@ -17,7 +17,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -73,6 +75,9 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
         show(pageCount = 1, slots = mapOf(0 to ready(AndroidColor.WHITE)))
 
         composeRule.onAllNodesWithContentDescription(description(1, 1)).assertCountEquals(1)
+        // One TalkBack stop for the page: the counter and the page's own description merged.
+        composeRule.onNodeWithContentDescription(description(1, 1)).assert(hasContentDescription(thumbnail()))
+        composeRule.onAllNodesWithContentDescription(thumbnail()).assertCountEquals(1)
         assertSameBounds("the page node", pageBounds(), composeRule.onNodeWithContentDescription(description(1, 1)).getUnclippedBoundsInRoot())
         composeRule.onAllNodesWithTag(BoardCounterDotTag, useUnmergedTree = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("1 / 1", useUnmergedTree = true).assertCountEquals(0)
@@ -116,7 +121,9 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
 
     @Test
     fun aPinchZoomsWithoutTurningThePageAndADoubleTapFitsAgain() {
-        show(pageCount = 3, slots = (0 until 3).associateWith { ready(AndroidColor.WHITE) })
+        show(pageCount = 3, slots = mapOf(0 to ready(AndroidColor.WHITE), 1 to ready(Green), 2 to ready(AndroidColor.WHITE)))
+        val (_, fitted) = captureWithPage()
+        assertTrue("no peek before the pinch", greenBeside(fitted) > MinPeekPixels)
 
         composeRule.onNodeWithTag(TrayTag).performTouchInput { pinchAboutCenter(60f, 160f) }
         composeRule.waitForIdle()
@@ -124,11 +131,20 @@ class PdfWorkspacePostScanPreviewInstrumentedTest {
         assertTrue("pinch scale $zoomed", zoomed > MinZoomed)
         assertEquals(0, state.visiblePage)
         assertEquals(0, selectedDot())
+        // Paging is locked while the page is zoomed, so the next page does not peek.
+        assertEquals("peek while zoomed", 0, greenBeside(fitted))
 
         composeRule.onNodeWithTag(TrayTag).performTouchInput { doubleClick(center) }
         composeRule.waitForIdle()
         assertEquals(1f, composeRule.runOnIdle { scales.getValue(0) }, Exact)
         assertEquals(0, state.visiblePage)
+        assertTrue("no peek after fitting again", greenBeside(fitted) > MinPeekPixels)
+    }
+
+    /** Green (the next page's bitmap) beside the fitted page's rect, in a fresh capture. */
+    private fun greenBeside(page: android.graphics.Rect): Int {
+        val image = composeRule.onNodeWithTag(TrayTag).captureToImage().asAndroidBitmap()
+        return pixelsRightOf(image, page, margin = 0.dp).count { (_, _, pixel) -> greenish(pixel) }
     }
 
     @Test
