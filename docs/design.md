@@ -616,7 +616,7 @@ redesignB:
       input-field: 24dp  # since postscan-b P2 read through BeamReviewShapes (theme/BeamReviewShapes.kt) for PostScan's name, folder and Smart cards
       search-field: 999dp
       bento-tile: 28dp  # = xl
-      preview-container: 36dp
+      preview-container: 36dp  # since postscan-b P3 read through BeamPreviewContainerRadius (theme/BeamPreviewContainerRadius.kt) for the PostScan preview container; Detail and the viewer keep md
   stateAlpha:
     modal-scrim-light: 0.48  # alpha of the light scrim colour over the page, rgba(11,22,64,0.48)
     modal-scrim-dark: 0.60  # alpha of the dark scrim colour (black) over the page (D4d)
@@ -998,7 +998,7 @@ Professional value, or is not a colour:
 | `selectionBarContent` | `selection-bar-content` (slice 2.3b, the selection bar's icons and labels on the `bottom-nav-container` pill; Quiet Professional reads its `text`) |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
-| `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices) |
+| `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices, read through the door `BeamDocumentPaper` by the PostScan preview since postscan-b P3) |
 | not a colour | `isDark` |
 
 The Material 3 `ColorScheme` takes the same keys by role (`primary`, `onPrimary`,
@@ -1326,7 +1326,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `Favorites` | `QuietProfessional` | - |
 | `Folder` | `QuietProfessional` | - |
 | `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; all three are B since `terminy-b`) |
-| `PostScan` | `RedesignB` | `postscan-b-screen` (P2, 2026-12-12): the finished review and the recovery screen of both PostScan destinations and the review handoff curtain, through `PostScanTheme` (`:app`) around `PostScanReviewRoute`, `PostScanReviewSessionRoute` and `PostScanReviewHandoffSurface`; the preview keeps the shared tray until P3. Held by `BeamScreenThemeCallSiteTest` |
+| `PostScan` | `RedesignB` | `postscan-b-screen` (P2, 2026-12-12): the finished review and the recovery screen of both PostScan destinations and the review handoff curtain, through `PostScanTheme` (`:app`) around `PostScanReviewRoute`, `PostScanReviewSessionRoute` and `PostScanReviewHandoffSurface`; the preview renders the board's container since P3 `postscan-b-preview`. Held by `BeamScreenThemeCallSiteTest` |
 | `Detail` | `QuietProfessional` | - |
 | `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |
 | `Settings` | `QuietProfessional` | - |
@@ -1457,7 +1457,12 @@ unless a `BeamUi` token is named):
 
 Row or stack: `postScanBarLayoutFor` (`SaveActions.kt`, `:feature:postscan`) takes the whole buttons' widths
 (padding, icon, gap, label; Save idle and busy) and the font-scale policy flag; Detail keeps
-`beamLabelledBarLayoutFor`. The preview keeps the shared tray until P3. Owner of look and behaviour:
+`beamLabelledBarLayoutFor`. Preview (postscan-b P3 `postscan-b-preview`, the board wins as above): container
+`previewContainer` 36 dp in `surface-low`, page inset 24 / 24 / 62 dp, page rounded at 12 dp on `document-paper`
+(`BeamDocumentPaper`; Rafael 2026-12-12 after the side-by-side: „popraw”), page shadow `BeamElevation.modal`, the
+next page peeking at 0.9 of the page's size, 75 % alpha and 3°, counter pill `bottom-nav-container` at the bottom
+centre with dots for 2-6 pages, wholly below the page (Rafael 2026-12-12: „ta pigułka powinna być poniżej obrazu”,
+over the board's pill on the page edge) (`PdfWorkspaceAppearance.PostScanBoard`, `:ui:pdf-viewer`). Owner of look and behaviour:
 `BeamDocs_UI_System.md` -> PostScanReview; tests `PostScanReviewBInstrumentedTest`,
 `PostScanSaveBarBInstrumentedTest`, `PostScanSurfacesBInstrumentedTest`, `SaveActionsLayoutTest`.
 

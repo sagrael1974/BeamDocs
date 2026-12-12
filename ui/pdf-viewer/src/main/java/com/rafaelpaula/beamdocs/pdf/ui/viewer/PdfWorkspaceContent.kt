@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,7 +27,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
@@ -54,6 +52,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 fun PdfWorkspaceTrayBox(
     pageLayout: PdfWorkspacePageLayout,
     modifier: Modifier = Modifier,
+    /** The same value the host passes in [PdfWorkspaceConfig.appearance]: its insets size the tray. */
+    appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard,
     content: @Composable BoxScope.() -> Unit
 ) {
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
@@ -64,7 +64,8 @@ fun PdfWorkspaceTrayBox(
                     pdfWorkspaceTrayHeight(
                         availableWidth = maxWidth,
                         availableHeight = maxHeight,
-                        pageLayout = pageLayout
+                        pageLayout = pageLayout,
+                        appearance = appearance
                     )
                 ),
             content = content
@@ -85,8 +86,8 @@ fun PdfWorkspaceContent(
         modifier = modifier
             // The frame is the module's, not the host's. Two hosts each picking a radius is how the
             // same surface came to read as two components.
-            .clip(RoundedCornerShape(PdfWorkspaceMetrics.trayCornerRadius))
-            .background(pdfWorkspaceTrayColor())
+            .clip(RoundedCornerShape(config.appearance.trayCornerRadius))
+            .background(pdfWorkspaceTrayColor(config.appearance))
             .semantics {
                 isTraversalGroup = true
                 traversalIndex = PdfWorkspaceTraversalIndex
@@ -99,7 +100,8 @@ fun PdfWorkspaceContent(
                 pdfWorkspaceTargetWidthPx(
                     pageLayout = config.pageLayout,
                     availableWidthPx = maxWidth.toPx().toInt(),
-                    availableHeightPx = maxHeight.toPx().toInt()
+                    availableHeightPx = maxHeight.toPx().toInt(),
+                    pagePaddingPx = config.appearance.pagePaddingPx(this)
                 )
             },
             keepsScreenSize = Snapshot.withoutReadObservation { config.keepPageScreenSize() }
@@ -118,6 +120,11 @@ fun PdfWorkspaceContent(
             targetWidthPx = targetWidthPx,
             pageIndexes = remember(uiState.pageCount) {
                 if (uiState.pageCount > 0) (0 until uiState.pageCount).toList() else listOf(0)
+            },
+            singlePageDescription = if (config.appearance == PdfWorkspaceAppearance.PostScanBoard && uiState.pageCount == 1) {
+                pdfViewerPageDescription(visiblePage = 0, pageCount = 1)
+            } else {
+                null
             }
         )
         val viewerError = uiState.viewerError
@@ -126,28 +133,7 @@ fun PdfWorkspaceContent(
             config.pageLayout == PdfWorkspacePageLayout.Horizontal -> PdfHorizontalWorkspace(model)
             else -> PdfVerticalWorkspace(model)
         }
-        // Placed here rather than by each host: which corner the counter sits in, and how far in,
-        // is the surface's business. A host still decides whether its chrome is faded.
-        if (viewerError == null && uiState.pageCount > 0) {
-            PdfViewerPageIndicator(
-                visiblePage = uiState.visiblePage,
-                pageCount = uiState.pageCount,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .alpha(config.chromeAlpha),
-                format = config.pageIndicatorFormat
-            )
-        }
-        if (config.offersFitPage && viewerError == null) {
-            PdfViewerFitPagePill(
-                page = pageTransforms[uiState.visiblePage],
-                // Half the tray each: the counter keeps the other corner.
-                maxWidth = maxWidth / 2 - PdfWorkspaceMetrics.pageIndicatorPadding * 2,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .alpha(config.chromeAlpha)
-            )
-        }
+        PdfWorkspaceChrome(uiState = uiState, config = config, pageTransforms = pageTransforms, trayWidth = maxWidth)
     }
 }
 
@@ -191,11 +177,15 @@ private fun PdfHorizontalWorkspace(model: PdfWorkspaceRenderModel) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(PdfWorkspaceMetrics.pageContentPadding),
+                .padding(model.config.appearance.pagePadding()),
             contentAlignment = Alignment.Center
         ) {
             PdfViewerPageItem(
-                state = model.pageItemState(pageIndex),
+                // A zoomed page locks paging, so it offers no next page meanwhile.
+                state = model.pageItemState(
+                    pageIndex,
+                    peekVisibility = { if (model.userScrollEnabled) pagerState.peekVisibility(pageIndex) else 0f }
+                ),
                 callbacks = model.pageItemCallbacks(pageIndex),
                 config = model.pageItemConfig()
             )
@@ -225,7 +215,7 @@ private fun PdfVerticalWorkspace(model: PdfWorkspaceRenderModel) {
         state = listState,
         modifier = Modifier.fillMaxSize(),
         userScrollEnabled = model.userScrollEnabled,
-        contentPadding = PaddingValues(PdfWorkspaceMetrics.pageContentPadding),
+        contentPadding = model.config.appearance.pagePadding(),
         verticalArrangement = Arrangement.spacedBy(PdfWorkspaceMetrics.pageSpacing)
     ) {
         items(model.pageIndexes, key = { "pdf-page-$it" }) { pageIndex ->
@@ -245,16 +235,23 @@ private data class PdfWorkspaceRenderModel(
     val targetWidthPx: Int,
     val pageIndexes: List<Int>,
     val zoomedPages: MutableMap<Int, Boolean>,
-    val pageTransforms: MutableMap<Int, DocumentPageTransformState>
+    val pageTransforms: MutableMap<Int, DocumentPageTransformState>,
+    val singlePageDescription: String?
 ) {
     val userScrollEnabled: Boolean
         get() = config.pagingEnabled && zoomedPages.values.none { it }
 
-    fun pageItemState(pageIndex: Int) = PdfViewerPageItemState(
+    /** [peekVisibility] comes from the pager; the board peeks only where the user can page on. */
+    fun pageItemState(pageIndex: Int, peekVisibility: (() -> Float)? = null) = PdfViewerPageItemState(
         pageIndex = pageIndex,
         slot = if (uiState.pageCount == 0) PdfViewerPageSlot.Loading else uiState.slots[pageIndex] ?: PdfViewerPageSlot.Empty,
         thumbnailUri = uiState.thumbnailUri.takeIf { pageIndex == 0 },
-        rotationRequest = config.rotationRequests[pageIndex] ?: 0
+        rotationRequest = config.rotationRequests[pageIndex] ?: 0,
+        description = singlePageDescription,
+        peek = peekVisibility
+            ?.takeIf { config.appearance == PdfWorkspaceAppearance.PostScanBoard && config.pagingEnabled }
+            ?.takeIf { pageIndex + 1 < uiState.pageCount }
+            ?.let { PdfViewerPagePeek(slot = uiState.slots[pageIndex + 1] ?: PdfViewerPageSlot.Empty, visibility = it) }
     )
 
     fun pageItemCallbacks(pageIndex: Int) = PdfViewerPageItemCallbacks(
@@ -273,7 +270,8 @@ private data class PdfWorkspaceRenderModel(
         zoom = config.zoom,
         pageOverlay = config.pageOverlay,
         keepScreenSize = config.keepPageScreenSize,
-        focus = config.pageFocus
+        focus = config.pageFocus,
+        appearance = config.appearance
     )
 }
 
@@ -327,7 +325,9 @@ data class PdfWorkspaceConfig(
      * Whether a page the user has zoomed in offers "Fit page" in the tray's top-left corner. The
      * Fill and Sign editor only: the plain viewer fits a page with a double tap.
      */
-    val offersFitPage: Boolean = false
+    val offersFitPage: Boolean = false,
+    /** The surface's look; only post-scan picks [PdfWorkspaceAppearance.PostScanBoard]. */
+    val appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
 )
 
 /** The shared empty overlay: a default lambda literal would make two equal configs unequal. */
