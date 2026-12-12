@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
@@ -183,7 +184,7 @@ class PostScanSaveBarBInstrumentedTest {
                                     onDiscard = {},
                                     onActionsHeightChanged = {}
                                 ),
-                                smartStripFocusRequester = FocusRequester()
+                                smartStripFocusRequester = remember { FocusRequester() }
                             )
                         }
                     }

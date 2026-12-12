@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
@@ -276,7 +277,7 @@ class PostScanReviewBInstrumentedTest {
                                     onDiscard = {},
                                     onActionsHeightChanged = {}
                                 ),
-                                smartStripFocusRequester = FocusRequester()
+                                smartStripFocusRequester = remember { FocusRequester() }
                             )
                         }
                     }
