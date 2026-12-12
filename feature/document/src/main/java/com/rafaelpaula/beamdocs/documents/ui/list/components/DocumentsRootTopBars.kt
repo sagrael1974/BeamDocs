@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
+import com.rafaelpaula.beamdocs.core.ui.components.TopActionPill
+import com.rafaelpaula.beamdocs.core.ui.components.TopActionPillAction
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsScreenState

@@ -1,4 +1,4 @@
-package com.rafaelpaula.beamdocs.documents.ui.list.components
+package com.rafaelpaula.beamdocs.core.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -32,7 +32,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * so the pill has no per-screen knowledge of import, search or filter.
  */
 @Immutable
-internal data class TopActionPillAction(
+data class TopActionPillAction(
     val icon: ImageVector,
     val contentDescription: String,
     val enabled: Boolean = true,
@@ -49,7 +49,7 @@ internal data class TopActionPillAction(
  * and no shadow, with the icon in `iconPrimary`, [BeamRootControls.headerGap] apart.
  */
 @Composable
-internal fun TopActionPill(
+fun TopActionPill(
     actions: List<TopActionPillAction>
 ) {
     if (actions.isEmpty()) return
