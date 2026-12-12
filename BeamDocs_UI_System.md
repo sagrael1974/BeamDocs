@@ -992,6 +992,11 @@ Rules:
   selection, search and overflow. The due-date screen used to scroll a large
   title with a back arrow inside its list, 8dp lower than the roots; since S4a it is a
   tab root with the top-level header and no back arrow.
+  Exception (2026-12-12, postscan-b P2, the board wins: Rafael „robimy według
+  mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je
+  nadpisujemy”): PostScanReview, its recovery screen and the review handoff
+  curtain draw no Material top app bar; their header is a 48dp round Back
+  button with the title beside it in `headlineLarge` (PostScanReview below).
 - Use `titleLarge` outside these shared headers for app bars, document titles and
   genuinely important cards.
 - Document names should generally allow two lines before ellipsizing.
@@ -1509,6 +1514,14 @@ Start / Home:
   measured with its busy label so saving never flips the layout. The font-scale
   policy still stacks on its own. Decided 2026-09-13 after the slice 15 device
   run found "Dokument speichern" wrapping at 150% with unequal button heights.
+  **Superseded 2026-12-12 (postscan-b P2; Rafael: „robimy według mockupu który
+  stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”):** no equal
+  halves any more. Discard keeps its own width and Save takes the rest of one
+  row while the whole measured buttons fit (Save also with its busy label) and
+  the font-scale policy does not force a stack; otherwise they stack full width,
+  Save above Discard, 12dp apart. PostScan's own rule `postScanBarLayoutFor`
+  replaces the call into `beamLabelledBarLayoutFor`, which stays for the
+  navigation shell and the Detail dock (PostScanReview below).
 - The signing bar's Cancel and Save share one row, split 1:2, only while each
   measured label (Save with its icon) fits its own share on one line; otherwise
   they stack full width, Save above Cancel. The label room comes from the shared
@@ -1908,18 +1921,78 @@ PostScanReview:
 - The review sheet is the only place to confirm, edit or reject a Smart name or
   choose an optional folder. At 150% and 200% font scale its actions wrap or
   stack; no label may be clipped.
+- **Supersedes, 2026-12-12 (postscan-b P2 `postscan-b-screen`, boards
+  `B-PostScan` / `B-PostScan-F1-Ciemny`; Rafael: „robimy według mockupu który
+  stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”)** these lines
+  of the 2026-09-25 entry below: "Current BeamDocs colours, type, components and
+  tokens stay", the row/stack rule `beamLabelledBarLayoutFor`, and the name field
+  "label above, `BeamRadius.lg`". The review, the recovery screen and the review
+  handoff curtain render Redesign B (`BeamScreen.PostScan` through
+  `PostScanTheme`; `docs/design.md` -> Screen registry and "PostScan review").
+  The preview keeps the shared tray and its counter until P3 `postscan-b-preview`.
+  - Header: Back is a 48dp round `TopActionPill` button on `surface` (22dp
+    arrow, `cd_back_button`), then the title in `headlineLarge` (26 / 32 / 800),
+    which may take two lines and is never ellipsized. Title by source through
+    one selector, `postScanTitleRes` (`PostScanReviewChrome.kt`): scan
+    `post_scan_review_scan_title` (`Sprawdź skan`), import
+    `post_scan_review_short_title` (`Sprawdź dokument`); an unknown source (the
+    live review before its document loads, a recovery screen whose session is
+    missing, a curtain without a preparing source) the neutral
+    `post_scan_review_short_title`. This is the exception to the subpage
+    `titleLarge` header rule above.
+  - Name field: one card, radius 24 (`BeamReviewShapes.card`), fill `surface`,
+    the label `post_scan_name_label` (`Nazwa`) inside in `BeamType.fieldLabel`
+    (13 / 18 / 700) `primary-label`, the value in `titleLarge`; at rest a 2dp
+    `focused-border` outline; focused a 3dp outline plus a 2dp outer ring in
+    `focused-border` at 40% alpha, so focus differs in width and outline, not
+    in colour alone. No pencil and no clear button (the clear button is its own
+    slice, `postscan-name-clear`). The Smart sheet uses the same field.
+  - Folder card: radius 24, `surface`, a 44dp folder squircle in the folder's
+    tone with its 22dp glyph (`folderVisualsOf`), the label `Folder` in
+    `labelMedium` `text-sub`, the value in `titleMedium` (`Bez folderu` in
+    `primary-label`) and an 18dp chevron; one click target. No folder and a
+    folder id that does not resolve both show `Bez folderu` with the neutral
+    pair and the archive glyph; the handoff curtain shows that placeholder.
+  - Smart card: content, keys, copy and behaviour unchanged (scope R2); radius
+    24 and the B roles `surface`, `smartCont`, `smart`.
+  - Gaps: preview to form 16dp, between cards 8dp, screen sides 16dp.
+  - Action bar (`PostScanSaveBarFrame`, the same frame for the live review and
+    the curtain): band `background` under a 1px `divider` line, padding 14dp
+    above and 20dp below (replaces 12 + 24), sides the screen padding, the
+    system navigation inset below it. Discard: outlined pill, min height 60, its
+    own width, trash icon, `titleSmall`, ink and icon `error`, 1dp
+    `outline-strong` border (the board's border is under 3:1). Save: filled
+    `primary` pill, min height 60, the rest of the row, check icon,
+    `BeamType.primaryActionLabel` (Bricolage 18 / 24 / 800). One row, 10dp
+    apart, while the whole measured buttons fit (label, icon, padding; Save also
+    with its busy label) and the font-scale policy (`BeamUi.adaptivePolicyFor`)
+    does not force a stack; otherwise full width, Save above Discard, 12dp
+    apart. Owner `postScanBarLayoutFor` (`SaveActions.kt`); Detail keeps
+    `beamLabelledBarLayoutFor`.
+  - Hosted surfaces: folder picker and Smart sheet on `surface-high`, discard
+    and create-folder dialogs on `surface-raised` (the shared frames,
+    unchanged); the picker's accent text, the Smart sheet's `Odrzuć sugestię`
+    and the recovery screen's Discard in `primary-label`; the Smart sheet's
+    `Zamknij` in `text-sub`. Discard keeps `BeamDestructiveConfirmDialog` and
+    its callbacks on both surfaces.
+  - Tests: `PostScanReviewBInstrumentedTest`, `PostScanSaveBarBInstrumentedTest`,
+    `PostScanSurfacesBInstrumentedTest`, `SaveActionsLayoutTest`,
+    `ScanFlowCoversBInstrumentedTest`, `PostScanReviewLayoutMatrixInstrumentedTest`,
+    `PostScanTitleResTest`, `PostScanStringsInstrumentedTest`.
 - **Supersedes, 2026-09-25 (PostScan intuitive review; implemented, device QA
   2026-09-25)** the compact Smart-name banner that replaced the name/folder
   rows: plan `docs/codex/POSTSCAN_INTUITIVE_REVIEW_PLAN.md`,
   slices 1-4. Current BeamDocs colours, type, components and tokens stay; the
-  change is layout behaviour.
+  change is layout behaviour (colours, type and tokens superseded 2026-12-12
+  above).
   - Order: preview, then the values Save commits (name, folder), then the
     optional Smart card, then the import note. The values are never hidden or
     replaced by a proposal.
   - The Save/Discard actions own their own layout slot at the bottom; content
     ends above them with no double bottom padding. Their height is measured,
     not estimated, and the same measurement positions the snackbar. The
-    row/stack rule stays `beamLabelledBarLayoutFor` and is not copied.
+    row/stack rule stays `beamLabelledBarLayoutFor` and is not copied
+    (superseded 2026-12-12: PostScan's own `postScanBarLayoutFor`, above).
   - Preview height limit: `A` is the height above the actions, `F` the measured
     form with its spacing (independent of the animated preview height). Limit =
     `clamp(A - F, BeamUi.Preview.postScanHeight, max(postScanHeight, 70% A))`.
@@ -1938,8 +2011,12 @@ PostScanReview:
     PDF is being touched, an overlay is open or the form is scrolled past its
     start; only the latest target is applied afterwards. Orientation or window
     size changes and disabled system animations apply the height instantly.
-  - The Smart card shows `Sugerowana nazwa` (up to two lines) and, when present,
-    `Sugerowany folder`, with one `Sprawdź` action opening the review sheet.
+  - The Smart card shows `Proponowana nazwa` (up to two lines) and, when
+    present, `Proponowany folder`, with one `Sprawdź` action opening the review
+    sheet. (Corrected 2026-12-12 to the app's copy, observed: the keys
+    `smart_row_suggested_name` / `smart_row_suggested_folder` have read
+    `Proponowana` / `Proponowany` since the 2026-08-22 baseline; the earlier
+    `Sugerowana` / `Sugerowany` came from the plan. No product change.)
     The whole card is one touch target and one accessibility node with the
     Button role; its description carries the full values. At large font scale
     the action moves under the content and is never ellipsized. Analysis and
@@ -1953,7 +2030,8 @@ PostScanReview:
     shared `BeamBottomSheet` surface.
   - The screen and sheet share one local name field: label above, `BeamRadius.lg`,
     existing colours, border and type, multi-line; IME Done only closes the
-    keyboard.
+    keyboard. (Look superseded 2026-12-12: label inside, radius 24, above; one
+    shared field, multi-line and IME Done unchanged.)
   - The PostScan page counter reads `1 / N` with the full TalkBack description,
     as an opt-in of the shared viewer; Detail keeps its current counter.
 

@@ -613,7 +613,7 @@ redesignB:
     bottom-shell-inner: 999dp
     withoutTokenToday:
       document-row: 24dp
-      input-field: 24dp
+      input-field: 24dp  # since postscan-b P2 read through BeamReviewShapes (theme/BeamReviewShapes.kt) for PostScan's name, folder and Smart cards
       search-field: 999dp
       bento-tile: 28dp  # = xl
       preview-container: 36dp
@@ -633,6 +633,7 @@ redesignB:
     fab-and-settings-icons: circle
     chips-navigation-commit-buttons: pill
     favorites-header-counter: sunny 12-point shape, the only place it is used
+    postscan-review-card: the name field, folder card and Smart card of the post-scan review, radius 24 (input-field) under Redesign B, BeamRadius.lg under Quiet Professional; one public door BeamReviewShapes.card / cardRadius, so no feature file names a Redesign B token (postscan-b P2, 2026-12-12)
     document-thumbnail: on Redesign B document lists a 48x58 tray, radius 12, filled with the document's folder tone container (unfiled = bez-folderu), holding a 40x52 page preview bottom-centred with top corners 8 (S3-B3a1, Rafael D8 2026-12-09, supersedes the 2026-12-08 interim neutral surfaceRaised tray and the thin-frame-only rule); Quiet Professional keeps the 80 dp square
   largeFont:
     bento-tiles: min height, never a fixed height; one column from font scale 1.5
@@ -1011,7 +1012,7 @@ roles for F4 and the screen slices:
 `overdue-card-outline`, `snackbar-container`, `snackbar-message`,
 `snackbar-action`, `snackbar-dismiss`, `document-paper` and
 `favorites-counter-*` (`last-scan-tile-*` left the named roles in slice 2.2, `bottom-shell-surface` in slice 2.3a: the palette field `bottomShellSurface` reads it for the shell's band). Their consumers (`BeamSnackbarHost`, the PostScan Discard
-and Smart sheet Reject outlines, `BeamBottomSheet` scrim, the home tiles) stay
+and Smart sheet Reject outlines (B since postscan-b P2, 2026-12-12), `BeamBottomSheet` scrim, the home tiles) stay
 on the Quiet Professional roles until the named screen slice; the snackbar host
 reads the four `snackbar-*` roles since F4a. `primary-label` left the named roles
 in step 2 slice 2.1: the palette field `primaryLabel` reads it, and components
@@ -1433,6 +1434,33 @@ the name column; only a word too wide even for `titleLarge` may break. Look and 
 "Folder interior (S3-B3c)"; behaviour and tests: `BeamDocs_App_Flow.md` -> Folders -> Dokumenty ->
 "Folder interior (S3-B3c)".
 
+PostScan review (postscan-b P2 `postscan-b-screen`, 2026-12-12; boards `B-PostScan` / `B-PostScan-F1-Ciemny`;
+the board wins, Rafael „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”): the review, the recovery screen and the review handoff curtain render B
+(registry row `PostScan` below). Roles: page `background`; cards `surface`; name label `primary-label`;
+folder label `text-sub`; Discard ink and icon `error` with a 1 dp `outline-strong` border (B1: the board's
+`#E8B4A4` is 1.67:1, under the 3:1 outline rule; 38 % alpha when disabled); Save `primary` / `on-primary`; bar
+band `background` under a 1 px `divider` line. Type: title `headline-large`, name label `field-label`, name
+value `title-large`, folder label `label-medium`, folder value `title-medium`, Discard `title-small`, Save
+`primary-action-label`. Sizes (`BeamReviewMetrics` in `theme/BeamReviewShapes.kt`, outside the raw-dp ratchet,
+unless a `BeamUi` token is named):
+
+| Element | Value |
+|---|---|
+| Header | Back 48 dp round `TopActionPill` (22 dp arrow), title beside it 12 dp apart; padding 12 start / 16 end / 20 top / 8 bottom (`BeamUi.space*`; board 22 top, token 20) |
+| Review cards | radius 24 (`BeamReviewShapes`, shape row `postscan-review-card`) |
+| Name field | outline 2 dp at rest, 3 dp focused plus a 2 dp outer ring in `focused-border` at 40 % alpha (B2); padding 16 start / 12 end / 12 top / 12 bottom |
+| Folder card | squircle 44 dp, glyph 22 dp, chevron 18 dp; padding 10 start / 16 end / 10 top / 10 bottom, 12 dp between squircle, text and chevron (board 14 end, token 16) |
+| Gaps | preview to form 16 dp, between cards 8 dp, screen sides 16 dp |
+| Bar band | padding 14 dp top, 20 dp bottom (B5, replaces 12 + 24), sides the screen padding; the system navigation inset below it |
+| Action pills | min height 60 dp, padding 22 dp each side, icon 20 dp (`BeamUi.iconMd`), icon to label 8 dp |
+| Row / stack | row gap 10 dp (`BeamUi.space10`); stack gap 12 dp (`BeamUi.space12`), Save above Discard |
+
+Row or stack: `postScanBarLayoutFor` (`SaveActions.kt`, `:feature:postscan`) takes the whole buttons' widths
+(padding, icon, gap, label; Save idle and busy) and the font-scale policy flag; Detail keeps
+`beamLabelledBarLayoutFor`. The preview keeps the shared tray until P3. Owner of look and behaviour:
+`BeamDocs_UI_System.md` -> PostScanReview; tests `PostScanReviewBInstrumentedTest`,
+`PostScanSaveBarBInstrumentedTest`, `PostScanSurfacesBInstrumentedTest`, `SaveActionsLayoutTest`.
+
 Logo (Rafael, 2026-11-25, canvas board B-Logo-Kolory): option **A Granat
 nocny** - the existing B + beam shape (`splash_logo` paths) on a navy
 `#0B1640` splash and launcher background, letters `#D6E2FF`, beam `#4F8BFF`,
@@ -1489,7 +1517,11 @@ Large font (150% and 200%):
   full-width pill, 16 dp from the end, when A does not fit and always from
   font scale 1.5; **C** as B with the tabs in a 2 x 2 grid (radius 36 dp) when
   B does not fit either. Every destination stays labelled and no label is
-  clipped. `beamLabelledBarLayoutFor` stays for Detail and PostScan.
+  clipped. `beamLabelledBarLayoutFor` stays for Detail and PostScan
+  (PostScan superseded 2026-12-12, postscan-b P2, the board wins: Rafael
+  „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”;
+  PostScan's bar has its own rule, `postScanBarLayoutFor`, see "PostScan
+  review" above; Detail keeps `beamLabelledBarLayoutFor`).
 - A tab beside a 72 dp FAB is (width - 24 - 10 - 72 - 12) / 4: 73.5 dp at
   412 dp and 60.5 dp at 360 dp (the earlier "~64" left out the pill's 6 dp
   padding). Measured on the emulator (`BottomNavTabsInstrumentedTest`,
