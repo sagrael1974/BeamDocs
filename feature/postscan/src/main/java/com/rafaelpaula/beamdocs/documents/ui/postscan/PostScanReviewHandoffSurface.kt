@@ -49,8 +49,9 @@ fun PostScanReviewHandoffSurface(
         modifier = modifier.fillMaxSize(),
         containerColor = palette.bg,
         topBar = {
-            // The review's own header with the shell's source, so the title never switches when the
-            // curtain lifts. Its Back does nothing: the shell eats every tap while the curtain is up.
+            // The review's own header with the shell's source, so the title does not switch when the
+            // curtain lifts while the shell knows the source (without one: the neutral title, B9). Its
+            // Back does nothing; the curtain's controls reach no-op callbacks, the shell eats the rest.
             PostScanReviewHeader(
                 title = stringResource(postScanTitleRes(source)),
                 onBack = {}
