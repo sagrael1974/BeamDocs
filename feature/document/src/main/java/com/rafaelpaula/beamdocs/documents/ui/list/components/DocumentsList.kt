@@ -54,6 +54,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListPresentation
+import com.rafaelpaula.beamdocs.documents.ui.list.clearDocumentListFilters
 import com.rafaelpaula.beamdocs.documents.ui.list.documentListGapBefore
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
@@ -151,7 +152,8 @@ internal fun DocumentsList(
 /**
  * The empty list. A list scoped to one folder keeps its hero (S3-B3c): an empty folder shows
  * [FolderEmptyState], an empty `Bez folderu` its own sentence of [FilteredEmptyState] under the
- * neutral hero. Both ways out call the one reset below.
+ * neutral hero. [emptyListOffersReset] is asked once: its answer decides both links and the pill,
+ * with inline Search open or closed, and every way out calls the one [clearDocumentListFilters].
  */
 @Composable
 private fun DocumentsListEmpty(
@@ -161,11 +163,10 @@ private fun DocumentsListEmpty(
     interior: FolderInterior?,
     modifier: Modifier
 ) {
-    val onResetFilters = {
-        onAction(DocumentsAction.SearchQueryChanged(""))
-        onAction(DocumentsAction.SetFilter(FolderFilter.All))
-        onAction(DocumentsAction.SetCategoryFilter(null))
-        onAction(DocumentsAction.SetQuickFilter(null))
+    val onResetFilters: (() -> Unit)? = if (emptyListOffersReset(filters.documentListFilter)) {
+        { clearDocumentListFilters(onAction) }
+    } else {
+        null
     }
     val filteredEmptyState = @Composable { stateModifier: Modifier ->
         FilteredEmptyState(

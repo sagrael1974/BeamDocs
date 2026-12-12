@@ -10,17 +10,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import kotlin.math.abs
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -69,6 +74,64 @@ class FilteredEmptyStateActionInstrumentedTest {
         buttonNode.performClick()
         composeRule.waitForIdle()
         assertTrue("one tap, one call of the reset: $clicks", clicks == 1)
+    }
+
+    /** AC7, rule M1: an eligible empty folder list draws the text link, and its click is the reset. */
+    @Test
+    fun emptyFolderKindWithTheResetDrawsTheLinkAndItsClickReachesTheReset() {
+        var resets = 0
+        showFilteredFolderEmptyState(documentListFilter = null, onResetFilters = { resets += 1 })
+
+        val link = composeRule.activity.getString(R.string.empty_folder_view_all_documents)
+        composeRule.onNode(hasText(link) and hasClickAction()).assertExists().performClick()
+        composeRule.waitForIdle()
+        assertEquals("one tap, one call of the reset", 1, resets)
+    }
+
+    /** AC7, rule M1: without the reset (a nested list) the empty folder kind draws no link at all. */
+    @Test
+    fun emptyFolderKindWithoutTheResetDrawsNoLink() {
+        showFilteredFolderEmptyState(documentListFilter = DocumentListFilter.UNASSIGNED, onResetFilters = null)
+
+        val folderLink = composeRule.activity.getString(R.string.empty_folder_view_all_documents)
+        val viewAll = composeRule.activity.getString(R.string.view_all)
+        composeRule.onNodeWithText(folderLink).assertDoesNotExist()
+        composeRule.onNodeWithText(viewAll).assertDoesNotExist()
+        composeRule.onNode(hasClickAction()).assertDoesNotExist()
+    }
+
+    /** AC7, rule M1: the empty folder with a `null` click keeps motif and sentence and draws no pill. */
+    @Test
+    fun folderEmptyStateWithANullClickDrawsNoPill() {
+        composeRule.setContent {
+            ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
+                FolderEmptyState(onViewAll = null)
+            }
+        }
+
+        composeRule.onNodeWithTag(FolderInteriorTestTags.EmptyFolder).assertExists()
+        composeRule.onNodeWithTag(FolderInteriorTestTags.ViewAllButton).assertDoesNotExist()
+        val label = composeRule.activity.getString(R.string.empty_folder_view_all_documents)
+        composeRule.onNodeWithText(label).assertDoesNotExist()
+    }
+
+    private fun showFilteredFolderEmptyState(
+        documentListFilter: DocumentListFilter?,
+        onResetFilters: (() -> Unit)?
+    ) {
+        composeRule.setContent {
+            ScannerAppTheme(themeMode = ThemeMode.LIGHT) {
+                FilteredEmptyState(
+                    query = "",
+                    documentListFilter = documentListFilter,
+                    currentFilter = FolderFilter.Folder(id = 7L, name = "Synthetic folder"),
+                    quickFilter = null,
+                    hasActiveViewFilter = true,
+                    onClearSearch = {},
+                    onResetFilters = onResetFilters
+                )
+            }
+        }
     }
 
     private fun close(a: Color, b: Color): Boolean =

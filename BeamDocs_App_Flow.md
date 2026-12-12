@@ -953,13 +953,16 @@ colour, with round bar buttons as the Dokumenty root draws them. Contracts
    lists. Tests: C2 (`FolderInteriorHostedInstrumentedTest.c2HeroInLight`,
    `c2HeroInDark`), C3 and C4 (`FolderInteriorLayoutInstrumentedTest`).
 4. **Bar.** Round Back at the start; round Search and the round overflow at the
-   end (P13). No title while the hero is on screen; the folder name in one line
+   end (P13). A folder list whose folder total is 0 draws no Search (item 6,
+   contract "An empty folder list offers only what still makes sense there",
+   invariant 2). No title while the hero is on screen; the folder name in one line
    while it is off screen (P8). The state is one field,
    `DocumentsScreenState.folderHeroOffScreenPage` (keyed by page, so a stale
    write of another page never shows), written by the list and read by the
    bar. Selection shows the count and Close; Search and the overflow cannot be
    reached then. Back returns where it returned before (return map above).
-   Tests: C1, C6, C7 (`FolderInteriorBarHostedInstrumentedTest`).
+   Tests: C1, C6, C7 (`FolderInteriorBarHostedInstrumentedTest`); the empty
+   list's bar: `EmptyFolderListHostedInstrumentedTest.ac9AnEmptyFolderListsBarHoldsOnlyBack`.
 5. **Overflow and sort** (protected: the place of a scan/import entry). The
    overflow holds today's two items with today's visibility: `Importuj PDF`
    (the screen's existing import, `DocumentsImportAction` ->
@@ -975,10 +978,63 @@ colour, with round bar buttons as the Dokumenty root draws them. Contracts
 6. **Empty folder.** Hero with `0 dokumentów`, the folder motif, the sentence
    `empty_folder_documents` and a tonal pill `empty_folder_view_all_documents`
    calling the existing reset (query, folder filter, category filter, quick
-   filter), which shows root `Foldery` in the same entry. A search without
-   hits keeps `clear_search`; an empty unfiled list keeps its own sentence
-   under the neutral hero. Tests: C8 (`FolderInteriorHostedInstrumentedTest.c8*`,
+   filter: `clearDocumentListFilters`), which shows root `Foldery` in the same
+   entry. On a nested list neither the pill nor a link is drawn (contract
+   below). A search without hits keeps `clear_search`; an empty unfiled list
+   keeps its own sentence under the neutral hero. Tests: C8
+   (`FolderInteriorHostedInstrumentedTest.c8*`,
    `FilteredEmptyStateActionInstrumentedTest`).
+   - **An empty folder list offers only what still makes sense there (decided
+     in slice `empty-folder-list`, Rafael 2026-12-11: "Mały slice: 2 i 4",
+     "Tak, buduj" with Q1 a, Q2 a).** A nested list is a document list opened
+     as its own route (`list/{filter}`, a non-null `DocumentListFilter`;
+     opened today: `ALL`, `UNASSIGNED`); the folder total is
+     `HomeViewCounts.inView`, the folder's rows before any query.
+     *Purpose:* an empty folder list offers only what still makes sense there.
+     *Invariants:* (1) An empty nested list offers no reset, as link or as
+     pill, with inline Search open or closed (also on nested `Wszystkie`);
+     Back leaves it. With a query it offers `clear_search` as before. Rule:
+     `emptyListOffersReset` (`components/FilteredEmptyState.kt`), asked once
+     by `DocumentsListEmpty`; the generic link `view_all` also keeps its
+     condition `hasActiveViewFilter`. (2) A folder list whose folder total is
+     0 has no Search button; loading, error and no-hit states keep it; an
+     open Search is never closed by this rule. Rule:
+     `DocumentsScreenModes.folderListOffersSearch` (`documentsScreenModesOf`).
+     (3) Outside nested lists the pill, the generic link and their targets are
+     as before.
+     *Consumers:* `DocumentsListEmpty` -> `FilteredEmptyState`,
+     `FolderEmptyState` (its click is nullable, no default);
+     `documentsScreenModesOf` -> `FolderInteriorTopBarHost` ->
+     `FolderInteriorTopBar` (a `null` Search click draws no button, as
+     Start's bar does).
+     *Tests:* (1) `DocumentListEmptyStateTest` (JVM),
+     `EmptyFolderListHostedInstrumentedTest.ac2AnEmptiedNestedBezFolderuOffersNoReset`,
+     `ac3AFolderShownByPokazOnANestedListAndEmptiedOffersNoPill`,
+     `ac4ANoHitQueryInNestedBezFolderuOffersOnlyClearSearch`,
+     `FilteredEmptyStateActionInstrumentedTest`; (2) `DocumentsScreenModesTest`
+     (JVM), `EmptyFolderListHostedInstrumentedTest.ac9AnEmptyFolderListsBarHoldsOnlyBack`,
+     `ac10TheNoHitResultAfterSearchClosesKeepsSearchInTheBar`,
+     `ac11AFolderEmptiedDuringSearchKeepsTheOldBodyUntilSearchCloses`,
+     `FolderInteriorBarHostedInstrumentedTest.c7DetailKeepsTheFolderAndPositionAndRetryShowsTheSameFolder`;
+     (3) `FolderInteriorHostedInstrumentedTest.c8*`,
+     `EmptyFolderListHostedInstrumentedTest.ac6AnEmptiedUnfiledListOutsideNestedListsKeepsViewAll`.
+     Mutations, each turned the named trials red (2026-12-11, `BeamDocs_D1`):
+     (1) MU1 the rule answers "eligible" for `UNASSIGNED` (JVM rule rows,
+     `ac2`, `ac3`), MU2 the pill ignores the rule (`ac3`); (2) MU4 the rule
+     reads the drawn rows instead of the folder total (the JVM no-hit row,
+     `ac10`), MU5 the rule always answers "Search" (the JVM folder-total-0
+     row, `ac9`); (3) MU3 the eligibility inverted (the JVM rule rows, `ac6`).
+     *Conflict named:* S3-B3c item 4 ("round Search") and item 6 ("the
+     existing reset"), approved by Rafael on 2026-12-10 ("Tak, buduj"); this
+     contract narrows both.
+     (observed) A folder emptied while inline Search is already open keeps the
+     old body (motif, sentence, the text link `empty_folder_view_all_documents`)
+     until Search closes; then the bar has no Search and the body is the empty
+     folder with hero and pill. On a nested list the same body is drawn
+     without the link. (observed) `FilteredEmptyState` picks its sentence by
+     route before the folder filter, so an emptied unfiled list shown by
+     `Pokaż` on nested `Wszystkie` reads `no_documents_title`. Both are
+     queued, not changed here.
 7. **Inline Search** (P12). While inline Search is open the hero and the
    heading are not drawn, with or without hits; Back closes it through the
    existing sequence and they return; the hero count stays the folder's

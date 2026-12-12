@@ -61,7 +61,15 @@ internal data class DocumentsScreenModes(
 
     /** The "Wszystkie" segment renders the content, also while selecting (switch and chips disabled). */
     val showAllDocumentsRoot: Boolean,
-    val hasDocumentsForOverflow: Boolean
+    val hasDocumentsForOverflow: Boolean,
+
+    /**
+     * Whether a folder list's bar offers Search (rule M2): not when the drawn result is
+     * [DocumentsUiState.Success] with a folder total ([HomeViewCounts.inView]) of 0, as there is
+     * nothing to search; loading, error and a no-hit result keep it. It only decides the button:
+     * an open Search is never closed by it.
+     */
+    val folderListOffersSearch: Boolean
 )
 
 internal fun documentsScreenModesOf(
@@ -126,7 +134,9 @@ internal fun documentsScreenModesOf(
         hasDocumentsForOverflow = (uiState as? DocumentsUiState.Success)
             ?.documents
             .orEmpty()
-            .isNotEmpty()
+            .isNotEmpty(),
+        folderListOffersSearch =
+            !(uiState is DocumentsUiState.Success && uiState.homeViewCounts.inView == 0)
     )
 }
 

@@ -38,6 +38,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListActions
  * at the end, drawn as the Dokumenty root header draws its buttons ([TopActionPill]). The folder
  * name stands between them only while the hero is off screen ([heroOnScreen] false). Selection
  * keeps its count and Close; Search and the overflow keep their place but cannot be reached.
+ * [onSearchClick] `null` draws no Search button (a folder list with nothing to search, rule M2).
  * Nested `Wszystkie` and `Ostatnie` keep [DocumentsTopBar].
  */
 @Composable
@@ -47,7 +48,7 @@ internal fun FolderInteriorTopBar(
     selectionCount: Int,
     actions: DocumentsListActions,
     onNavigateBack: () -> Unit,
-    onSearchClick: () -> Unit,
+    onSearchClick: (() -> Unit)?,
     onClearSelection: () -> Unit
 ) {
     val selectionActive = selectionCount > 0
@@ -102,7 +103,7 @@ internal fun FolderInteriorTopBar(
 private fun FolderInteriorBarActions(
     selectionActive: Boolean,
     actions: DocumentsListActions,
-    onSearchClick: () -> Unit
+    onSearchClick: (() -> Unit)?
 ) {
     var overflowExpanded by remember { mutableStateOf(false) }
     Row(
@@ -112,16 +113,18 @@ private fun FolderInteriorBarActions(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeamRootControls.headerGap)
     ) {
-        TopActionPill(
-            actions = listOf(
-                TopActionPillAction(
-                    icon = BeamIcons.Search,
-                    contentDescription = stringResource(R.string.search_documents_pro),
-                    enabled = !selectionActive,
-                    onClick = onSearchClick
+        if (onSearchClick != null) {
+            TopActionPill(
+                actions = listOf(
+                    TopActionPillAction(
+                        icon = BeamIcons.Search,
+                        contentDescription = stringResource(R.string.search_documents_pro),
+                        enabled = !selectionActive,
+                        onClick = onSearchClick
+                    )
                 )
             )
-        )
+        }
         if (actions.overflowVisible) {
             Box {
                 TopActionPill(

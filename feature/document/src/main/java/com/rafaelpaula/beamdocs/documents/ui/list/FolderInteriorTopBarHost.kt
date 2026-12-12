@@ -16,7 +16,9 @@ internal fun DocumentsScreenBinding.folderInteriorName(): String =
 /**
  * The bar of a list scoped to one folder (S3-B3c). It names the folder while the list reports the
  * hero off screen ([DocumentsScreenState.isFolderHeroOnScreen]). The overflow keeps today's rule:
- * shown while the list has documents; Back and Search act as the list's Material bar did.
+ * shown while the list has documents; Back and Search act as the list's Material bar did. Search
+ * is offered as [DocumentsScreenModes.folderListOffersSearch] says (rule M2), as Start's bar passes
+ * a nullable click.
  */
 @Composable
 internal fun FolderInteriorTopBarHost(
@@ -31,7 +33,7 @@ internal fun FolderInteriorTopBarHost(
         selectionCount = selectionCount,
         actions = binding.listActions(state = state, overflowVisible = modes.hasDocumentsForOverflow),
         onNavigateBack = binding.onNavigateBack,
-        onSearchClick = { state.isSearchMode = true },
+        onSearchClick = { state.isSearchMode = true }.takeIf { modes.folderListOffersSearch },
         onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) }
     )
 }

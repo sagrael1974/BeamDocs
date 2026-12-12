@@ -138,7 +138,7 @@ class FolderInteriorHostedInstrumentedTest {
         assertEquals(0, scene.count(hasTestTag(FolderInteriorTestTags.EmptyFolder)))
     }
 
-    /** C8: an empty nested `Bez folderu` keeps its own sentence under the neutral hero. */
+    /** C8: an empty nested `Bez folderu` keeps its own sentence under the neutral hero; no reset (rule M1). */
     @Test
     fun c8AnEmptyNestedBezFolderuKeepsItsSentenceUnderTheNeutralHero() {
         start(ThemeMode.LIGHT, documents = seed().filter { it.folderId != null })
@@ -147,6 +147,7 @@ class FolderInteriorHostedInstrumentedTest {
         assertHero(name = scene.string(R.string.unfiled_documents), count = 0, pair = neutral)
         assertEquals(1, scene.count(hasText(scene.string(R.string.empty_unassigned_documents))))
         assertEquals(0, scene.count(hasTestTag(FolderInteriorTestTags.ViewAllButton)))
+        assertEquals("no view_all link", 0, scene.count(hasText(scene.string(R.string.view_all))))
     }
 
     private fun start(mode: ThemeMode, documents: List<DocumentItem> = seed()) {

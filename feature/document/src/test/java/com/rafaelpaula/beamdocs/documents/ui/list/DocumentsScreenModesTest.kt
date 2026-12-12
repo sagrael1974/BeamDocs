@@ -198,6 +198,39 @@ class DocumentsScreenModesTest {
     }
 
     @Test
+    fun `a folder list with a folder total of 0 offers no Search`() {
+        val modes = folderModesOf(DocumentsUiState.Success(documents = emptyList(), homeViewCounts = HomeViewCounts(inView = 0)))
+
+        assertFalse(modes.folderListOffersSearch)
+    }
+
+    @Test
+    fun `a folder list with rows offers Search`() {
+        val modes = folderModesOf(
+            DocumentsUiState.Success(documents = listOf(document(id = 1L)), homeViewCounts = HomeViewCounts(inView = 1))
+        )
+
+        assertTrue(modes.folderListOffersSearch)
+    }
+
+    @Test
+    fun `a no-hit result in a folder with documents keeps Search`() {
+        val modes = folderModesOf(
+            DocumentsUiState.Success(documents = emptyList(), homeViewCounts = HomeViewCounts(inView = 3)),
+            searchQuery = "no hit"
+        )
+
+        assertFalse(modes.hasDocumentsForOverflow)
+        assertTrue(modes.folderListOffersSearch)
+    }
+
+    @Test
+    fun `a loading or failed folder list keeps Search`() {
+        assertTrue(folderModesOf(DocumentsUiState.Loading).folderListOffersSearch)
+        assertTrue(folderModesOf(DocumentsUiState.Error(messageRes = 1)).folderListOffersSearch)
+    }
+
+    @Test
     fun `empty folder toolbar stays hidden only outside search`() {
         assertTrue(
             shouldHideHeaderToolbarForEmptyFolder(
@@ -243,6 +276,15 @@ class DocumentsScreenModesTest {
             categoryFilter = categoryFilter,
             quickFilter = quickFilter,
             rootSegment = rootSegment
+        )
+
+    private fun folderModesOf(uiState: DocumentsUiState, searchQuery: String = ""): DocumentsScreenModes =
+        modesOf(
+            topLevelMode = DocumentsTopLevelMode.Folders,
+            uiState = uiState,
+            forceDocumentList = true,
+            searchQuery = searchQuery,
+            currentFilter = FolderFilter.Folder(id = 7L, name = "Synthetic folder")
         )
 
     private fun document(id: Long): DocumentUiModel =

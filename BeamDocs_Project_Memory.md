@@ -1006,7 +1006,10 @@ Current product decisions:
   moved from the list header) and shows the folder name only after the hero
   has scrolled off. No folder options (pin, rename, delete) inside a folder;
   they stay on the hub tile. An empty folder shows the hero with `0
-  dokumentów`, one sentence and `Pokaż wszystkie dokumenty`. Inline Search
+  dokumentów`, one sentence and `Pokaż wszystkie dokumenty`; an empty folder
+  list offers only what still makes sense there: no reset on a nested list,
+  no Search while the folder total is 0 (slice `empty-folder-list`, Rafael
+  2026-12-11; contract: App Flow "Folder interior (S3-B3c)" item 6). Inline Search
   hides hero and heading; leaving it returns the folder's list to where it
   stood (slice C7, Rafael 2026-12-10; contract: App Flow "Folder interior
   (S3-B3c)" item 7). Nested `Wszystkie` / `Ostatnie` keep today's
