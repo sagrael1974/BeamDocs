@@ -362,6 +362,12 @@ Current product decisions:
   the result on dispatcher return, before a later `NonCancellable` block runs.
   `PostScanPreviewRenderDeliveryTest` guards that return boundary and duplicate
   requests using separate renderer/main dispatchers.
+- The staged preview opens at the requested page once: `PostScanPreviewSessionOwner`
+  sends one page scroll request per open, and the first page the surface reports
+  spends it, so a pager composed again later (a rotation, either layout) keeps
+  the user's page instead of returning to the opening one. Rafael 2026-12-13:
+  "Tak, w P4". Proof: `PostScanPreviewSessionOwnerTest` (`a reported page spends
+  the scroll request`), `PostScanReviewTwoPaneInstrumentedTest`.
 - P0 Performance Unblock from 2026-06-18 is implemented. Scan/import commit now
   runs the heavy PDF pipeline on the app IO dispatcher contract, preserves the
   pending-review model, inserts only a hidden pending row before PostScanReview,
