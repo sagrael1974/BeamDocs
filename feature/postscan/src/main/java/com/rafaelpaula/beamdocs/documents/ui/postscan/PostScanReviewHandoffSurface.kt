@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.documents.ui.postscan
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -102,7 +101,8 @@ fun PostScanReviewHandoffSurface(
                     HandoffSaveBar(horizontalPadding = horizontalPadding, divider = divider)
                 }
             ),
-            modifier = Modifier.padding(padding)
+            // Padded inside the single column's capped frame, as `BeamAdaptiveContent` did here on main.
+            contentPadding = padding
         )
     }
 }

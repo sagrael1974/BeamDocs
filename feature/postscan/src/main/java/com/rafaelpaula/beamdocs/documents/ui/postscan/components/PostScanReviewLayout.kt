@@ -69,22 +69,31 @@ internal enum class PostScanReviewSlot { Actions, Body, TwoPaneActions, TwoPaneB
  * actions at the bottom of the form pane: see [measurePostScanTwoPane]. Either way the content is
  * laid out here and nowhere else, so the handoff curtain, which goes through this layout too, takes
  * the same mode and geometry as the review it covers.
+ *
+ * [contentPadding] is the padding of a caller that measures the screen around it (the curtain's
+ * Scaffold padding): the content goes inside it, but the single column takes its width class and
+ * content cap from the size around it and pads inside the capped frame, as `BeamAdaptiveContent`
+ * did around the curtain on main. Two panes take the whole padded size.
  */
 @Composable
 internal fun PostScanReviewLayout(
     slots: PostScanReviewLayoutSlots,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     bodyModifier: Modifier = Modifier,
     isOverlayOpen: Boolean = false,
     onActionsHeightChanged: (Dp) -> Unit = {}
 ) {
     val configuration = LocalConfiguration.current
-    // The window minus the system bars; the keyboard never changes it.
+    // The configuration's screen size, as Detail's dock and the shell's rail read it (on API 35+ it
+    // includes the system bars); the keyboard never changes it.
     val window = DpSize(configuration.screenWidthDp.dp, configuration.screenHeightDp.dp)
+    // An in-place language switch (the activity handles `locale` itself) changes the measured bar.
+    val locales = configuration.locales.toLanguageTags()
     val ime = WindowInsets.ime
     val memory = remember { PostScanReviewModeMemory() }
-    SubcomposeLayout(modifier = modifier.fillMaxSize()) { constraints ->
-        val key = PostScanReviewModeKey(IntSize(constraints.maxWidth, constraints.maxHeight), fontScale, window)
+    SubcomposeLayout(modifier = modifier.fillMaxSize().padding(contentPadding)) { constraints ->
+        val key = PostScanReviewModeKey(IntSize(constraints.maxWidth, constraints.maxHeight), fontScale, window, locales)
         val heldMode = memory.heldMode(key, isKeyboardUp = ime.getBottom(this) > 0)
         val twoPane = if (memory.mayTryTwoPane(key, heldMode)) {
             measurePostScanTwoPane(
@@ -99,30 +108,39 @@ internal fun PostScanReviewLayout(
             null
         }
         memory.record(key, if (twoPane != null) PostScanReviewLayoutMode.TwoPane else PostScanReviewLayoutMode.SingleColumn)
-        twoPane ?: measurePostScanSingleColumn(slots, constraints, bodyModifier, isOverlayOpen, onActionsHeightChanged)
+        twoPane ?: measurePostScanSingleColumn(slots, constraints, contentPadding, bodyModifier, isOverlayOpen, onActionsHeightChanged)
     }
 }
 
 /**
  * Today's single column, inside the screen's content width ([BeamUi.layoutFor]: centred, capped on
  * wide windows, with the screen's side padding) - the frame `BeamAdaptiveContent` gave it before the
- * two-pane mode needed the whole width.
+ * two-pane mode needed the whole width. Width class and cap come from the size around
+ * [contentPadding] ([constraints] are inside it), which pads inside the capped frame, as on main.
  */
 private fun SubcomposeMeasureScope.measurePostScanSingleColumn(
     slots: PostScanReviewLayoutSlots,
     constraints: Constraints,
+    contentPadding: PaddingValues,
     bodyModifier: Modifier,
     isOverlayOpen: Boolean,
     onActionsHeightChanged: (Dp) -> Unit
 ): MeasureResult {
     val height = constraints.maxHeight
-    val metrics = BeamUi.layoutFor(width = constraints.maxWidth.toDp(), height = height.toDp(), fontScale = fontScale)
-    val width = if (metrics.contentMaxWidth == Dp.Infinity) {
-        constraints.maxWidth
+    val sides = contentPadding.calculateLeftPadding(layoutDirection).roundToPx() +
+        contentPadding.calculateRightPadding(layoutDirection).roundToPx()
+    val outerWidth = constraints.maxWidth + sides
+    val outerHeight = height + contentPadding.calculateTopPadding().roundToPx() +
+        contentPadding.calculateBottomPadding().roundToPx()
+    val metrics = BeamUi.layoutFor(width = outerWidth.toDp(), height = outerHeight.toDp(), fontScale = fontScale)
+    val frame = if (metrics.contentMaxWidth == Dp.Infinity) {
+        outerWidth
     } else {
-        minOf(constraints.maxWidth, metrics.contentMaxWidth.roundToPx())
+        minOf(outerWidth, metrics.contentMaxWidth.roundToPx())
     }
-    val x = ((constraints.maxWidth - width) / 2f).roundToInt()
+    // The frame is centred in the outer width; the padding's start edge is this layout's x 0.
+    val x = ((outerWidth - frame) / 2f).roundToInt()
+    val width = (frame - sides).coerceAtLeast(0)
     val horizontalPadding = metrics.screenPaddingHorizontal
     val actionPlaceables = subcompose(PostScanReviewSlot.Actions) {
         PostScanReviewActionsBox(horizontalPadding, onActionsHeightChanged) { slots.actions(it, true) }

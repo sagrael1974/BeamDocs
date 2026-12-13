@@ -114,8 +114,17 @@ private fun PostScanReviewTwoPaneBody(
     }
 }
 
-/** What decides the mode, besides the bar: the review's size, the text scale and the window. */
-internal data class PostScanReviewModeKey(val size: IntSize, val fontScale: Float, val window: DpSize)
+/**
+ * What decides the mode, besides the bar: the review's size, the text scale, the window and the
+ * language ([locales], `Configuration.locales` as language tags) - both of the latter change the
+ * measured bar without a new activity, so either one is a new key that decides the mode again.
+ */
+internal data class PostScanReviewModeKey(
+    val size: IntSize,
+    val fontScale: Float,
+    val window: DpSize,
+    val locales: String
+)
 
 /**
  * The mode the layout chose last, so that the keyboard never changes it, and the window it could

@@ -1464,7 +1464,8 @@ next page peeking at 0.9 of the page's size, 75 % alpha and 3°, counter pill `b
 centre with dots for 2-6 pages, wholly below the page (Rafael 2026-12-12: „ta pigułka powinna być poniżej obrazu”,
 over the board's pill on the page edge) (`PdfWorkspaceAppearance.PostScanBoard`, `:ui:pdf-viewer`). Low window
 (postscan-b P4 `postscan-b-lowwindow`, board `B-PostScan-Niskie-B`; Rafael 2026-12-12 „B: podgląd obok”): at
-least 600 dp wide, under 480 dp tall and at least 96 dp of form room (`BeamReviewMetrics.lowWindowFormMinHeight`)
+least 600 dp wide, under 480 dp tall (the configuration's screen size, as Detail's dock and the shell's rail read it;
+on API 35+ it includes the system bars) and at least 96 dp of form room (`BeamReviewMetrics.lowWindowFormMinHeight`)
 the review shows the preview pane left, 46 % of the width (`LOW_WINDOW_PREVIEW_FRACTION`, at least
 `lowWindowPreviewMinWidth` 280 dp) under a full-width header, and the form pane right with its own scroll and the
 bar at its bottom with no divider line (Rafael 2026-12-13: „Bez linii”, as the board; the single column keeps

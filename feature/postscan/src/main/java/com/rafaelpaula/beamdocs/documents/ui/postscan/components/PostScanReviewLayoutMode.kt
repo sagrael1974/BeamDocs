@@ -14,7 +14,8 @@ internal enum class PostScanReviewLayoutMode {
 }
 
 /**
- * B7: two panes when the window, minus the system bars and with the keyboard ignored, is wide but of
+ * B7: two panes when the window - the configuration's screen size, as Detail's dock and the shell's
+ * rail read it (on API 35+ it includes the system bars), the keyboard ignored - is wide but of
  * compact height - the same rule ([isWideCompactHeightWindow]) that moves Detail's dock and the
  * shell's tabs to the side - and the form pane, after the header ([bodyHeight] is what is left under
  * it) and the action bar measured at the form pane's width ([actionBarHeight]), keeps at least

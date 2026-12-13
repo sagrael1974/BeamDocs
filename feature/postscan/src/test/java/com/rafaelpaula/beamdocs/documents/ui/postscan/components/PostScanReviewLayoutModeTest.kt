@@ -1,18 +1,23 @@
 package com.rafaelpaula.beamdocs.documents.ui.postscan.components
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamReviewMetrics
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayoutMode.SingleColumn
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewLayoutMode.TwoPane
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * P4-AC1 (F21 matrix): B7's two-pane condition. Window sizes are the window minus the system bars,
- * the keyboard ignored; the body is what the header leaves; the bar is the action bar measured at
- * the form pane's width - one row at 100 % (band 14 + pill 60 + band 20), a stack at 200 % (14 +
- * 60 + 12 + 60 + 20).
+ * P4-AC1 (F21 matrix): B7's two-pane condition. Window sizes are the configuration's screen size
+ * (on API 35+ including the system bars), the keyboard ignored; the body is what the header leaves;
+ * the bar is the action bar measured at the form pane's width - one row at 100 % (band 14 + pill 60
+ * + band 20), a stack at 200 % (14 + 60 + 12 + 60 + 20).
  */
 class PostScanReviewLayoutModeTest {
 
@@ -64,6 +69,20 @@ class PostScanReviewLayoutModeTest {
     fun thePreviewPaneTakes46PercentAndAtLeast280() {
         assertEquals(914f * 0.46f, postScanTwoPanePreviewWidth(914.dp).value, 0.01f)
         assertEquals(280f, postScanTwoPanePreviewWidth(600.dp).value, 0.01f)
+    }
+
+    @Test
+    fun aLanguageSwitchDecidesTheModeAgain() {
+        // The activity handles `locale` itself, so the review stays composed across the switch:
+        // a window rejected in one language must be tried again in another, whose bar may fit.
+        val memory = PostScanReviewModeMemory()
+        val polish = PostScanReviewModeKey(IntSize(2400, 900), 2f, DpSize(914.dp, 411.dp), "pl-PL")
+        memory.reject(polish)
+        memory.record(polish, SingleColumn)
+        assertFalse("the rejected window stays single", memory.mayTryTwoPane(polish, memory.heldMode(polish, isKeyboardUp = false)))
+        val german = polish.copy(locales = "de-DE")
+        assertNull("no mode held over from the other language", memory.heldMode(german, isKeyboardUp = true))
+        assertTrue("another language may split again", memory.mayTryTwoPane(german, memory.heldMode(german, isKeyboardUp = false)))
     }
 
     private fun mode(width: Dp, height: Dp, header: Dp = HEADER_100, bar: Dp = ROW_BAR_100) =

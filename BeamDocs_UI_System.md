@@ -2045,9 +2045,11 @@ PostScanReview:
   - Low window (postscan-b P4 `postscan-b-lowwindow`, board `B-PostScan-Niskie-B`;
     Rafael 2026-12-12 „B: podgląd obok” and „robimy według mockupu który
     stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”): when the
-    window minus the system bars (keyboard ignored) is at least 600 dp wide and
-    under 480 dp tall (`isWideCompactHeightWindow`, the rule of Detail's dock and
-    the shell's rail) and the form keeps at least 96 dp under the header after
+    window - the configuration's screen size, as Detail's dock and the shell's
+    rail read it (on API 35+ it includes the system bars; the keyboard is
+    ignored) - is at least 600 dp wide and under 480 dp tall
+    (`isWideCompactHeightWindow`, the rule of Detail's dock and the shell's rail)
+    and the form keeps at least 96 dp under the header after
     the action bar measured at the form pane's width, the review shows two panes
     (`postScanReviewLayoutModeFor`). The header spans the width; the preview pane
     takes 46 % of it (at least 280 dp) and the full height under the header, its
