@@ -1959,7 +1959,10 @@ PostScanReview:
   - Action bar (`PostScanSaveBarFrame`, the same frame for the live review and
     the curtain): band `background` under a 1px `divider` line, padding 14dp
     above and 20dp below (replaces 12 + 24), sides the screen padding, the
-    system navigation inset below it. Discard: outlined pill, min height 60, its
+    system navigation inset below it. Exception, two-pane low window only (see
+    the low-window rule below): no divider line, the buttons sit on the page
+    background as on board `B-PostScan-Niskie-B` (Rafael 2026-12-13: „Bez
+    linii”); the single column keeps the line. Discard: outlined pill, min height 60, its
     own width, trash icon, `titleSmall`, ink and icon `error`, 1dp
     `outline-strong` border (the board's border is under 3:1). Save: filled
     `primary` pill, min height 60, the rest of the row, check icon,
@@ -2039,6 +2042,29 @@ PostScanReview:
     actions scrolls; text and touch targets never shrink. The tray still hugs
     the page aspect, so a landscape page leaves no forced empty band. Height
     follows the form's content only; there is no scroll-driven collapse.
+  - Low window (postscan-b P4 `postscan-b-lowwindow`, board `B-PostScan-Niskie-B`;
+    Rafael 2026-12-12 „B: podgląd obok” and „robimy według mockupu który
+    stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”): when the
+    window - the configuration's screen size, as Detail's dock and the shell's
+    rail read it (on API 35+ it includes the system bars; the keyboard is
+    ignored) - is at least 600 dp wide and under 480 dp tall
+    (`isWideCompactHeightWindow`, the rule of Detail's dock and the shell's rail)
+    and the form keeps at least 96 dp under the header after
+    the action bar measured at the form pane's width, the review shows two panes
+    (`postScanReviewLayoutModeFor`). The header spans the width; the preview pane
+    takes 46 % of it (at least 280 dp) and the full height under the header, its
+    limit is the pane height (no clamp, no form-driven resize); the form pane
+    scrolls on its own; Save/Discard sit at the bottom of the form pane with the
+    row/stack rule at that pane's width and no divider line above them („Bez
+    linii”, 2026-12-13), the snackbar above them. Sides and the
+    pane gap are 16 dp. The mode does not change while the keyboard is up; a
+    rotation or window resize applies it at once; draft, page and the single
+    preview session are kept. The handoff curtain takes the same mode and
+    geometry. Supersedes, for two-pane windows only, „When the minimum preview
+    plus the form exceeds `A`, everything above the actions scrolls” above;
+    every other window keeps the single column and the clamp rule. Tests:
+    `PostScanReviewLayoutModeTest`, `PostScanReviewLowWindowInstrumentedTest`,
+    `PostScanReviewTwoPaneInstrumentedTest`.
   - The page is always whole in fit mode: no crop, stretch or clipped corners.
     It scales proportionally, stays centred and keeps the full width.
   - A limit change animates over 220 ms with `BeamMotion.easingStandard`, no

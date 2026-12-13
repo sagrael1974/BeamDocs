@@ -74,6 +74,24 @@ class PostScanPreviewSessionOwnerTest {
         assertNotEquals(whileOpening.pageScrollRequest?.id, open.pageScrollRequest?.id)
     }
 
+    /**
+     * The surface reports a page only after it has acted on the request, so the report spends it. A
+     * request left standing sends every pager composed later - a rotation - back to the opening
+     * page, over the page the user moved to (P4-AC3).
+     */
+    @Test
+    fun `a reported page spends the scroll request`() = runTest {
+        val owner = owner(FakeGateway(FakeSession(pageCount = 3)))
+        owner.openHeld(STAGED_PATH, pageCount = 3, initialPage = 0)
+        advanceUntilIdle()
+
+        owner.onVisiblePageChanged(1, POST_SCAN_PREVIEW_RENDER_WIDTH)
+        advanceUntilIdle()
+
+        assertEquals(1, owner.uiState.value.visiblePage)
+        assertNull(owner.uiState.value.pageScrollRequest)
+    }
+
     /** The row's page count can be wrong; the file's is not, and the pager follows the file. */
     @Test
     fun `a page beyond the file is requested at the file's last page`() = runTest {

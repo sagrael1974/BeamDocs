@@ -57,4 +57,16 @@ object BeamReviewMetrics {
 
     /** The space between an action's icon and its label. */
     val actionIconGap: Dp = 8.dp
+
+    /**
+     * Low window (B7, `postscan-b-lowwindow`): the room the form pane must keep for the form, after
+     * the header and its measured action bar, before the review splits into two panes.
+     */
+    val lowWindowFormMinHeight: Dp = 96.dp
+
+    /** Low window: the preview pane's narrowest width; it otherwise takes [LOW_WINDOW_PREVIEW_FRACTION]. */
+    val lowWindowPreviewMinWidth: Dp = 280.dp
+
+    /** Low window: the preview pane's share of the review's width (board `B-PostScan-Niskie-B`). */
+    const val LOW_WINDOW_PREVIEW_FRACTION: Float = 0.46f
 }
