@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewSummary
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewHeader
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTestTags
@@ -59,54 +58,52 @@ fun PostScanReviewHandoffSurface(
         },
         snackbarHost = { BeamSnackbarHost(snackbarHostState) }
     ) { padding ->
-        BeamAdaptiveContent { metrics ->
-            // Must match the real review screen exactly: this surface is the
-            // freeze-frame the review fades in behind, so it goes through the same
-            // layout - any other formula makes the preview jump the moment the
-            // curtain lifts.
-            PostScanReviewLayout(
-                slots = PostScanReviewLayoutSlots(
-                    preview = {
-                        PostScanPreviewSurface(
-                            preview = postScanHandoffViewerState(
-                                pageIndex = preview.pageIndex,
-                                pageCount = preview.pageCount,
-                                slot = PdfViewerPageSlot.Ready(preview.bitmap)
-                            ),
-                            // Nothing to call back to: a still has no session to render on and no
-                            // retry to offer - which is also why it must not offer to page or zoom.
-                            callbacks = remember { PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }) },
-                            // The live preview's tag, so the handover can be compared box for box.
-                            modifier = Modifier.testTag(PostScanReviewTestTags.Preview),
-                            height = Dp.Unspecified,
-                            interactive = false
+        // Must match the real review screen exactly: this surface is the
+        // freeze-frame the review fades in behind, so it goes through the same
+        // layout - any other formula makes the preview jump the moment the
+        // curtain lifts. That includes the mode: a low window gets the same two
+        // panes here (B7), with the same geometry.
+        PostScanReviewLayout(
+            slots = PostScanReviewLayoutSlots(
+                preview = {
+                    PostScanPreviewSurface(
+                        preview = postScanHandoffViewerState(
+                            pageIndex = preview.pageIndex,
+                            pageCount = preview.pageCount,
+                            slot = PdfViewerPageSlot.Ready(preview.bitmap)
+                        ),
+                        // Nothing to call back to: a still has no session to render on and no
+                        // retry to offer - which is also why it must not offer to page or zoom.
+                        callbacks = remember { PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }) },
+                        // The live preview's tag, so the handover can be compared box for box.
+                        modifier = Modifier.testTag(PostScanReviewTestTags.Preview),
+                        height = Dp.Unspecified,
+                        interactive = false
+                    )
+                },
+                form = {
+                    // The curtain has no document yet, so the summary carries a
+                    // placeholder name and the neutral folder. It is drawn anyway:
+                    // leaving it out would make the layout pop the moment the real
+                    // review takes over.
+                    PostScanReviewSummary(
+                        info = PostScanDocumentInfo(
+                            name = preview.documentName,
+                            selectedFolderId = null,
+                            selectedFolderName = null
+                        ),
+                        actions = PostScanDocumentInfoActions(
+                            onNameChange = {},
+                            onFolderClick = {}
                         )
-                    },
-                    form = {
-                        // The curtain has no document yet, so the summary carries a
-                        // placeholder name and the neutral folder. It is drawn anyway:
-                        // leaving it out would make the layout pop the moment the real
-                        // review takes over.
-                        PostScanReviewSummary(
-                            info = PostScanDocumentInfo(
-                                name = preview.documentName,
-                                selectedFolderId = null,
-                                selectedFolderName = null
-                            ),
-                            actions = PostScanDocumentInfoActions(
-                                onNameChange = {},
-                                onFolderClick = {}
-                            )
-                        )
-                    },
-                    actions = {
-                        HandoffSaveBar(horizontalPadding = metrics.screenPaddingHorizontal)
-                    }
-                ),
-                horizontalPadding = metrics.screenPaddingHorizontal,
-                modifier = Modifier.padding(padding)
-            )
-        }
+                    )
+                },
+                actions = { horizontalPadding ->
+                    HandoffSaveBar(horizontalPadding = horizontalPadding)
+                }
+            ),
+            modifier = Modifier.padding(padding)
+        )
     }
 }
 

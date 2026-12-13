@@ -19,7 +19,6 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewTestTags
-import com.rafaelpaula.beamdocs.core.ui.components.BeamAdaptiveContent
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
@@ -51,50 +50,47 @@ internal fun PostScanReviewFormColumn(
 ) {
     val palette = postScanPalette()
     val focusManager = LocalFocusManager.current
-    BeamAdaptiveContent { metrics ->
-        PostScanReviewLayout(
-            slots = PostScanReviewLayoutSlots(
-                // The preview's height is the layout's to give: it follows the
-                // measured form, so the ceiling here is left open.
-                preview = {
-                    PostScanPreviewSurface(
-                        preview = state.preview.state,
-                        callbacks = state.preview.callbacks,
-                        modifier = Modifier.testTag(PostScanReviewTestTags.Preview),
-                        height = Dp.Unspecified
+    PostScanReviewLayout(
+        slots = PostScanReviewLayoutSlots(
+            // The preview's height is the layout's to give: it follows the
+            // measured form, so the ceiling here is left open.
+            preview = {
+                PostScanPreviewSurface(
+                    preview = state.preview.state,
+                    callbacks = state.preview.callbacks,
+                    modifier = Modifier.testTag(PostScanReviewTestTags.Preview),
+                    height = Dp.Unspecified
+                )
+            },
+            form = {
+                PostScanReviewFormSections(
+                    state = state,
+                    actions = actions,
+                    smartStripFocusRequester = smartStripFocusRequester
+                )
+            },
+            actions = { horizontalPadding ->
+                PostScanSaveBarFrame(horizontalPadding = horizontalPadding) {
+                    SaveActions(
+                        isNameValid = state.isNameValid,
+                        isSaving = state.isSaving,
+                        onSave = actions.onSave,
+                        onDiscard = actions.onDiscard
                     )
-                },
-                form = {
-                    PostScanReviewFormSections(
-                        state = state,
-                        actions = actions,
-                        smartStripFocusRequester = smartStripFocusRequester
-                    )
-                },
-                actions = {
-                    PostScanSaveBarFrame(horizontalPadding = metrics.screenPaddingHorizontal) {
-                        SaveActions(
-                            isNameValid = state.isNameValid,
-                            isSaving = state.isSaving,
-                            onSave = actions.onSave,
-                            onDiscard = actions.onDiscard
-                        )
-                    }
                 }
-            ),
-            horizontalPadding = metrics.screenPaddingHorizontal,
-            bodyModifier = Modifier
-                .background(palette.bg)
-                // Tapping away from the name closes the keyboard. A gesture, not an
-                // action: no ripple, no role, nothing added to the semantics tree —
-                // the accessible way out is the field's own Done key.
-                .pointerInput(Unit) {
-                    detectTapGestures { focusManager.clearFocus() }
-                },
-            isOverlayOpen = state.isOverlayOpen,
-            onActionsHeightChanged = actions.onActionsHeightChanged
-        )
-    }
+            }
+        ),
+        bodyModifier = Modifier
+            .background(palette.bg)
+            // Tapping away from the name closes the keyboard. A gesture, not an
+            // action: no ripple, no role, nothing added to the semantics tree —
+            // the accessible way out is the field's own Done key.
+            .pointerInput(Unit) {
+                detectTapGestures { focusManager.clearFocus() }
+            },
+        isOverlayOpen = state.isOverlayOpen,
+        onActionsHeightChanged = actions.onActionsHeightChanged
+    )
 }
 
 /** The form under the preview, in the order the reviewer reads it. */
