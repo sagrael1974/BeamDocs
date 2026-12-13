@@ -139,7 +139,9 @@ class PostScanPreviewSessionOwner @Inject constructor(
 
     fun onVisiblePageChanged(pageIndex: Int, targetWidthPx: Int) {
         if (pageIndex !in 0 until _uiState.value.pageCount) return
-        _uiState.value = _uiState.value.copy(visiblePage = pageIndex)
+        // The surface reports only once it has acted on the scroll request, so the request is
+        // spent: a pager composed again later (a rotation) must not be sent back to it.
+        _uiState.value = _uiState.value.copy(visiblePage = pageIndex, pageScrollRequest = null)
         onPageNeedsRender(pageIndex, targetWidthPx)
     }
 
