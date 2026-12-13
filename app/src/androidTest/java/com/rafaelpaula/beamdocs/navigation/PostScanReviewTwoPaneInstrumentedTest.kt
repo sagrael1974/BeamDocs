@@ -21,6 +21,7 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.WindowSize
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -50,6 +51,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -61,8 +63,9 @@ import org.junit.Test
  * P4-AC3 (F22): the hosted review at 914 x 411 dp, moved to page 2, zoomed in, the name edited and
  * a folder picked, is turned to a 412 dp portrait window and back - each turn a real save and
  * restore of the saveable state, as a rotation recreates the activity, around the same view model.
- * Draft and page are kept, the zoom is back to fit after each mode switch, the preview session was
- * opened once. The portrait window is the single column (P2's layout); then a save error puts its
+ * Draft and page are kept, the zoom is back to fit after each mode switch (F22: a page's zoom is
+ * `remember`ed with the page, not saved, so the recomposed review starts at fit), the preview
+ * session was opened once. The portrait window is the single column (P2's layout); then a save error puts its
  * message above the form pane's bar.
  *
  * P4-AC4: P2-AC5's box-for-box check of the curtain against the live review at 914 x 411 dp: both
@@ -89,8 +92,7 @@ class PostScanReviewTwoPaneInstrumentedTest {
         composeRule.onNode(hasTestTag(PostScanTags.Preview)).performTouchInput { swipeLeft() }
         composeRule.waitUntil(WAIT_MILLIS) { previewViewModel.uiState.value.visiblePage == 1 }
         waitForPage()
-        // F22 zoom: a test double tap did not zoom the page here (handoff: Part B to finish); the
-        // check below still proves the page is at fit after each mode switch.
+        zoomIn("landscape")
         composeRule.onNodeWithTag(PostScanTags.NameField).performTextReplacement(EDITED)
         composeRule.onNodeWithTag(PostScanTags.FolderCard).performClick()
         composeRule.waitForIdle()
@@ -101,6 +103,7 @@ class PostScanReviewTwoPaneInstrumentedTest {
         assertMode("portrait", twoPanes = false)
         assertKept("portrait")
         assertPortraitIsTheSingleColumn()
+        zoomIn("portrait")
 
         turnTo(LANDSCAPE)
         assertMode("landscape again", twoPanes = true)
@@ -112,7 +115,8 @@ class PostScanReviewTwoPaneInstrumentedTest {
         val snackbar = composeRule.onNode(hasTextExactly(message)).fetchSemanticsNode().boundsInRoot
         val bar = bounds(hasTestTag(PostScanTags.SaveBar))
         assertTrue("snackbar $snackbar above the form pane's bar $bar", snackbar.bottom <= bar.top + 1f)
-        assertTrue("the bar is the form pane's", bar.left > bounds(hasTestTag(PostScanTags.Preview)).right)
+        // The bar's box starts where the preview pane ends; the gap is the form pane's own padding.
+        assertTrue("the bar is the form pane's", bar.left >= bounds(hasTestTag(PostScanTags.Preview)).right - 1f)
     }
 
     @Test
@@ -196,7 +200,7 @@ class PostScanReviewTwoPaneInstrumentedTest {
         assertTrue("$what: folder Rachunki in '$folder'", folder.contains("Rachunki"))
         assertEquals("$what: page 2", 1, previewViewModel.uiState.value.visiblePage)
         composeRule.onNode(hasContentDescription(string(CoreUiR.string.pdf_viewer_page_indicator_a11y, 2, 2))).assertExists()
-        assertTrue("$what: zoom back to fit", !isPaper(marginColor()))
+        assertFalse("$what: zoom back to fit", isZoomedIn())
         assertEquals("$what: one preview session", 1, opens.get())
     }
 
@@ -213,12 +217,24 @@ class PostScanReviewTwoPaneInstrumentedTest {
     private fun assertMode(what: String, twoPanes: Boolean) =
         assertEquals("$what: two panes", if (twoPanes) 1 else 0, nodes(hasTestTag(FORM_PANE), REVIEW).size)
 
-    /** The tray between the page and the preview's start edge, at the page's middle. */
-    private fun marginColor(): Color {
+    /** F22's precondition: a double tap on the page zooms it in (the page is at fit before it). */
+    private fun zoomIn(what: String) {
+        assertFalse("$what: at fit before the zoom", isZoomedIn())
+        composeRule.onNode(hasContentDescription(string(CoreUiR.string.cd_document_thumbnail)) and hasAnyAncestor(hasTestTag(REVIEW)) and
+            SemanticsMatcher("visible") { it.boundsInRoot.width > 1f }, useUnmergedTree = true).performTouchInput { doubleClick() }
+        composeRule.waitForIdle()
+        assertTrue("$what: zoomed in", isZoomedIn())
+    }
+
+    /**
+     * The page window clips the zoom, so the tray beside it never shows it. The synthetic page has a
+     * dark frame: 5 % in from the page's start edge, at its middle, that frame shows at fit and the
+     * paper shows once the page is zoomed in about its centre.
+     */
+    private fun isZoomedIn(): Boolean {
         val page = visiblePage(REVIEW)
-        val preview = bounds(hasTestTag(PostScanTags.Preview))
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
-        return pixels[((preview.left + page.left) / 2).toInt(), page.center.y.toInt()]
+        return isPaper(pixels[(page.left + page.width * 0.05f).toInt(), page.center.y.toInt()])
     }
 
     private fun isPaper(color: Color) = color.red > 0.97f && color.green > 0.97f && color.blue > 0.97f
@@ -273,8 +289,7 @@ class PostScanReviewTwoPaneInstrumentedTest {
                             override val pageCount = 2
                             override suspend fun renderPage(pageIndex: Int, targetWidthPx: Int): PdfViewerPageRenderResult =
                                 PdfViewerPageRenderResult.Ready(
-                                    Bitmap.createBitmap(targetWidthPx, targetWidthPx * 1754 / 1240, Bitmap.Config.ARGB_8888)
-                                        .apply { eraseColor(android.graphics.Color.WHITE) }
+                                    framedPage(targetWidthPx)
                                 )
                             override fun close() = Unit
                         }
@@ -284,6 +299,18 @@ class PostScanReviewTwoPaneInstrumentedTest {
             dispatchers = CoroutineDispatchers(main = Dispatchers.Main, io = Dispatchers.IO, default = Dispatchers.Default)
         )
     )
+
+    /** A white page with a dark frame a tenth of its width thick: see [isZoomedIn]. */
+    private fun framedPage(width: Int): Bitmap {
+        val page = Bitmap.createBitmap(width, width * 1754 / 1240, Bitmap.Config.ARGB_8888)
+        page.eraseColor(android.graphics.Color.BLACK)
+        val frame = width / 10f
+        android.graphics.Canvas(page).drawRect(
+            frame, frame, page.width - frame, page.height - frame,
+            android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
+        )
+        return page
+    }
 
     private companion object {
         val LANDSCAPE = DpSize(914.dp, 411.dp)
