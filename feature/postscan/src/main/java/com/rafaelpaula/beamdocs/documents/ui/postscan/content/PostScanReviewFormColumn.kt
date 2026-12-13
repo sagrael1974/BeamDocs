@@ -69,8 +69,8 @@ internal fun PostScanReviewFormColumn(
                     smartStripFocusRequester = smartStripFocusRequester
                 )
             },
-            actions = { horizontalPadding ->
-                PostScanSaveBarFrame(horizontalPadding = horizontalPadding) {
+            actions = { horizontalPadding, divider ->
+                PostScanSaveBarFrame(horizontalPadding = horizontalPadding, divider = divider) {
                     SaveActions(
                         isNameValid = state.isNameValid,
                         isSaving = state.isSaving,

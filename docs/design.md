@@ -1467,7 +1467,8 @@ over the board's pill on the page edge) (`PdfWorkspaceAppearance.PostScanBoard`,
 least 600 dp wide, under 480 dp tall and at least 96 dp of form room (`BeamReviewMetrics.lowWindowFormMinHeight`)
 the review shows the preview pane left, 46 % of the width (`LOW_WINDOW_PREVIEW_FRACTION`, at least
 `lowWindowPreviewMinWidth` 280 dp) under a full-width header, and the form pane right with its own scroll and the
-bar at its bottom; sides and gap 16 dp, the full window width (no content-width cap); the single column keeps its
+bar at its bottom with no divider line (Rafael 2026-12-13: „Bez linii”, as the board; the single column keeps
+its 1 px `divider`); sides and gap 16 dp, the full window width (no content-width cap); the single column keeps its
 cap and metrics. Measured on D1 at 914 x 411 dp, 100 %: preview pane 421 x 306 dp. Owner of look and behaviour:
 `BeamDocs_UI_System.md` -> PostScanReview; tests `PostScanReviewBInstrumentedTest`,
 `PostScanSaveBarBInstrumentedTest`, `PostScanSurfacesBInstrumentedTest`, `SaveActionsLayoutTest`.

@@ -38,8 +38,8 @@ import kotlin.math.roundToInt
 internal class PostScanReviewLayoutSlots(
     val preview: @Composable () -> Unit,
     val form: @Composable () -> Unit,
-    /** The Save bar, drawn with the side padding the chosen layout gives it. */
-    val actions: @Composable (horizontalPadding: Dp) -> Unit
+    /** The Save bar, drawn with the side padding the chosen layout gives it, with its top divider or not. */
+    val actions: @Composable (horizontalPadding: Dp, divider: Boolean) -> Unit
 )
 
 internal enum class PostScanReviewSlot { Actions, Body, TwoPaneActions, TwoPaneBody }
@@ -125,7 +125,7 @@ private fun SubcomposeMeasureScope.measurePostScanSingleColumn(
     val x = ((constraints.maxWidth - width) / 2f).roundToInt()
     val horizontalPadding = metrics.screenPaddingHorizontal
     val actionPlaceables = subcompose(PostScanReviewSlot.Actions) {
-        PostScanReviewActionsBox(horizontalPadding, onActionsHeightChanged) { slots.actions(it) }
+        PostScanReviewActionsBox(horizontalPadding, onActionsHeightChanged) { slots.actions(it, true) }
     }.map { it.measure(Constraints(maxWidth = width, maxHeight = height)) }
     val actionsHeight = actionPlaceables.maxOfOrNull { it.height } ?: 0
     val bodyHeight = (height - actionsHeight).coerceAtLeast(0)

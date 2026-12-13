@@ -54,7 +54,8 @@ internal fun SubcomposeMeasureScope.measurePostScanTwoPane(
     val formPaneX = (PostScanTwoPanePadding + previewWidth).roundToPx()
     val formPaneWidth = (width - formPaneX).coerceAtLeast(0)
     val actionPlaceables = subcompose(PostScanReviewSlot.TwoPaneActions) {
-        PostScanReviewActionsBox(PostScanTwoPanePadding, onActionsHeightChanged) { slots.actions(it) }
+        // No divider in two panes: the board's buttons sit on the page background („Bez linii”).
+        PostScanReviewActionsBox(PostScanTwoPanePadding, onActionsHeightChanged) { slots.actions(it, false) }
     }.map { it.measure(Constraints(maxWidth = formPaneWidth, maxHeight = height)) }
     val actionsHeight = actionPlaceables.maxOfOrNull { it.height } ?: 0
     val mode = postScanReviewLayoutModeFor(

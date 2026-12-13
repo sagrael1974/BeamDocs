@@ -20,6 +20,10 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.then
 import androidx.compose.ui.platform.LocalDensity
@@ -29,6 +33,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -64,6 +69,7 @@ class PostScanReviewLowWindowInstrumentedTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val fontScale = mutableFloatStateOf(1f)
+    private lateinit var palette: BeamPalette
     private lateinit var forced: Density
 
     @Test
@@ -80,6 +86,11 @@ class PostScanReviewLowWindowInstrumentedTest {
         }
         assertInside("whole page in the preview pane", tag(PostScanReviewTestTags.Preview), visiblePage())
         assertTrue("the form pane is beside the preview", tag(PostScanReviewTestTags.Preview).right <= tag(PostScanReviewTestTags.NameCard, unmerged = true).left)
+        // Rafael 2026-12-13 „Bez linii”: in two panes the bar has no top divider, its top edge is page background.
+        assertTrue("divider and background differ", !close(palette.divider, palette.bg))
+        val pixels = composeRule.onRoot().captureToImage().toPixelMap()
+        val edge = pixels[(bar.left + bar.width / 2).toInt(), bar.top.toInt()]
+        assertTrue("no divider on the two-pane bar: $edge", close(edge, palette.bg))
     }
 
     @Test
@@ -148,6 +159,7 @@ class PostScanReviewLowWindowInstrumentedTest {
                 ScannerAppTheme {
                     BeamScreenTheme(BeamScreen.PostScan) {
                         forced = LocalDensity.current
+                        palette = BeamColors.current
                         Column(Modifier.fillMaxSize().testTag(HOST).background(BeamColors.current.bg)) {
                             PostScanReviewHeader(title = string(R.string.post_scan_review_scan_title), onBack = {})
                             Box(Modifier.weight(1f)) {
@@ -206,6 +218,10 @@ class PostScanReviewLowWindowInstrumentedTest {
 
     private fun string(id: Int) = composeRule.activity.getString(id)
 
+    private fun close(actual: Color, expected: Color): Boolean =
+        kotlin.math.abs(actual.red - expected.red) <= TOLERANCE && kotlin.math.abs(actual.green - expected.green) <= TOLERANCE &&
+            kotlin.math.abs(actual.blue - expected.blue) <= TOLERANCE
+
     private fun inside(outer: Rect, inner: Rect) =
         inner.left >= outer.left - 1f && inner.top >= outer.top - 1f &&
             inner.right <= outer.right + 1f && inner.bottom <= outer.bottom + 1f
@@ -216,6 +232,7 @@ class PostScanReviewLowWindowInstrumentedTest {
     private companion object {
         const val NAME = "Umowa najmu mieszkania – 16.11.2026"
         const val MAX_SWIPES = 6
+        const val TOLERANCE = 3f / 255f
         const val HOST = "low_window_host"
         val WINDOW = DpSize(914.dp, 411.dp)
         val PAGE: Bitmap = Bitmap.createBitmap(300, 424, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }

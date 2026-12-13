@@ -1959,7 +1959,10 @@ PostScanReview:
   - Action bar (`PostScanSaveBarFrame`, the same frame for the live review and
     the curtain): band `background` under a 1px `divider` line, padding 14dp
     above and 20dp below (replaces 12 + 24), sides the screen padding, the
-    system navigation inset below it. Discard: outlined pill, min height 60, its
+    system navigation inset below it. Exception, two-pane low window only (see
+    the low-window rule below): no divider line, the buttons sit on the page
+    background as on board `B-PostScan-Niskie-B` (Rafael 2026-12-13: „Bez
+    linii”); the single column keeps the line. Discard: outlined pill, min height 60, its
     own width, trash icon, `titleSmall`, ink and icon `error`, 1dp
     `outline-strong` border (the board's border is under 3:1). Save: filled
     `primary` pill, min height 60, the rest of the row, check icon,
@@ -2050,7 +2053,8 @@ PostScanReview:
     takes 46 % of it (at least 280 dp) and the full height under the header, its
     limit is the pane height (no clamp, no form-driven resize); the form pane
     scrolls on its own; Save/Discard sit at the bottom of the form pane with the
-    row/stack rule at that pane's width, the snackbar above them. Sides and the
+    row/stack rule at that pane's width and no divider line above them („Bez
+    linii”, 2026-12-13), the snackbar above them. Sides and the
     pane gap are 16 dp. The mode does not change while the keyboard is up; a
     rotation or window resize applies it at once; draft, page and the single
     preview session are kept. The handoff curtain takes the same mode and

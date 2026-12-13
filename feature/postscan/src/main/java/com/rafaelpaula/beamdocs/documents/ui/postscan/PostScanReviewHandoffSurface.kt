@@ -98,8 +98,8 @@ fun PostScanReviewHandoffSurface(
                         )
                     )
                 },
-                actions = { horizontalPadding ->
-                    HandoffSaveBar(horizontalPadding = horizontalPadding)
+                actions = { horizontalPadding, divider ->
+                    HandoffSaveBar(horizontalPadding = horizontalPadding, divider = divider)
                 }
             ),
             modifier = Modifier.padding(padding)
@@ -113,9 +113,9 @@ fun PostScanReviewHandoffSurface(
  * in behind.
  */
 @Composable
-private fun HandoffSaveBar(horizontalPadding: Dp) {
+private fun HandoffSaveBar(horizontalPadding: Dp, divider: Boolean) {
     // The same frame as the live bar, so band, divider and padding cannot drift (B5).
-    PostScanSaveBarFrame(horizontalPadding = horizontalPadding) {
+    PostScanSaveBarFrame(horizontalPadding = horizontalPadding, divider = divider) {
         // Busy, not idle. The curtain is the moment the document is being written, and its
         // buttons cannot do anything - showing them ready to press is what made a slow save look
         // like a screen that had stopped responding.
