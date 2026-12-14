@@ -16,7 +16,6 @@ import java.io.File
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,8 +23,8 @@ import org.junit.runner.RunWith
 /**
  * The tab pill's surface (fill, shape, lift) in one row of tabs and in the two-row layout, light and
  * dark: the fill is opaque and not the page, the corner is cut by the shape, the shadow darkens the
- * page under the pill. Each case also writes its capture to the app's external files `pill/` folder, so
- * two commits can be compared pixel for pixel (podglad-b-moves moved the surface to one owner).
+ * page under the pill. With the instrumentation argument `savePillCaptures=true` each case also writes its
+ * capture to the app's external files `pill/` folder, so two commits can be compared pixel for pixel.
  */
 @RunWith(AndroidJUnit4::class)
 class ShellTabPillSurfaceInstrumentedTest {
@@ -60,7 +59,7 @@ class ShellTabPillSurfaceInstrumentedTest {
         val top = (pill.top.toInt() - margin).coerceAtLeast(0)
         val right = (pill.right.toInt() + margin).coerceAtMost(bitmap.width)
         val bottom = (pill.bottom.toInt() + margin).coerceAtMost(bitmap.height)
-        save(name, Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top))
+        if (InstrumentationRegistry.getArguments().getString(SaveArgument) == "true") save(name, Bitmap.createBitmap(bitmap, left, top, right - left, bottom - top))
 
         fun at(x: Float, y: Float) = Color(bitmap.getPixel(x.toInt(), y.toInt()))
         val page = scene.background
@@ -69,7 +68,6 @@ class ShellTabPillSurfaceInstrumentedTest {
         assertNotEquals("$name fill is not the page", page, inside)
         assertNotEquals("$name corner is cut by the shape", inside, at(pill.left + 1, pill.top + 1))
         assertNotEquals("$name shadow lies under the pill", page, at((pill.left + pill.right) / 2, pill.bottom + 2 * density))
-        assertTrue(name, inside != Color.Unspecified)
     }
 
     private fun save(name: String, image: Bitmap) {
@@ -79,6 +77,7 @@ class ShellTabPillSurfaceInstrumentedTest {
     }
 
     private companion object {
+        const val SaveArgument = "savePillCaptures"
         val Polish: Locale = Locale.forLanguageTag("pl")
         val TwoRowConfig = ShellConfig(280.dp, 2f, Polish)
     }
