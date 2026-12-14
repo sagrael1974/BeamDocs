@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentDetailTopBar
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DetailTouchShield
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
