@@ -18,6 +18,7 @@
     <string name="post_scan_review_short_title">Sprawdź dokument</string>
     <string name="post_scan_review_scan_title">Sprawdź skan</string>
     <string name="post_scan_name_label">Nazwa</string>
+    <string name="post_scan_name_clear">Wyczyść nazwę</string>
     <string name="post_scan_save">Zapisz dokument</string>
     <string name="open_pdf">Otwórz PDF</string>
     <string name="detail_action_open_externally">Otwórz zewnętrznie</string>

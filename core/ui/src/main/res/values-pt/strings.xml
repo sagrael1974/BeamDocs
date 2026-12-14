@@ -263,6 +263,7 @@
     <string name="post_scan_review_short_title">Revisar</string>
     <string name="post_scan_review_scan_title">Revisar digitalização</string>
     <string name="post_scan_name_label">Nome</string>
+    <string name="post_scan_name_clear">Limpar nome</string>
     <string name="post_scan_action_share">Compartilhar</string>
     <string name="post_scan_action_print">Imprimir</string>
     <string name="post_scan_save">Salvar documento</string>

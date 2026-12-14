@@ -260,6 +260,7 @@
     <string name="post_scan_review_short_title">Controleren</string>
     <string name="post_scan_review_scan_title">Scan controleren</string>
     <string name="post_scan_name_label">Naam</string>
+    <string name="post_scan_name_clear">Naam wissen</string>
     <string name="post_scan_action_share">Delen</string>
     <string name="post_scan_action_print">Afdrukken</string>
     <string name="post_scan_save">Document opslaan</string>
