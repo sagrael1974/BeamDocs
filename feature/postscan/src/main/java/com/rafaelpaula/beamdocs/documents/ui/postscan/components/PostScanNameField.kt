@@ -71,9 +71,9 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
  * `fieldLabel` / `primary-label`, the value in `titleLarge`. At rest the card carries a 2 dp
  * `focused-border` outline; focused, a 3 dp outline plus an outer ring in the same colour at 40 %,
  * so rest and focus differ in width and outline, not in colour alone. The whole card is the text
- * field's touch target, except its trailing [NameClearSlot]. Keyboard Done only leaves the field: in
- * the sheet it must never apply the suggestion, because three actions with different consequences
- * sit below it.
+ * field's touch target, except the trailing [NameClearSlot] while it holds Clear (or, in the curtain,
+ * always). Keyboard Done only leaves the field: in the sheet it must never apply the suggestion,
+ * because three actions with different consequences sit below it.
  *
  * Clear (`postscan-name-clear`) only calls [onValueChange] with an empty name, then focuses the
  * field and opens the keyboard: it saves, applies and decides nothing. [interactive] `false` is the
