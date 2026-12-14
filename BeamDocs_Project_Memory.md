@@ -635,6 +635,12 @@ Current product decisions:
 
 ### Document Detail, viewer and share
 
+- 2026-12-14 (`detail-title-rename`, Rafael: "a, pierwszy, buduj"): the Detail
+  top-bar name of a loaded document opens the existing rename dialog
+  (`onTitleClick` of `DocumentDetailTopBar`, Button role, click label
+  `Rename`, no click action in Original mode, Loading, editing or hidden
+  chrome), and `Rename` is the first row of the overflow sheet. The dialog,
+  `RenameConfirm` and display-name rules are unchanged.
 - In-app PDF viewer foundation (Viewer V1 Slices 1-5; the slice log is in
   git):
   - Session (`:core:storage`): `PdfViewerSessionManager` opens readable PDFs
