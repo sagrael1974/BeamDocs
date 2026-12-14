@@ -2013,7 +2013,10 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
 
 - preview and read the document in the local PDF workspace
 - show the document name in the app bar and keep static metadata out of the
-  main workspace unless a later secondary information surface owns it
+  main workspace unless a later secondary information surface owns it; tapping
+  the name of a loaded document opens the rename dialog (2026-12-14), the same
+  one as `Rename` in the overflow sheet, and nothing else on the bar acts as
+  rename in Original mode, while loading or while editing
 - expose OCR text through an explicit action row that opens the persistent
   `DocumentViewer` OCR panel
 - the OCR panel has one text (2026-09-17): what it shows, what selection covers,
@@ -2026,8 +2029,9 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
   that pairing is unambiguous - and falls back to the extracted order whenever it
   is not. No existing document is re-OCRed for formatting
 - offer fast actions for Share, Sign and Reminder
-- keep Detail's overflow sheet for secondary actions: move to folder, document
-  information, open externally, print, rename, delete and add/remove favorite.
+- keep Detail's overflow sheet for secondary actions: rename (first row since
+  2026-12-14), move to folder, document information, open externally, print,
+  delete and add/remove favorite.
   Since 2026-09-25 the rail's `Więcej` is its single entry; the top bar has no
   `⋮` (it only duplicated the same sheet) and no Share
 - **target (R0, 2026-11-26; implementation pending, R5 in

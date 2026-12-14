@@ -2139,7 +2139,12 @@ Document Detail:
 - **Supersedes, 2026-09-25:** the Detail top bar holds Back and the name only
   (its signed-copy marker was retired on 2026-10-19, R4g2); the rail's
   `Więcej` is the single entry to the
-  overflow sheet. There is no top-bar `⋮` and no top-bar Share.
+  overflow sheet. There is no top-bar `⋮` and no top-bar Share. Since
+  2026-12-14 (`detail-title-rename`) the name of a loaded document is also
+  the rename entry: it opens the same rename dialog as the overflow row, looks
+  unchanged (no pencil), is a Button for TalkBack with the click label
+  `Rename`, and has no click action in Original mode, while loading, while
+  editing, or when the chrome is hidden.
 - Smart suggestions are one review entry (its look: the 2026-10-09 card at the
   top). Every presentation variant,
   including folder-only, opens the same review sheet rather than applying a
@@ -2258,9 +2263,10 @@ Document Detail:
   document information. Do not add a static metadata card/strip back to the
   main Detail screen without a new layout decision.
 - Overflow (`DetailOverflowSheet`) owns the remaining actions, some only when
-  they apply: Rename, Move to folder, document type, Document information, Show
-  original (after Fill and sign), Open externally, Print, add/remove favorite,
-  forgetting a learned issuer correction and Delete (checked 2026-10-21). Do
+  they apply: Rename (the first row since 2026-12-14), Move to folder, Document
+  information, document type, forgetting a learned issuer correction, Show
+  original (after Fill and sign), Open externally, Print, add/remove favorite
+  and Delete (checked 2026-12-14). Do
   not expose A4 copy from Detail unless a later product/surface decision
   reintroduces it explicitly.
 - Destructive actions stay separated and require explicit confirmation.
