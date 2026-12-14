@@ -121,6 +121,26 @@ class SharedSurfaceOwnershipTest {
     }
 
     /**
+     * The shell's tab pill takes its fill, lift and shape application from one `:core:ui` owner; the
+     * caller keeps only the geometry. Reading `bottomNavContainer` or painting the shadow in
+     * `BottomNavTabs` again would let the pill drift from the owner.
+     */
+    @Test
+    fun `the tab pill reads its surface only through the one owner`() {
+        assertOwnerNames(
+            TabPillSurfaceOwner,
+            "BeamColors.current.bottomNavContainer",
+            "shadow(elevation = BeamUi.fabElevation, shape = shape, clip = false)",
+            ".background(container, shape)"
+        )
+        assertOwnerNames(TabPillOwner, ".beamTabPillSurface(pillShape)")
+        val tabs = ownerSource(TabPillOwner)
+        listOf("bottomNavContainer", ".shadow(", "fabElevation").forEach { fragment ->
+            assertTrue("$TabPillOwner must not paint the pill itself: $fragment.", !tabs.contains(fragment))
+        }
+    }
+
+    /**
      * Start lost the shared 8 dp under the status bar when its header left the list
      * (2026-09-24), so switching tabs moved the header. Every top-level destination
      * header now sits in the one frame instead of restating it.
@@ -218,6 +238,8 @@ class SharedSurfaceOwnershipTest {
             "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamBottomBarSurface.kt"
         private const val RecentDocumentsHeaderOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt"
+        private const val TabPillSurfaceOwner = "$Components/BeamTabPillSurface.kt"
+        private const val TabPillOwner = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomNavTabs.kt"
         private const val BulkActionBarOwner =
             "ui/document-contract/src/main/java/com/rafaelpaula/beamdocs/documents/ui/contract/BulkActionBar.kt"
         private const val SettingsUi ="feature/settings/src/main/java/com/rafaelpaula/beamdocs/settings/ui"
