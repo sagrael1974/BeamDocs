@@ -126,12 +126,16 @@ internal fun PostScanNameField(
                     color = palette.focusedBorder,
                     shape = shape
                 )
-                // The end keeps the slot's room whether Clear shows or not, so the name never rewraps.
-                .padding(start = BeamUi.space16, end = NameClearSlotReserve, top = BeamUi.space12, bottom = BeamUi.space12)
                 .onFocusChanged { focused = it.isFocused }
                 .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
-                Column {
+                // Padded inside the field, so a tap on the padding still focuses it. The end keeps the
+                // slot's room whether Clear shows or not, so the name never rewraps.
+                Column(
+                    Modifier.padding(
+                        start = BeamUi.space16, end = NameClearSlotReserve, top = BeamUi.space12, bottom = BeamUi.space12
+                    )
+                ) {
                     // Read once, as the field's description; drawn here so the card is the field.
                     Text(
                         text = label,

@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -42,6 +43,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
@@ -237,6 +239,32 @@ class PostScanReviewRouteHostInstrumentedTest {
         field.assertIsFocused()
         awaitKeyboard(true, "after Clear from a focused field")
         assertEquals("Clear saves nothing", 0, saves().size)
+    }
+
+    /**
+     * The card stays the field's touch target: with the name empty and Clear gone, a finger on the
+     * slot's place (and on the card's start padding) focuses the field.
+     */
+    @Test
+    fun aTapWhereClearWasFocusesTheEmptyField() {
+        show()
+        val field = composeRule.onNodeWithTag(PostScanTags.NameField)
+        composeRule.onNode(clearMatcher()).performClick()
+        field.performImeAction()
+        field.assertIsNotFocused()
+        composeRule.onAllNodes(clearMatcher()).assertCountEquals(0)
+        val card = composeRule.onNodeWithTag(PostScanTags.NameCard, useUnmergedTree = true)
+        val slot = with(composeRule.density) { (BeamUi.space4 + BeamUi.minTouchTarget / 2).toPx() }
+        card.performTouchInput { click(Offset(width - slot, height / 2f)) }
+        composeRule.waitForIdle()
+        field.assertIsFocused()
+        field.performImeAction()
+        field.assertIsNotFocused()
+        val start = with(composeRule.density) { (BeamUi.space16 / 2).toPx() }
+        card.performTouchInput { click(Offset(start, height / 2f)) }
+        composeRule.waitForIdle()
+        field.assertIsFocused()
+        assertEquals("nothing saved", 0, saves().size)
     }
 
     /** T4: the accessibility action clears the field like a tap. */

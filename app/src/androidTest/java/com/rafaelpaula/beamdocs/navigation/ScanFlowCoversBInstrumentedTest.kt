@@ -393,6 +393,8 @@ class ScanFlowCoversBInstrumentedTest {
         handover.startFade()
         composeRule.mainClock.advanceTimeBy(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS / 2)
         tapAtPx(slot.x, slot.y)
+        // One frame, still well inside the fade, so a clear or a focus the tap caused is composed.
+        composeRule.mainClock.advanceTimeByFrame()
         assertNameUntouched("a tap during the curtain's fade", handover)
         composeRule.mainClock.autoAdvance = true
 
