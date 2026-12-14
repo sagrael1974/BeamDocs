@@ -275,7 +275,7 @@ internal fun DocumentDetailSigningEntry(
         onConsumed()
     }
     // Leaving signing mode always closes the source picker. Whether it *opens* is
-    // decided where the session is hosted, once the session has loaded â€” opening it
+    // decided where the session is hosted, once the session has loaded — opening it
     // here would flash it over a session that already carries a saved signature.
     LaunchedEffect(signing.signingMode) {
         if (!signing.signingMode) signing.showSignatureSources = false
