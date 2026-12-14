@@ -1,13 +1,16 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -35,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
@@ -117,14 +122,27 @@ internal fun DocumentDetailScaffoldContent(
     }
 }
 
-/** The document's name on one line, shortened in the middle. */
+/**
+ * The document's name on one line, shortened in the middle. With [onClick] the
+ * name is the rename entry: the minimum touch height is the tap target, the look is
+ * unchanged and TalkBack announces it as a button that renames.
+ */
 @Composable
-private fun DocumentDetailTitle(title: String) {
+private fun DocumentDetailTitle(title: String, onClick: (() -> Unit)?) {
+    val renameLabel = stringResource(R.string.rename)
     Text(
         text = title,
         maxLines = 1,
         overflow = TextOverflow.MiddleEllipsis,
-        style = MaterialTheme.typography.titleSmall
+        style = MaterialTheme.typography.titleSmall,
+        modifier = if (onClick != null) {
+            Modifier
+                .heightIn(min = BeamUi.minTouchTarget)
+                .clickable(onClickLabel = renameLabel, role = Role.Button, onClick = onClick)
+                .wrapContentHeight(Alignment.CenterVertically)
+        } else {
+            Modifier
+        }
     )
 }
 
@@ -257,7 +275,7 @@ internal fun DocumentDetailSigningEntry(
         onConsumed()
     }
     // Leaving signing mode always closes the source picker. Whether it *opens* is
-    // decided where the session is hosted, once the session has loaded — opening it
+    // decided where the session is hosted, once the session has loaded â€” opening it
     // here would flash it over a session that already carries a saved signature.
     LaunchedEffect(signing.signingMode) {
         if (!signing.signingMode) signing.showSignatureSources = false
@@ -272,7 +290,8 @@ internal fun DocumentDetailTopBar(
     detailChromeVisible: Boolean,
     detailChromeAlpha: Float,
     onBack: () -> Unit,
-    backLabel: String = stringResource(R.string.cd_back_button)
+    backLabel: String = stringResource(R.string.cd_back_button),
+    onTitleClick: (() -> Unit)? = null
 ) {
     val palette = postScanPalette()
     CenterAlignedTopAppBar(
@@ -289,7 +308,10 @@ internal fun DocumentDetailTopBar(
                 }
             ),
         title = {
-            DocumentDetailTitle(title = title)
+            DocumentDetailTitle(
+                title = title,
+                onClick = onTitleClick.takeIf { detailChromeVisible }
+            )
         },
         navigationIcon = {
             IconButton(

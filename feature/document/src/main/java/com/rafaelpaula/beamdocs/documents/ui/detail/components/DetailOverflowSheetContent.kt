@@ -27,6 +27,11 @@ internal fun DetailOverflowSheetContent(
             .padding(bottom = BeamUi.space20)
     ) {
         DetailOverflowAction(
+            icon = BeamIcons.Edit,
+            label = stringResource(R.string.rename),
+            onClick = actions.onRename
+        )
+        DetailOverflowAction(
             icon = BeamIcons.Folder,
             label = stringResource(R.string.move_to_folder),
             onClick = actions.onMoveToFolder
@@ -48,11 +53,6 @@ internal fun DetailOverflowSheetContent(
                 onClick = actions.onForgetCorrectionMemory
             )
         }
-        DetailOverflowAction(
-            icon = BeamIcons.Edit,
-            label = stringResource(R.string.rename),
-            onClick = actions.onRename
-        )
         if (document.hasOriginal) {
             DetailOverflowAction(
                 icon = BeamIcons.PdfDocument,

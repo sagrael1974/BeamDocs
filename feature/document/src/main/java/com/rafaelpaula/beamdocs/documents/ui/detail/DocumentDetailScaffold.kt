@@ -64,6 +64,12 @@ internal fun DocumentDetailScaffold(
                 } else {
                     DocumentDetailTopBar(
                         title = doc?.displayName ?: stringResource(R.string.detail_title),
+                        // Only a loaded document has a name to change.
+                        onTitleClick = if (doc != null) {
+                            { holders.overlays.showRenameDialog = true }
+                        } else {
+                            null
+                        },
                         detailChromeVisible = state.detailChromeVisible,
                         detailChromeAlpha = chrome.detailChromeAlpha,
                         onBack = if (isLoading) {
