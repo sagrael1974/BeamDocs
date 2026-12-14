@@ -453,7 +453,9 @@ menu and the shell snackbar host sit in `ShellTheme`, the one
   with no line. Detail's dock keeps `beamBottomBarSurface()` and its Quiet
   Professional look.
 - Navigation: a pill, at least 72 dp high, fully rounded, `bottom-nav-container`,
-  6 dp inside, lifted by `BeamUi.fabElevation`; 12 dp from the sides and 16 dp
+  6 dp inside, lifted by `BeamUi.fabElevation` (fill, lift and shape application
+  come from the one owner `Modifier.beamTabPillSurface(shape)` in `:core:ui`,
+  `BeamTabPillSurface.kt`; `BottomNavTabs` passes only the geometry); 12 dp from the sides and 16 dp
   above the navigation-bar inset. Four equal tabs: a 52 x 30 indicator
   (`bottom-nav-selected-container`) around a 22 dp icon, the label 4 dp below
   in B `label-small` (12/16, 600, selected 700), `bottom-nav-selected-content` /
