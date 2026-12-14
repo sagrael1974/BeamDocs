@@ -1945,8 +1945,21 @@ PostScanReview:
     (13 / 18 / 700) `primary-label`, the value in `titleLarge`; at rest a 2dp
     `focused-border` outline; focused a 3dp outline plus a 2dp outer ring in
     `focused-border` at 40% alpha, so focus differs in width and outline, not
-    in colour alone. No pencil and no clear button (the clear button is its own
-    slice, `postscan-name-clear`). The Smart sheet uses the same field.
+    in colour alone. No pencil. A trailing slot, 48x48dp, sits inside the card
+    at its end at all times (the card's end padding is 4dp beside it), so the
+    name never rewraps when the slot's glyph appears or goes. In it, Clear
+    (`postscan-name-clear`, 2026-12-14): `BeamIcons.Close` 20dp in `text-sub`,
+    fading in and out over `BeamMotion.fast()`, shown whenever the name is not
+    empty and the field is enabled (not only while editing). A tap empties the
+    name through the field's own edit callback, then focuses the field and
+    opens the keyboard; it saves, applies and decides nothing (on the review a
+    blank name shows the in-field error and disables Save, as after deleting
+    by hand). It is its own Button node labelled `post_scan_name_clear`; the
+    field keeps its own label. During its exit fade it has no action. The Smart
+    sheet uses the same field, Clear included: Clear empties only the sheet's
+    input, is gone while the sheet analyses, and there is no field on a
+    folder-only sheet. The handoff curtain draws the glyph when its name is not
+    empty, with no node and no action, and the slot eats the tap.
   - Folder card: radius 24, `surface`, a 44dp folder squircle in the folder's
     tone with its 22dp glyph (`folderVisualsOf`), the label `Folder` in
     `labelMedium` `text-sub`, the value in `titleMedium` (`Bez folderu` in
