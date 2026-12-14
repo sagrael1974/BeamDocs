@@ -46,6 +46,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentDetailTopBar
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import java.util.Locale
 import org.junit.Assert.assertEquals
