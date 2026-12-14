@@ -109,6 +109,7 @@
     <string name="post_scan_review_short_title">Dokument prüfen</string>
     <string name="post_scan_review_scan_title">Scan prüfen</string>
     <string name="post_scan_name_label">Name</string>
+    <string name="post_scan_name_clear">Name löschen</string>
     <string name="post_scan_save">Dokument speichern</string>
     <string name="open_pdf">PDF öffnen</string>
     <string name="detail_action_open_externally">Extern öffnen</string>

@@ -24,15 +24,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -42,15 +47,20 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_IMPORT
 import com.rafaelpaula.beamdocs.documents.domain.model.SOURCE_TYPE_SCAN
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
@@ -355,6 +365,93 @@ class ScanFlowCoversBInstrumentedTest {
         assertEquals("the tap only opened the picker", startup, handover.controller.actions)
     }
 
+    /**
+     * `postscan-name-clear` T5: the curtain draws the review's Clear glyph but its slot has no node, no
+     * action and eats a finger's tap before and during the fade (no clear, no focus, no keyboard in
+     * either layer); the name's text is laid out alike in both; after the reveal one tap clears.
+     */
+    @Test
+    fun theCurtainsClearSlotIsInertAndTheLiveClearWorksAfterTheReveal() {
+        val handover = Handover(syntheticReviewDocument(), PreparingReviewSource.Scan)
+        handover.show()
+        val clearLabel = string(CoreUiR.string.post_scan_name_clear)
+        assertEquals("no Clear node in the curtain", 0, nodesIn(CurtainLayer, hasContentDescription(clearLabel)).size)
+        assertEquals("the live review has its Clear", 1, nodesIn(ReviewLayer, hasContentDescription(clearLabel)).size)
+        val card = boundsIn(CurtainLayer, hasTestTag(PostScanTags.NameCard))
+        val slot = slotCentre(card)
+        val actionsInSlot = nodesIn(CurtainLayer, hasClickAction()).map { it.boundsInRoot }
+            .filter { it.contains(slot) && it.width < card.width - 1f }
+        assertEquals("no click action in the curtain's slot", emptyList<Rect>(), actionsInSlot)
+        val curtainText = nameFieldIn(CurtainLayer).textLayout()
+        assertSameText("curtain and review", curtainText, nameFieldIn(ReviewLayer).textLayout())
+
+        tapAtPx(slot.x, slot.y)
+        composeRule.waitForIdle()
+        assertNameUntouched("a tap on the curtain's slot", handover)
+
+        composeRule.mainClock.autoAdvance = false
+        handover.startFade()
+        composeRule.mainClock.advanceTimeBy(REVIEW_HANDOFF_CLEAR_AFTER_MILLIS / 2)
+        tapAtPx(slot.x, slot.y)
+        // One frame, still well inside the fade, so a clear or a focus the tap caused is composed.
+        composeRule.mainClock.advanceTimeByFrame()
+        assertNameUntouched("a tap during the curtain's fade", handover)
+        composeRule.mainClock.autoAdvance = true
+
+        handover.reveal()
+        assertSameText("across the reveal", curtainText, nameFieldIn(ReviewLayer).textLayout())
+        assertSameBox("name card across the reveal", card, boundsIn(ReviewLayer, hasTestTag(PostScanTags.NameCard)))
+        tapAtPx(slot.x, slot.y)
+        composeRule.waitForIdle()
+        assertEquals("one tap clears the live name", "", nameFieldIn(ReviewLayer).editableText())
+    }
+
+    /** T5: an empty curtain name and the populated review differ by the glyph only: same room for the text. */
+    @Test
+    fun anEmptyCurtainNameKeepsTheTextRoomOfThePopulatedReview() {
+        val handover = Handover(syntheticReviewDocument(), PreparingReviewSource.Scan, stillName = "")
+        handover.show()
+        assertEquals("empty curtain name", "", nameFieldIn(CurtainLayer).editableText())
+        val card = boundsIn(CurtainLayer, hasTestTag(PostScanTags.NameCard))
+        val room = card.width - with(composeRule.density) { (BeamUi.space16 + BeamUi.space4 + BeamUi.minTouchTarget).toPx() }
+        val curtainWidth = nameFieldIn(CurtainLayer).textLayout().layoutInput.constraints.maxWidth
+        val reviewWidth = nameFieldIn(ReviewLayer).textLayout().layoutInput.constraints.maxWidth
+        assertEquals("text room: empty curtain vs populated review", curtainWidth, reviewWidth)
+        assertEquals("text room is the card less the start padding and the slot", room, curtainWidth.toFloat(), 1.5f)
+    }
+
+    private fun nameFieldIn(layer: String): SemanticsNode = nodesIn(layer, hasTestTag(PostScanTags.NameField)).single()
+
+    private fun SemanticsNode.editableText(): String = config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+
+    private fun SemanticsNode.isFocused(): Boolean = config.getOrNull(SemanticsProperties.Focused) == true
+
+    /** The Clear slot's centre: [BeamUi.space4] in from the card's end, a touch target wide, centred. */
+    private fun slotCentre(card: Rect): Offset = with(composeRule.density) {
+        Offset(card.right - (BeamUi.space4 + BeamUi.minTouchTarget / 2).toPx(), card.center.y)
+    }
+
+    private fun assertSameText(what: String, expected: TextLayoutResult, actual: TextLayoutResult) {
+        assertEquals("$what: text room", expected.layoutInput.constraints.maxWidth, actual.layoutInput.constraints.maxWidth)
+        assertEquals("$what: text size", expected.size, actual.size)
+        assertEquals("$what: lines", expected.lineCount, actual.lineCount)
+    }
+
+    private fun assertNameUntouched(what: String, handover: Handover) {
+        assertEquals("$what: review name", SyntheticReviewName, nameFieldIn(ReviewLayer).editableText())
+        if (nodesIn(CurtainLayer, hasTestTag(PostScanTags.NameField)).isNotEmpty()) {
+            assertEquals("$what: curtain name", SyntheticReviewName, nameFieldIn(CurtainLayer).editableText())
+            assertFalse("$what: curtain field focused", nameFieldIn(CurtainLayer).isFocused())
+        }
+        assertFalse("$what: review field focused", nameFieldIn(ReviewLayer).isFocused())
+        assertEquals("$what: no save", 0, handover.controller.actions.filterIsInstance<DocumentDetailAction.SavePostScanReview>().size)
+        // The keyboard would open asynchronously after a focus; give it time to show.
+        SystemClock.sleep(IME_SETTLE_MILLIS)
+        val decor = composeRule.activity.window.decorView
+        val imeVisible = composeRule.runOnUiThread { ViewCompat.getRootWindowInsets(decor)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        assertFalse("$what: keyboard shown", imeVisible)
+    }
+
     /** F13: live-only content after the reveal may shrink the preview; nothing above it moves. */
     @Test
     fun liveOnlyContentAfterTheRevealMovesNothingAboveThePreview() {
@@ -400,12 +497,13 @@ class ScanFlowCoversBInstrumentedTest {
     private inner class Handover(
         document: DocumentDetailUiModel,
         private val source: PreparingReviewSource,
-        private val locale: Locale? = null
+        private val locale: Locale? = null,
+        stillName: String = SyntheticReviewName
     ) {
         val controller = RecordingReviewController(document)
         val counts = ReviewHostCounts()
         private val previewViewModel = syntheticPreviewViewModel()
-        private val still = syntheticHandoffPreview()
+        private val still = syntheticHandoffPreview(stillName)
         private val ready = mutableStateOf(false)
         private val shellUp = mutableStateOf(true)
 
@@ -436,6 +534,11 @@ class ScanFlowCoversBInstrumentedTest {
                 .getString(CoreUiR.string.cd_document_thumbnail)
             composeRule.waitUntil(WAIT_MILLIS) { runCatching { visiblePage(ReviewLayer, thumbnail) }.isSuccess }
             composeRule.waitForIdle()
+        }
+
+        /** The final review is ready: the curtain starts to fade (the test drives the clock). */
+        fun startFade() {
+            composeRule.runOnUiThread { ready.value = true }
         }
 
         /** The final review is ready: the curtain fades out, then the shell itself is removed. */
@@ -549,6 +652,7 @@ class ScanFlowCoversBInstrumentedTest {
         const val ReviewLayer = "handover_review"
         const val CurtainLayer = "handover_curtain"
         const val WAIT_MILLIS = 5_000L
+        const val IME_SETTLE_MILLIS = 600L
         val CENTRE = 0.5f to 0.5f
         val EATING_TAPS = listOf(CENTRE, 0.08f to 0.92f)
 

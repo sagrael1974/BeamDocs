@@ -94,7 +94,9 @@ fun PostScanReviewHandoffSurface(
                         actions = PostScanDocumentInfoActions(
                             onNameChange = {},
                             onFolderClick = {}
-                        )
+                        ),
+                        // The still draws the review's Clear glyph, but a tap on it reaches nothing.
+                        nameInteractive = false
                     )
                 },
                 actions = { horizontalPadding, divider ->

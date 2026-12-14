@@ -1448,7 +1448,7 @@ unless a `BeamUi` token is named):
 |---|---|
 | Header | Back 48 dp round `TopActionPill` (22 dp arrow), title beside it 12 dp apart; padding 12 start / 16 end / 20 top / 8 bottom (`BeamUi.space*`; board 22 top, token 20) |
 | Review cards | radius 24 (`BeamReviewShapes`, shape row `postscan-review-card`) |
-| Name field | outline 2 dp at rest, 3 dp focused plus a 2 dp outer ring in `focused-border` at 40 % alpha (B2); padding 16 start / 12 end / 12 top / 12 bottom |
+| Name field | outline 2 dp at rest, 3 dp focused plus a 2 dp outer ring in `focused-border` at 40 % alpha (B2); padding 16 start / 12 top / 12 bottom; at the end a 48 x 48 dp slot inside the card, 4 dp from its edge, always reserved (Clear: `BeamIcons.Close` 20 dp `text-sub`, `postscan-name-clear`), so the text ends 52 dp before the card's end |
 | Folder card | squircle 44 dp, glyph 22 dp, chevron 18 dp; padding 10 start / 16 end / 10 top / 10 bottom, 12 dp between squircle, text and chevron (board 14 end, token 16) |
 | Gaps | preview to form 16 dp, between cards 8 dp, screen sides 16 dp |
 | Bar band | padding 14 dp top, 20 dp bottom (B5, replaces 12 + 24), sides the screen padding; the system navigation inset below it |

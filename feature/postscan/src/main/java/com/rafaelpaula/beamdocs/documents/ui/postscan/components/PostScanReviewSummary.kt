@@ -39,11 +39,14 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
  * They are rendered unconditionally. These are the values the save contract will
  * commit, not an unapplied proposal, so a pending Smart suggestion sits below
  * them instead of taking their place.
+ *
+ * [nameInteractive] `false` is the handoff curtain: its name card's Clear slot is drawn but inert.
  */
 @Composable
 internal fun PostScanReviewSummary(
     info: PostScanDocumentInfo,
-    actions: PostScanDocumentInfoActions
+    actions: PostScanDocumentInfoActions,
+    nameInteractive: Boolean = true
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -51,7 +54,8 @@ internal fun PostScanReviewSummary(
     ) {
         PostScanNameField(
             value = info.name,
-            onValueChange = actions.onNameChange
+            onValueChange = actions.onNameChange,
+            interactive = nameInteractive
         )
         PostScanReviewFolderCard(
             selectedFolderId = info.selectedFolderId,

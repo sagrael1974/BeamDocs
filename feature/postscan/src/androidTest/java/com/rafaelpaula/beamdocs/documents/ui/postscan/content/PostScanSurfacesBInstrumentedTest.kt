@@ -11,13 +11,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -25,13 +33,16 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionSourceType
 import com.rafaelpaula.beamdocs.documents.domain.model.PendingScanSessionStatus
@@ -48,6 +59,7 @@ import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanReviewT
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartReviewCard
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetActions
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSheetDecision
+import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetFolderResult
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartSheetInput
 import com.rafaelpaula.beamdocs.documents.ui.postscan.components.PostScanSmartStripRole
 import com.rafaelpaula.beamdocs.documents.ui.postscan.postScanHandoffViewerState
@@ -214,6 +226,98 @@ class PostScanSurfacesBInstrumentedTest {
             )
         }
         composeRule.onNodeWithTag(PostScanReviewTestTags.NameField).assertIsNotEnabled()
+    }
+
+    /**
+     * `postscan-name-clear` T2: Clear in the sheet empties only the sheet's input, shows no error, and
+     * Apply then keeps the review's current name with no name decision while the folder proposal is
+     * confirmed as before.
+     */
+    @Test
+    fun sheetClearEmptiesOnlyTheInputAndApplyKeepsTheCurrentName() {
+        val confirmed = mutableListOf<Triple<String, PostScanSheetDecision, PostScanSmartSheetFolderResult>>()
+        host {
+            PostScanSmartSuggestionSheet(
+                input = smartInput(isAnalyzing = false),
+                folders = listOf(FolderItem(3L, "Dom", 0L)),
+                actions = PostScanSmartSheetActions(
+                    onConfirm = { name, decision, folder -> confirmed += Triple(name, decision, folder) },
+                    onReject = {},
+                    onDismiss = {}
+                )
+            )
+        }
+        assertEquals("seeded with the suggestion", "Umowa najmu", sheetFieldValue())
+        composeRule.onNode(clearMatcher()).performClick()
+        composeRule.waitForIdle()
+        assertEquals("the sheet input is empty", "", sheetFieldValue())
+        composeRule.onAllNodes(hasText(R.string.rename_empty_error)).assertCountEquals(0)
+        assertEquals("Clear confirms nothing", 0, confirmed.size)
+        text(R.string.smart_apply).performScrollTo().performClick()
+        composeRule.runOnIdle {
+            assertEquals(
+                "one confirmation: current name, no name decision, the proposed folder confirmed",
+                listOf(Triple(NAME, PostScanSheetDecision.None, PostScanSmartSheetFolderResult(3L, PostScanSheetDecision.Confirmed, null, false))),
+                confirmed
+            )
+        }
+    }
+
+    /** T2: analysis starting while Clear shows takes it away at once; a tap during its fade clears nothing. */
+    @Test
+    fun sheetClearCannotClearDuringItsExitFadeWhenAnalysisStarts() {
+        val analysing = mutableStateOf(false)
+        host {
+            PostScanSmartSuggestionSheet(
+                input = smartInput(isAnalyzing = analysing.value),
+                folders = listOf(FolderItem(3L, "Dom", 0L)),
+                actions = PostScanSmartSheetActions(onConfirm = { _, _, _ -> }, onReject = {}, onDismiss = {})
+            )
+        }
+        composeRule.onAllNodes(clearMatcher()).assertCountEquals(1)
+        val card = composeRule.onNodeWithTag(PostScanReviewTestTags.NameCard, useUnmergedTree = true)
+        composeRule.mainClock.autoAdvance = false
+        composeRule.runOnUiThread { analysing.value = true }
+        composeRule.mainClock.advanceTimeBy(BeamMotion.durationFast / 2L)
+        composeRule.onAllNodes(clearMatcher()).assertCountEquals(0)
+        card.performTouchInput { click(slotCentre(width.toFloat(), height.toFloat())) }
+        composeRule.onNode(clearGlyphMatcher(), useUnmergedTree = true).assertDoesNotExist()
+        assertEquals("a tap during the fade clears nothing", "Umowa najmu", sheetFieldValue())
+        composeRule.mainClock.autoAdvance = true
+        composeRule.waitForIdle()
+        assertEquals("nothing cleared after the fade", "Umowa najmu", sheetFieldValue())
+        composeRule.onAllNodes(clearMatcher()).assertCountEquals(0)
+    }
+
+    /** T2: a folder-only sheet has no name field, so no Clear either. */
+    @Test
+    fun aFolderOnlySheetHasNoNameFieldAndNoClear() {
+        host {
+            PostScanSmartSuggestionSheet(
+                input = smartInput(isAnalyzing = false).copy(allowsNameSuggestion = false),
+                folders = listOf(FolderItem(3L, "Dom", 0L)),
+                actions = PostScanSmartSheetActions(onConfirm = { _, _, _ -> }, onReject = {}, onDismiss = {})
+            )
+        }
+        composeRule.onAllNodes(hasTestTag(PostScanReviewTestTags.NameField)).assertCountEquals(0)
+        composeRule.onAllNodes(hasContentDescription(string(R.string.post_scan_name_clear))).assertCountEquals(0)
+    }
+
+    private fun clearMatcher(): SemanticsMatcher =
+        hasContentDescription(string(R.string.post_scan_name_clear)) and hasClickAction()
+
+    /** Nothing in the slot carries a label or an action while it fades. */
+    private fun clearGlyphMatcher(): SemanticsMatcher = hasContentDescription(string(R.string.post_scan_name_clear))
+
+    private fun hasText(id: Int): SemanticsMatcher = androidx.compose.ui.test.hasText(string(id))
+
+    private fun sheetFieldValue(): String =
+        composeRule.onNodeWithTag(PostScanReviewTestTags.NameField).fetchSemanticsNode().config
+            .getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+
+    /** The Clear slot's centre in the card's own pixels: [BeamUi.space4] in from the end, a touch target wide. */
+    private fun slotCentre(width: Float, height: Float): Offset = with(composeRule.density) {
+        Offset(width - (BeamUi.space4 + BeamUi.minTouchTarget / 2).toPx(), height / 2f)
     }
 
     private fun host(content: @Composable () -> Unit) {
