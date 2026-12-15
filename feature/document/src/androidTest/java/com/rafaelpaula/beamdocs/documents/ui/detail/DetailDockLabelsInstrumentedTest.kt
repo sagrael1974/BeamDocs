@@ -17,7 +17,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRailActionEntry
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRailActionSpec
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRailRows
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRailShell
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockCapsule
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailBottomRailShellHeight
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -92,8 +92,9 @@ class DetailDockLabelsInstrumentedTest {
             BeamIcons.MoreHorizontal
         )
         ScannerAppTheme {
-            DetailRailShell(
-                height = detailBottomRailShellHeight(LocalDensity.current.fontScale, layout)
+            DetailDockCapsule(
+                rowsHeight = detailBottomRailShellHeight(LocalDensity.current.fontScale, layout),
+                twoRows = layout != BeamLabelledBarLayout.SingleRow
             ) {
                 DetailRailRows(
                     entries = labels.mapIndexed { index, label ->
