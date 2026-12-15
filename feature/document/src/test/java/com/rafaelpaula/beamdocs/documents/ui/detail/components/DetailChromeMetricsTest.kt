@@ -97,10 +97,10 @@ class DetailChromeMetricsTest {
         assertEquals(60.dp, DetailOcrRowMinHeight)
         assertEquals(60.dp, detailOcrDockSlotHeight(chipLineHeight = 16.dp))
         assertEquals(60.dp, detailOcrDockSlotHeight(chipLineHeight = 20.dp))
-        // 2 lines of 40 dp, 8 dp above and below, 4 dp of rounding slack.
-        assertEquals(100.dp, detailOcrDockSlotHeight(chipLineHeight = 40.dp))
+        // 2 lines of 40 dp, 4 dp above and below, 8 dp of slack (the formula before the B row).
+        assertEquals(96.dp, detailOcrDockSlotHeight(chipLineHeight = 40.dp))
         assertTrue(
-            detailSigningBottomChromeHeight(2.0f, ocrDockSlotHeight = 100.dp) >
+            detailSigningBottomChromeHeight(2.0f, ocrDockSlotHeight = 96.dp) >
                 detailSigningBottomChromeHeight(2.0f)
         )
     }

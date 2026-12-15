@@ -36,8 +36,8 @@ internal val DetailOcrDockToRailGap = BeamUi.space8
 /** The OCR action's label wraps rather than cutting its action or word count. */
 internal const val DetailOcrChipMaxLines = 2
 
-/** Around the OCR row's 44 dp state circle, and above and below a wrapped label. */
-internal val DetailOcrRowVerticalPadding = BeamUi.space8
+/** Above and below a wrapped OCR label; the row's 60 dp minimum centres its 44 dp circle. */
+internal val DetailOcrRowVerticalPadding = BeamUi.space4
 
 /** How many actions the detail dock carries: share, sign, remind, more. */
 internal const val DetailRailActionCount = 4
@@ -75,8 +75,8 @@ internal fun rememberDetailBottomChrome(): DetailBottomChrome =
  * its board height [DetailOcrRowMinHeight].
  */
 internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
-    // space4 of slack: two lines measured in whole pixels may round past their dp height.
-    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrRowVerticalPadding * 2 + BeamUi.space4)
+    // space8 of slack: a laid-out paragraph is a few dp taller than its line heights.
+    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrRowVerticalPadding * 2 + BeamUi.space8)
         .coerceAtLeast(DetailOcrRowMinHeight)
 
 /**

@@ -197,7 +197,7 @@ private fun DetailOcrActionChip(
     ) {
         Row(
             modifier = Modifier.padding(
-                start = DetailOcrRowVerticalPadding,
+                start = BeamUi.space8,
                 end = BeamUi.space16,
                 top = DetailOcrRowVerticalPadding,
                 bottom = DetailOcrRowVerticalPadding
