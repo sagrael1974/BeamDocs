@@ -12,9 +12,22 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 internal val DetailBottomRailMaxWidth = 520.dp
 internal val DetailOcrDockSlotMinHeight = 56.dp
 
-/** The docked bar's inner margins: beside its buttons, and above them under its top edge. */
+/** The editor's docked bar's inner margins: beside its buttons, and above them under its top edge. */
 internal val DetailRailSideMargin = BeamUi.space16
 internal val DetailRailTopMargin = BeamUi.space8
+
+/**
+ * The reading dock's floating capsule (`podglad-b-screen`, board `B-Podglad`, scope F33): [DetailDockSideMargin]
+ * from the sides, [DetailDockBottomMargin] above the navigation-bar inset, [DetailDockPadding] inside, at least
+ * [DetailDockMinHeight] high, rounded by [DetailDockRadius] on one row and [DetailDockTwoRowRadius] on two. The
+ * geometry is Detail's own; the fill and lift come from `beamTabPillSurface`, as the shell's tab pill's do.
+ */
+internal val DetailDockSideMargin = BeamUi.space12
+internal val DetailDockBottomMargin = BeamUi.space20
+internal val DetailDockPadding = BeamUi.space8
+internal val DetailDockMinHeight = BeamUi.space40 * 2
+internal val DetailDockRadius = BeamUi.space40
+internal val DetailDockTwoRowRadius = BeamUi.space24 + BeamUi.space4
 
 /** Between the OCR dock and the action rail below it. */
 internal val DetailOcrDockToRailGap = BeamUi.space8
@@ -40,7 +53,11 @@ internal data class DetailBottomChrome(
     val ocrDockSlotHeight: Dp,
     val railHeight: Dp,
     val signingChromeHeight: Dp
-)
+) {
+    /** The whole dock: the room above the capsule, the capsule and its margin above the navigation bar. */
+    val dockHeight: Dp
+        get() = signingChromeHeight - ocrDockSlotHeight
+}
 
 /** Reads the screen-owned measurements; consumers never measure labels themselves. */
 @Composable
@@ -58,14 +75,12 @@ internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
         .coerceAtLeast(DetailOcrDockSlotMinHeight)
 
 /**
- * Room the rail's rows actually have: the width the rail is laid out in - the
- * window, or the column beside the page - minus the bar's side margins, capped
- * at the rows' maximum width, minus a `space6` allowance on each side. The
- * allowance was the floating shell's inner padding; the docked bar keeps it so
- * a label that fitted one row before still decides the same way.
+ * Room the dock's rows actually have: the width the dock is laid out in - the
+ * window, or the column beside the page - minus the capsule's side margins, capped
+ * at the rows' maximum width, minus the capsule's padding on each side.
  */
 internal fun detailRailInnerWidth(availableWidth: Dp): Dp =
-    ((availableWidth - DetailRailSideMargin * 2).coerceAtMost(DetailBottomRailMaxWidth) - BeamUi.space6 * 2)
+    ((availableWidth - DetailDockSideMargin * 2).coerceAtMost(DetailBottomRailMaxWidth) - DetailDockPadding * 2)
         .coerceAtLeast(Dp.Hairline)
 
 /**
@@ -92,9 +107,9 @@ internal fun detailDockLayoutFor(
 
 /**
  * The in-place signing editor must reserve the same bottom viewport contract as
- * Detail: OCR dock, the gap before the rail, and the full-width action rail.
- * Keeping this value here makes the cross-feature contract explicit without
- * making signatures depend on document UI implementation details.
+ * Detail: OCR dock, the gap before the dock, the capsule and its margin above the
+ * navigation bar. Keeping this value here makes the cross-feature contract explicit
+ * without making signatures depend on document UI implementation details.
  */
 internal fun detailSigningBottomChromeHeight(
     fontScale: Float,
@@ -103,8 +118,14 @@ internal fun detailSigningBottomChromeHeight(
 ): Dp =
     ocrDockSlotHeight +
         DetailOcrDockToRailGap +
-        detailBottomRailShellHeight(fontScale, layout) +
-        BeamUi.space12
+        detailDockCapsuleHeight(fontScale, layout) +
+        DetailDockBottomMargin
+
+/** The capsule around the dock's rows: the rows, its padding above and below, never under its minimum. */
+internal fun detailDockCapsuleHeight(
+    fontScale: Float,
+    layout: BeamLabelledBarLayout = BeamLabelledBarLayout.SingleRow
+): Dp = (detailBottomRailShellHeight(fontScale, layout) + DetailDockPadding * 2).coerceAtLeast(DetailDockMinHeight)
 
 /**
  * One row keeps exactly the height it had before the dock could reflow; each

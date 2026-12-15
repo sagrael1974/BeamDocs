@@ -7,16 +7,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentDetailTopBar
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DetailTouchShield
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailContentHolders
+
+/**
+ * Detail's background (`podglad-b-screen` row 3, board `B-Podglad`): `surface-low` in light, `surface` in dark,
+ * drawn behind the top bar and the floating dock down through the navigation-bar inset.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun detailScreenBackground(): Color = BeamColors.current.let { palette ->
+    if (palette.isDark) palette.surface else palette.surfaceLow
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +61,8 @@ internal fun DocumentDetailScaffold(
                     }
                 )
                 .then(if (blocksInput) Modifier.clearAndSetSemantics { } else Modifier),
-            containerColor = palette.bg,
+            // The editor keeps its own background with its own top bar (its layout waits for its slice).
+            containerColor = if (holders.signingSession != null) palette.bg else detailScreenBackground(),
             topBar = {
                 // Editing replaces the document's top bar with the editor's own row.
                 val editingSession = holders.signingSession

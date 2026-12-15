@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import coil3.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceMetrics
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
@@ -123,8 +124,9 @@ private fun DetailOpeningControlPanelPlaceholder(
 ) {
     val chrome = rememberDetailBottomChrome()
     val actionLabels = detailRailActionLabels()
-    DetailRailShell(
-        height = chrome.railHeight,
+    DetailDockCapsule(
+        rowsHeight = chrome.railHeight,
+        twoRows = chrome.dockLayout != BeamLabelledBarLayout.SingleRow,
         modifier = modifier.clearAndSetSemantics { }
     ) {
         DetailRailRows(
@@ -134,7 +136,8 @@ private fun DetailOpeningControlPanelPlaceholder(
                         icon = BeamIcons.Share,
                         label = actionLabels[0],
                         contentDescription = stringResource(R.string.cd_share_document),
-                        enabled = false
+                        enabled = false,
+                        emphasized = true
                     )
                 ),
                 DetailRailActionEntry(

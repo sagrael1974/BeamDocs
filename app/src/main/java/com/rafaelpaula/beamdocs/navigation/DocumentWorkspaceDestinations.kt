@@ -13,6 +13,8 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.rafaelpaula.beamdocs.core.navigation.Routes
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRoute
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteArgs
 import com.rafaelpaula.beamdocs.documents.ui.detail.DocumentDetailRouteCallbacks
@@ -69,57 +71,61 @@ internal fun NavGraphBuilder.documentWorkspaceDestinations(graph: AppNavGraphCon
                 detailEntryId = backStackEntry.id
             )
         }
-        DocumentDetailRoute(
-            reminderNotificationHost = rememberReminderNotificationHost(
-                graph.callbacks.onTrustedExternalActivityStarted
-            ),
-            snackbarHostState = graph.chrome.snackbarHostState,
-            args = DocumentDetailRouteArgs(
-                documentId = id,
-                // Detail's chrome stays visible for the whole motion in and out.
-                navigationOwnsCollapsedBack = navController.previousBackStackEntry != null,
-                openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
-                startSigning = documentTransitionCoordinator.shouldStartSigning(id),
-                thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
-                routeTelemetryKey = backStackEntry.id,
-                routeEnteredAt = routeEnteredAt,
-                // A popped or covered Detail stays composed while it slides out, but takes no input.
-                takesInput = navController.rememberEntryTakesInput(backStackEntry)
-            ),
-            navigation = DocumentDetailRouteNavigation(
-                onNavigateBack = {
-                    navigateBackFromDocumentDetail(
-                        navController = navController,
-                        documentTransitionCoordinator = documentTransitionCoordinator,
-                        documentId = id,
-                        detailEntryId = backStackEntry.id
-                    )
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source)) {
-                        launchSingleTop = true
+        // Detail renders Redesign B (`podglad-b-screen`); everything it hosts, the Fill-and-sign editor
+        // included, inherits it. `BeamScreenThemeCallSiteTest` holds this as Detail's one wrapper.
+        BeamScreenTheme(BeamScreen.Detail) {
+            DocumentDetailRoute(
+                reminderNotificationHost = rememberReminderNotificationHost(
+                    graph.callbacks.onTrustedExternalActivityStarted
+                ),
+                snackbarHostState = graph.chrome.snackbarHostState,
+                args = DocumentDetailRouteArgs(
+                    documentId = id,
+                    // Detail's chrome stays visible for the whole motion in and out.
+                    navigationOwnsCollapsedBack = navController.previousBackStackEntry != null,
+                    openReminderSheet = documentTransitionCoordinator.shouldOpenReminderSheet(id),
+                    startSigning = documentTransitionCoordinator.shouldStartSigning(id),
+                    thumbnailHandoff = documentTransitionCoordinator.thumbnailHandoffFor(id),
+                    routeTelemetryKey = backStackEntry.id,
+                    routeEnteredAt = routeEnteredAt,
+                    // A popped or covered Detail stays composed while it slides out, but takes no input.
+                    takesInput = navController.rememberEntryTakesInput(backStackEntry)
+                ),
+                navigation = DocumentDetailRouteNavigation(
+                    onNavigateBack = {
+                        navigateBackFromDocumentDetail(
+                            navController = navController,
+                            documentTransitionCoordinator = documentTransitionCoordinator,
+                            documentId = id,
+                            detailEntryId = backStackEntry.id
+                        )
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source)) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToDocuments = {
+                        navController.navigate(Routes.DOCUMENTS) {
+                            popUpTo(Routes.DOCUMENTS) { inclusive = false }
+                            launchSingleTop = true
+                        }
                     }
-                },
-                onNavigateToDocuments = {
-                    navController.navigate(Routes.DOCUMENTS) {
-                        popUpTo(Routes.DOCUMENTS) { inclusive = false }
-                        launchSingleTop = true
+                ),
+                callbacks = DocumentDetailRouteCallbacks(
+                    onPdfFirstPageRendered = { documentId ->
+                        documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
+                        documentTransitionCoordinator.completeDetailEntry()
+                    },
+                    onOpenReminderSheetConsumed = { documentId ->
+                        documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
+                    },
+                    onStartSigningConsumed = { documentId ->
+                        documentTransitionCoordinator.consumeSigningRequest(documentId)
                     }
-                }
-            ),
-            callbacks = DocumentDetailRouteCallbacks(
-                onPdfFirstPageRendered = { documentId ->
-                    documentTransitionCoordinator.releaseThumbnailHandoff(documentId)
-                    documentTransitionCoordinator.completeDetailEntry()
-                },
-                onOpenReminderSheetConsumed = { documentId ->
-                    documentTransitionCoordinator.consumeReminderSheetRequest(documentId)
-                },
-                onStartSigningConsumed = { documentId ->
-                    documentTransitionCoordinator.consumeSigningRequest(documentId)
-                }
+                )
             )
-        )
+        }
     }
 
     // Reserved route, currently unreachable from the UI - see DOCUMENT_OPEN_PERFORMANCE_PLAN §10.1.

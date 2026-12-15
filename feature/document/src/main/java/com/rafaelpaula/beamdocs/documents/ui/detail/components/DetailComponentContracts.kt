@@ -26,7 +26,9 @@ internal data class DetailRailActionSpec(
     val isLoading: Boolean = false,
     // Set for a tool that stays on until used, such as an armed editor tool; null for a
     // plain action, which has no selected state to announce.
-    val isSelected: Boolean? = null
+    val isSelected: Boolean? = null,
+    // The dock's one emphasised action (Udostępnij, `podglad-b-screen` row 10), on its own pill.
+    val emphasized: Boolean = false
 )
 
 /** A rail action together with what it does. A placeholder entry does nothing. */

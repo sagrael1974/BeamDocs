@@ -18,16 +18,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailCollapsedOcrDock
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailControlPanelActions
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDocumentControlPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockStack
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrDockToRailGap
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrBottomPanel
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOriginalDock
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceFrame
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailBottomChrome
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.rememberDetailWorkspaceLayout
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.rememberOcrBodyNestedScrollConnection
@@ -70,7 +69,7 @@ internal fun DocumentDetailSuccessContent(
         state = DocumentViewerUiState(panelPosition = holders.viewerState.panelPosition),
         viewerState = holders.viewerState,
         ocrActionFocusRequester = ocrActionFocusRequester,
-        collapsedPanelBottomInset = DetailCollapsedOcrBottomInset,
+        collapsedPanelBottomInset = rememberDetailBottomChrome().dockHeight,
         ocrPanelWidth = workspaceLayout.sideColumnWidth,
         ocrPanel = { _, _, dragHandleModifier ->
             DetailOcrPanelSlot(
@@ -245,7 +244,3 @@ private fun DetailRail(
             )
     )
 }
-
-private val DetailBottomRailHeight = BeamUi.bottomNavShellHeight
-private val DetailCollapsedOcrBottomInset =
-    DetailBottomRailHeight + DetailOcrDockToRailGap
