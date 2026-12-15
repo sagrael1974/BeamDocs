@@ -159,6 +159,10 @@ full interaction/test matrix are in
 
 ## 2026-10-10 Detail actions dock on the bottom-bar surface (device QA 2026-10-10)
 
+**Superseded 2026-12-15 for the reading, opening and Original docks** (podglad-b
+P2, Redesign B floating capsule; Document Detail -> "Supersedes, 2026-12-15").
+The editor's tool bar keeps this docked band.
+
 Rafael asked whether the floating Detail rail clashes with the fixed full-width
 bottom navigation. It did: the rail still drew the 2026-09-17 nav-pill tokens
 (`bottomNavContainer`, `bottomNavShellRadius`, `bottomNavBorder`) that the
@@ -450,12 +454,13 @@ menu and the shell snackbar host sit in `ShellTheme`, the one
 - Band: the slot is still a fixed full-width band and destinations still end
   above it (D3: content does not scroll under the bar, no board fade). Its
   colour is `bottomShellSurface` (`bottom-shell-surface`, #F2F5FC / #0C0F17),
-  with no line. Detail's dock keeps `beamBottomBarSurface()` and its Quiet
-  Professional look.
+  with no line. Detail's editor tool bar keeps `beamBottomBarSurface()`; Detail's
+  reading dock is a B capsule since 2026-12-15 (`podglad-b-screen`).
 - Navigation: a pill, at least 72 dp high, fully rounded, `bottom-nav-container`,
   6 dp inside, lifted by `BeamUi.fabElevation` (fill, lift and shape application
   come from the one owner `Modifier.beamTabPillSurface(shape)` in `:core:ui`,
-  `BeamTabPillSurface.kt`; `BottomNavTabs` passes only the geometry); 12 dp from the sides and 16 dp
+  `BeamTabPillSurface.kt`; `BottomNavTabs` and, since 2026-12-15, Detail's dock
+  capsule `DetailDockCapsule` pass only the geometry); 12 dp from the sides and 16 dp
   above the navigation-bar inset. Four equal tabs: a 52 x 30 indicator
   (`bottom-nav-selected-container`) around a 22 dp icon, the label 4 dp below
   in B `label-small` (12/16, 600, selected 700), `bottom-nav-selected-content` /
@@ -2120,6 +2125,42 @@ PostScanReview:
 
 Document Detail:
 
+- **Supersedes, 2026-12-15 (podglad-b P2 `podglad-b-screen`, boards `B-Podglad` /
+  `B-Podglad-F1-Ciemny` / `B-OCR-Stany`; Rafael 2026-12-12 for PostScan, extended
+  to Podgląd by R1 on 2026-12-14 („a, as default”): „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”)**
+  the look clauses named below. Detail (with its hosted Fill-and-sign editor)
+  renders Redesign B (`BeamScreen.Detail`; `docs/design.md` -> Screen registry);
+  the background is `surface-low` (dark `surface`).
+  - Top bar (supersedes the look of the 2026-09-25 "Back and the name only"
+    clause below, which otherwise stands): Back is a 48dp round `TopActionPill`
+    button on `surface` (22dp arrow; `cd_back_button`, in Original
+    `detail_action_back_to_current`), then the name left-aligned in B
+    `titleLarge`, one line, `MiddleEllipsis`, still the rename entry (#422)
+    with a target of at least 48 x 48dp for a one-letter name. Supersedes the
+    centred `titleSmall` title. No `⋮`, no star (P3).
+  - Dock (supersedes the 2026-10-10 docked bottom-bar entry at the top and the
+    "docked bottom-bar surface" / "no emphasised action" lines below): the
+    reading dock, the opening placeholder's dock and the Original dock are one
+    floating capsule (`DetailDockCapsule`) on the shell tab pill's surface
+    `Modifier.beamTabPillSurface(shape)` (`bottom-nav-container`, lifted),
+    12dp from the sides, 20dp above the navigation-bar inset, 8dp inside, at
+    least 80dp high, radius 40dp on one row and 28dp on two (geometry is
+    Detail's own). The screen's `surface-low` shows around and below it
+    through the inset; in dark the system contrast scrim stays off. Items are
+    transparent pills, ink light `selection-bar-content`, dark
+    `bottom-nav-content`; `Udostępnij` is the one emphasised action (light
+    `primary` / `on-primary`, dark `bottom-nav-selected-container` / its
+    content); disabled items at 0.38. Order stays `Udostępnij`, `Wypełnij`,
+    `Termin`, `Więcej`. The editor's tool bar keeps the docked band
+    (`DetailRailShell`).
+  - OCR row (supersedes the look of the OCR action pill below; copy, the
+    two-line reserve and the tap behaviour stand): a full-width row 16dp from
+    the sides, at least 60dp high, fully rounded, `surface`, lifted like the
+    pill; a 44dp state circle (ready and running `primary-container`, failed
+    `error-container`, no text / none `surface-variant`, each with its content
+    colour), the label in B `titleSmall` with the word count quieter in
+    `text-sub`, and a chevron. The reserve is `detailOcrDockSlotHeight`, at
+    least 60dp.
 - PDF preview is the dominant object.
 - **Supersedes, 2026-09-25 (PDF preview polish):** the shared PDF frame, owned by
   `PdfWorkspaceMetrics` in `:ui:pdf-viewer` and used by Detail, its opening
@@ -2138,7 +2179,8 @@ Document Detail:
   side-by-side: „popraw”). Detail, its opening placeholder
   and the full-screen viewer keep this frame (`PdfWorkspaceAppearance.Standard`,
   the default; `PdfWorkspaceTrayGeometryInstrumentedTest`).
-- **Supersedes, 2026-09-25:** the Detail top bar holds Back and the name only
+- **Supersedes, 2026-09-25:** (look superseded 2026-12-15, Redesign B entry
+  above) the Detail top bar holds Back and the name only
   (its signed-copy marker was retired on 2026-10-19, R4g2); the rail's
   `Więcej` is the single entry to the
   overflow sheet. There is no top-bar `⋮` and no top-bar Share. Since
@@ -2214,7 +2256,8 @@ Document Detail:
 - The Detail dock and page indicator share the dark depth model: workspace
   canvas, the docked bottom-bar surface and page indicator. Dock actions have
   equal footprints on `actionDefaultContainer` and no emphasised action
-  (2026-10-10).
+  (2026-10-10). (Superseded 2026-12-15: floating capsule, `Udostępnij`
+  emphasised; Redesign B entry above.)
 - The legacy `do podpisu` state is not surfaced as a badge, quick filter,
   Foldery widget item or Detail status. Users sign through the explicit action:
   `Wypełnij` in the Detail dock (Fill and sign editor) or `Podpisz` in the card
@@ -2227,13 +2270,15 @@ Document Detail:
   chevron/expand affordance: `ocr_text_show` plus the `ocr_word_count` plural,
   and TalkBack announces the same string. Only a ready OCR result says `Pokaż
   tekst`; pending, failed and no-text keep their own status message. The action
-  has no outline, only its tonal fill, a 48dp+ touch target, and wraps to a
+  has no outline, only its tonal fill (look superseded 2026-12-15 by the B
+  OCR row, entry above), a 48dp+ touch target, and wraps to a
   second line (a no-break space keeps `·` on the first) rather than cutting the
   action or the count. The Detail metrics reserve a two-line action
-  (`detailOcrDockSlotHeight`, at least 56dp) for the live dock, the opening
+  (`detailOcrDockSlotHeight`, at least 56dp; 60dp since 2026-12-15) for the live dock, the opening
   placeholder, the snackbar and the signing reserve alike, and the dock sits
   8dp (`DetailOcrDockToRailGap`) above the rail. The rail is the docked
-  bottom bar (2026-10-10, see top): no cast shadow in either theme. The
+  bottom bar (2026-10-10, see top): no cast shadow in either theme.
+  (Superseded 2026-12-15: the floating capsule, entry above.) The
   preview remains visible while the OCR panel is open, and raw OCR text should
   not be permanent main-screen content.
 - When the OCR panel is open, hide the preview OCR action and reduce preview

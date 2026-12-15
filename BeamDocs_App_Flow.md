@@ -2033,7 +2033,15 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
   2026-12-14), move to folder, document information, open externally, print,
   delete and add/remove favorite.
   Since 2026-09-25 the rail's `Więcej` is its single entry; the top bar has no
-  `⋮` (it only duplicated the same sheet) and no Share
+  `⋮` (it only duplicated the same sheet) and no Share.
+  **Supersedes, 2026-12-15 (podglad-b P2 `podglad-b-screen`, board `B-Podglad`;
+  Rafael 2026-12-12 „robimy według mockupu który stworzyliśmy, jeśli to zmienia
+  stare reguły to je nadpisujemy”, extended to Podgląd 2026-12-14 „a, as
+  default”)** the title's place: the name now stands left, after a round Back,
+  in B `titleLarge` on one line (`MiddleEllipsis`), instead of centred; its
+  rename tap and its 48dp target stay. The board's top-bar `⋮` is not adopted
+  (the boards disagree), so `Więcej` stays the single entry. Look: UI System ->
+  Document Detail
 - **target (R0, 2026-11-26; implementation pending, R5 in
   `docs/codex/PAGE_TOOLS_PLAN.md`):** the overflow sheet gains "Edit pages",
   a thumbnail grid where the user turns pages (90° steps) and reorders them in

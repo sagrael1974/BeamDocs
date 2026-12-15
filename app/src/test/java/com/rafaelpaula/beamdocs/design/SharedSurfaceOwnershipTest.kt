@@ -124,7 +124,8 @@ class SharedSurfaceOwnershipTest {
     /**
      * The shell's tab pill takes its fill, lift and shape application from one `:core:ui` owner; the
      * caller keeps only the geometry. Reading `bottomNavContainer` or painting the shadow in
-     * `BottomNavTabs` again would let the pill drift from the owner.
+     * `BottomNavTabs` again would let the pill drift from the owner. Detail's dock capsule is the owner's
+     * second caller (`podglad-b-screen`, next test).
      */
     @Test
     fun `the tab pill reads its surface only through the one owner`() {
