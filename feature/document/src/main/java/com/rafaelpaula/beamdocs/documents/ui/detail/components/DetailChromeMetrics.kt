@@ -75,7 +75,8 @@ internal fun rememberDetailBottomChrome(): DetailBottomChrome =
  * its board height [DetailOcrRowMinHeight].
  */
 internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
-    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrRowVerticalPadding * 2)
+    // space4 of slack: two lines measured in whole pixels may round past their dp height.
+    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrRowVerticalPadding * 2 + BeamUi.space4)
         .coerceAtLeast(DetailOcrRowMinHeight)
 
 /**

@@ -31,6 +31,7 @@ import com.rafaelpaula.beamdocs.core.ui.layout.BeamLabelledBarLayout
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailBottomChrome
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEmphasizedLabelWeight
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.LocalDetailLayoutMetrics
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.ProvideDetailLayoutMetrics
@@ -165,7 +166,9 @@ class DetailLayoutMetricsInstrumentedTest {
             } else {
                 typography.labelMedium
             }
-            MaterialTheme(typography = typography.copy(labelMedium = labelStyle)) {
+            // The OCR row's label (`titleSmall`) grows with the dock's labels.
+            val ocrStyle = if (inputs.largeType) typography.titleSmall.copy(fontSize = 24.sp, lineHeight = 32.sp) else typography.titleSmall
+            MaterialTheme(typography = typography.copy(labelMedium = labelStyle, titleSmall = ocrStyle)) {
                 CompositionLocalProvider(
                     LocalContext provides context,
                     LocalConfiguration provides configuration,
@@ -210,9 +213,11 @@ class DetailLayoutMetricsInstrumentedTest {
             stringResource(R.string.post_scan_action_add_reminder),
             stringResource(R.string.post_scan_action_more)
         )
-        val widths = labels.map { label ->
+        val widths = labels.mapIndexed { index, label ->
+            // Share, the emphasised action, is measured in the weight it is drawn in.
+            val measured = if (index == 0) style.copy(fontWeight = DetailEmphasizedLabelWeight) else style
             with(density) {
-                measurer.measure(AnnotatedString(label), style, maxLines = 1, softWrap = false)
+                measurer.measure(AnnotatedString(label), measured, maxLines = 1, softWrap = false)
                     .size.width.toDp() + BeamUi.space8
             }
         }

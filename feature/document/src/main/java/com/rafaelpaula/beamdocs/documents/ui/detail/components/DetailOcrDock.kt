@@ -156,8 +156,8 @@ internal fun DetailCollapsedOcrDock(
             focusRequester = focusRequester,
             modifier = Modifier
                 .padding(horizontal = BeamUi.space16)
-                .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
+                .fillMaxWidth()
                 .alpha(dockAlpha)
         )
     }

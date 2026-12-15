@@ -70,8 +70,8 @@ internal fun DetailDockCapsule(
         Column(
             modifier = Modifier
                 .testTag(DetailDockCapsuleTag)
-                .fillMaxWidth()
                 .widthIn(max = DetailBottomRailMaxWidth)
+                .fillMaxWidth()
                 .heightIn(min = DetailDockMinHeight)
                 .beamTabPillSurface(shape)
                 .padding(DetailDockPadding),
@@ -162,7 +162,8 @@ internal fun DetailRailAction(
 ) {
     val colors = detailDockColors()
     val actionEnabled = spec.enabled && !spec.isLoading
-    val alpha = if (actionEnabled) 1f else BeamStateAlpha.DisabledContent
+    // A share in preparation is busy, not disabled: its pill and spinner keep full strength.
+    val alpha = if (spec.enabled) 1f else BeamStateAlpha.DisabledContent
     val containerColor = if (spec.emphasized) colors.emphasisContainer.copy(alpha = alpha) else Color.Transparent
     val contentColor = (if (spec.emphasized) colors.emphasisContent else colors.content).copy(alpha = alpha)
 
@@ -227,7 +228,7 @@ internal fun DetailRailAction(
                 text = spec.label,
                 style = MaterialTheme.typography.labelMedium,
                 color = contentColor,
-                fontWeight = if (spec.emphasized) FontWeight.Bold else FontWeight.Medium,
+                fontWeight = if (spec.emphasized) DetailEmphasizedLabelWeight else FontWeight.Medium,
                 maxLines = labelMaxLines,
                 softWrap = labelMaxLines > 1,
                 overflow = TextOverflow.Ellipsis,
@@ -238,6 +239,9 @@ internal fun DetailRailAction(
 }
 
 internal const val DetailDockCapsuleTag = "detail_dock_capsule"
+
+/** The emphasised label's weight; the dock's fit rule measures that label in it (`DetailLayoutMetrics`). */
+internal val DetailEmphasizedLabelWeight = FontWeight.Bold
 private const val DetailRailTwoRowChunk = 2
 private val DetailRailIconSize = BeamUi.iconMd
 private val DetailRailAttentionDotSize = 7.dp

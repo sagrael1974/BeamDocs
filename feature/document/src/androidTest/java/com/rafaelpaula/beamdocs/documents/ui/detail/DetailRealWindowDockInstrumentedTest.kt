@@ -1,11 +1,17 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,9 +20,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailBottomRailMaxWidth
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockCapsuleTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOcrRowTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailSmartTrayTestTag
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailWorkspaceTestTags
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,15 +37,18 @@ import org.junit.runners.Parameterized
  * P2-AC4 (`podglad-b-screen`): the B dock in the device's own window, locale and font scale - nothing here
  * supplies a layout value. The run script sets the window (`wm size`), the system font scale and the app's
  * locale, then runs this class per configuration: Polish and German at 100, 150 and 200 % on a 360 dp portrait
- * window, and a short landscape window. In each, every dock label and the OCR label are whole, the four actions
+ * window, a short landscape window, a wide window and a rotated window with three-button navigation. In each, every dock label and the OCR label are whole, the four actions
  * are 48 dp targets that do not overlap and sit inside the capsule, the capsule, the OCR row and the Smart
- * suggestion are inside the window and above one another, and in landscape the dock sits beside the page.
+ * suggestion are inside the window and above one another, capsule and OCR row stay within 520 dp, Back stays clear
+ * of a side navigation bar, and in a short landscape window the dock sits beside the page.
  */
 @RunWith(Parameterized::class)
 class DetailRealWindowDockInstrumentedTest(private val dark: Boolean) {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private var sideInsetsPx = 0 to 0
 
     private val case: String
         get() = composeRule.activity.resources.configuration.let {
@@ -47,6 +58,9 @@ class DetailRealWindowDockInstrumentedTest(private val dark: Boolean) {
     @Test
     fun theDockFitsThisWindowLocaleAndFontScale() {
         composeRule.setContent {
+            val density = LocalDensity.current
+            val direction = LocalLayoutDirection.current
+            sideInsetsPx = WindowInsets.systemBars.getLeft(density, direction) to WindowInsets.systemBars.getRight(density, direction)
             HostedDetailInB(
                 dark = dark,
                 uiState = DocumentDetailUiState.Success(document = hostedSmartDocument(), isSmartSuggestionHandled = false),
@@ -65,6 +79,14 @@ class DetailRealWindowDockInstrumentedTest(private val dark: Boolean) {
                 rect.top >= root.top - Tolerance && rect.bottom <= root.bottom + Tolerance)
         }
         assertTrue("$case: tray over capsule", tray.bottom <= capsule.top + Tolerance)
+        val maxRow = with(composeRule.density) { DetailBottomRailMaxWidth.toPx() }
+        assertTrue("$case: capsule ${capsule.width} capped at $maxRow", capsule.width <= maxRow + Tolerance)
+        assertTrue("$case: OCR row ${row.width} capped at $maxRow", row.width <= maxRow + Tolerance)
+        val back = composeRule.onNode(
+            hasContentDescription(string(R.string.cd_back_button)) and hasClickAction() and hasAnyAncestor(hasTestTag(DetailTopBarTag))
+        ).fetchSemanticsNode().boundsInRoot
+        assertTrue("$case: Back $back clear of the side bars $sideInsetsPx", back.left >= sideInsetsPx.first - Tolerance &&
+            back.right <= root.right - sideInsetsPx.second + Tolerance)
         assertTrue("$case: OCR row over tray", row.bottom <= tray.top + Tolerance)
 
         val minimum = with(composeRule.density) { MinTarget.toPx() }
