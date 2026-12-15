@@ -66,18 +66,19 @@ private fun rememberDetailLayoutMetrics(): DetailLayoutMetrics {
         fontSynthesis = style.fontSynthesis ?: FontSynthesis.All
     ).value
     val labelWidths = remember(labels, style, density, direction, resolver, measurer, typeface) {
-        labels.map { label ->
+        labels.mapIndexed { index, label ->
             with(density) {
                 measurer.measure(
                     text = AnnotatedString(label),
-                    style = style,
+                    // Share is the reading dock's emphasised action and is drawn heavier.
+                    style = if (index == 0) style.copy(fontWeight = DetailEmphasizedLabelWeight) else style,
                     maxLines = 1,
                     softWrap = false
                 ).size.width.toDp() + BeamUi.space8
             }
         }
     }
-    val ocrLineHeight = with(density) { style.lineHeight.toDp() }
+    val ocrLineHeight = with(density) { MaterialTheme.typography.titleSmall.lineHeight.toDp() }
     return remember(windowWidth, windowHeight, density, labels, labelWidths, ocrLineHeight) {
         val workspace = detailWorkspaceLayoutFor(
             windowWidth = windowWidth,

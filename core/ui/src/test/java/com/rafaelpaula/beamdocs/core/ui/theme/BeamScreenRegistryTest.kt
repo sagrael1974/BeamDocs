@@ -46,6 +46,9 @@ class BeamScreenRegistryTest {
         assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Folders))
         assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.DocumentList))
         assertEquals(BeamDesign.QuietProfessional, beamDesignFor(BeamScreen.Search))
+        // Detail is B since `podglad-b-screen`; the editor it hosts renders Detail's design, so FillSign stays unregistered.
+        assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Detail))
+        assertEquals(BeamDesign.QuietProfessional, beamDesignFor(BeamScreen.FillSign))
     }
 
     @Test

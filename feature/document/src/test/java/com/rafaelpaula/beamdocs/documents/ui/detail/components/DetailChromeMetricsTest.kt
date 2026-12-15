@@ -49,21 +49,37 @@ class DetailChromeMetricsTest {
     }
 
     @Test
-    fun `signing reserves the dock, both gaps and the rail`() {
+    fun `signing reserves the OCR dock, the gap, the capsule and its margin`() {
         listOf(1.0f, 1.7f, 2.0f).forEach { fontScale ->
             listOf(BeamLabelledBarLayout.SingleRow, BeamLabelledBarLayout.TwoRows).forEach { layout ->
-                listOf(DetailOcrDockSlotMinHeight, 80.dp).forEach { ocrSlot ->
+                listOf(DetailOcrRowMinHeight, 96.dp).forEach { ocrSlot ->
                     assertEquals(
                         "Signing bottom chrome at font scale $fontScale, layout $layout, OCR slot $ocrSlot",
                         ocrSlot +
                             BeamUi.space8 +
-                            detailBottomRailShellHeight(fontScale, layout) +
-                            BeamUi.space12,
+                            detailBottomRailShellHeight(fontScale, layout) + BeamUi.space8 * 2 +
+                            BeamUi.space20,
                         detailSigningBottomChromeHeight(fontScale, layout, ocrSlot)
                     )
                 }
             }
         }
+    }
+
+    /** Scope F33: 80 dp at least on one row, the rows plus 8 dp padding otherwise; radius 40 / 28 dp. */
+    @Test
+    fun `the capsule holds its rows inside its padding and never drops under 80 dp`() {
+        listOf(1.0f, 1.7f, 2.0f).forEach { fontScale ->
+            listOf(BeamLabelledBarLayout.SingleRow, BeamLabelledBarLayout.TwoRows).forEach { layout ->
+                val rows = detailBottomRailShellHeight(fontScale, layout)
+                assertEquals(maxOf(rows + 16.dp, 80.dp), detailDockCapsuleHeight(fontScale, layout))
+            }
+        }
+        assertEquals(80.dp, DetailDockMinHeight)
+        assertEquals(40.dp, DetailDockRadius)
+        assertEquals(28.dp, DetailDockTwoRowRadius)
+        assertEquals(12.dp, DetailDockSideMargin)
+        assertEquals(20.dp, DetailDockBottomMargin)
     }
 
     @Test
@@ -72,18 +88,19 @@ class DetailChromeMetricsTest {
     }
 
     /**
-     * The slot keeps its old 56 dp while a two-line label fits in it, and grows with
-     * the label's line height once it does not - so a wrapped label never overlaps
-     * the rail and the signing reserve grows with it.
+     * The slot is the OCR row's 60 dp (board `B-Podglad`) while a two-line label fits in
+     * it, and grows with the label's line height once it does not - so a wrapped label
+     * never overlaps the dock and the signing reserve grows with it.
      */
     @Test
-    fun `the OCR slot holds a two-line label and never shrinks below 56 dp`() {
-        assertEquals(56.dp, detailOcrDockSlotHeight(chipLineHeight = 16.dp))
-        assertEquals(56.dp, detailOcrDockSlotHeight(chipLineHeight = 20.dp))
-        // 2 lines of 32 dp, 2 x 4 dp chip padding, 8 dp of slot around the chip.
-        assertEquals(80.dp, detailOcrDockSlotHeight(chipLineHeight = 32.dp))
+    fun `the OCR slot holds a two-line label and never shrinks below the 60 dp row`() {
+        assertEquals(60.dp, DetailOcrRowMinHeight)
+        assertEquals(60.dp, detailOcrDockSlotHeight(chipLineHeight = 16.dp))
+        assertEquals(60.dp, detailOcrDockSlotHeight(chipLineHeight = 20.dp))
+        // 2 lines of 40 dp, 4 dp above and below, 8 dp of slack (the formula before the B row).
+        assertEquals(96.dp, detailOcrDockSlotHeight(chipLineHeight = 40.dp))
         assertTrue(
-            detailSigningBottomChromeHeight(2.0f, ocrDockSlotHeight = 80.dp) >
+            detailSigningBottomChromeHeight(2.0f, ocrDockSlotHeight = 96.dp) >
                 detailSigningBottomChromeHeight(2.0f)
         )
     }
@@ -141,14 +158,14 @@ class DetailChromeMetricsTest {
     }
 
     @Test
-    fun `the rail's inner width is the window minus its margins, capped by the shell`() {
+    fun `the rail's inner width is the window minus the capsule's margins and padding, capped`() {
         assertEquals(
-            360.dp - BeamUi.space16 * 2 - BeamUi.space6 * 2,
+            360.dp - BeamUi.space12 * 2 - BeamUi.space8 * 2,
             detailRailInnerWidth(360.dp)
         )
         assertEquals(
             "A tablet-width window is capped by the shell's own maximum",
-            DetailBottomRailMaxWidth - BeamUi.space6 * 2,
+            DetailBottomRailMaxWidth - BeamUi.space8 * 2,
             detailRailInnerWidth(1000.dp)
         )
         assertEquals(

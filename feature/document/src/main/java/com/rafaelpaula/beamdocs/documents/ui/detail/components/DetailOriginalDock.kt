@@ -49,11 +49,12 @@ internal fun DetailOriginalDock(
             .then(if (workspace.isSideBySide) Modifier else Modifier.heightIn(min = chrome.signingChromeHeight)),
         verticalArrangement = Arrangement.Bottom
     ) {
-        DetailRailShell(
-            height = detailBottomRailShellHeight(
+        DetailDockCapsule(
+            rowsHeight = detailBottomRailShellHeight(
                 fontScale,
                 if (stacked) BeamLabelledBarLayout.TwoRows else BeamLabelledBarLayout.SingleRow
             ),
+            twoRows = stacked,
             modifier = Modifier
                 .testTag(DetailOriginalDockTag)
                 .semantics {

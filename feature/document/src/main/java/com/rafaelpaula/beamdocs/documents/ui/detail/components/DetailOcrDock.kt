@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,15 +29,19 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -48,7 +54,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerActions
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerContent
 import com.rafaelpaula.beamdocs.documents.ui.contract.OcrTextViewerSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.contract.ocrTextViewerChrome
-import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrPreviewColor
+import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrCircleColors
 import com.rafaelpaula.beamdocs.documents.ui.detail.detailOcrPreviewCompactLabel
 
 /**
@@ -149,12 +155,19 @@ internal fun DetailCollapsedOcrDock(
             enabled = interactive,
             focusRequester = focusRequester,
             modifier = Modifier
-                .widthIn(max = DetailOcrChipMaxWidth)
+                .padding(horizontal = BeamUi.space16)
+                .widthIn(max = DetailBottomRailMaxWidth)
+                .fillMaxWidth()
                 .alpha(dockAlpha)
         )
     }
 }
 
+/**
+ * The OCR row (`podglad-b-screen` row 14, boards `B-Podglad`, `B-OCR-Stany`): a full-width white row over the
+ * dock with a state circle, the label and a chevron. The circle's role follows the status
+ * ([detailOcrCircleColors]); the label is the non-colour channel and also the spoken name.
+ */
 @Composable
 private fun DetailOcrActionChip(
     document: DocumentDetailUiModel,
@@ -165,50 +178,60 @@ private fun DetailOcrActionChip(
 ) {
     val palette = BeamColors.current
     val label = detailOcrActionLabel(document)
-    val iconColor = detailOcrPreviewColor(document.ocrStatus, palette)
-    // No outline: the tonal fill alone marks the action, so it reads as part of the
-    // tools below rather than as a second framed control over the page. The visible
-    // label may wrap at large text; the dock slot reserves two lines for it.
+    val circle = detailOcrCircleColors(document.ocrStatus, palette)
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
-            .heightIn(min = DetailPreviewStatusChipHeight)
+            .testTag(DetailOcrRowTag)
+            .heightIn(min = DetailOcrRowMinHeight)
             .focusRequester(focusRequester)
             .semantics(mergeDescendants = true) {
-                contentDescription = label
+                contentDescription = label.text
                 role = Role.Button
             },
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text
+        color = palette.surface,
+        contentColor = palette.text,
+        shadowElevation = BeamUi.fabElevation
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = DetailOcrChipVerticalPadding),
+            modifier = Modifier.padding(
+                start = BeamUi.space8,
+                end = BeamUi.space16,
+                top = DetailOcrRowVerticalPadding,
+                bottom = DetailOcrRowVerticalPadding
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space6)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
-            Icon(
-                imageVector = BeamIcons.Ocr,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(BeamUi.iconSm)
-            )
+            Box(
+                modifier = Modifier
+                    .testTag(DetailOcrCircleTag)
+                    .size(DetailOcrCircleSize)
+                    .background(circle.container, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = BeamIcons.Ocr,
+                    contentDescription = null,
+                    tint = circle.content,
+                    modifier = Modifier.size(BeamUi.iconMd)
+                )
+            }
             Text(
                 text = label,
-                modifier = Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
                 color = palette.text,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
                 maxLines = DetailOcrChipMaxLines,
                 overflow = TextOverflow.Ellipsis
             )
             Icon(
                 imageVector = BeamIcons.ChevronUp,
                 contentDescription = null,
-                tint = palette.textSub,
-                modifier = Modifier.size(BeamUi.iconSm)
+                tint = palette.text,
+                modifier = Modifier.size(BeamUi.iconMd)
             )
         }
     }
@@ -217,17 +240,26 @@ private fun DetailOcrActionChip(
 /**
  * One label for the eye and for TalkBack. Only recognized text offers "Show text",
  * with the word count when there is text to count; every other status keeps its
- * own message, so the chip never promises text that is not there.
+ * own message, so the row never promises text that is not there. The count reads
+ * quieter than the action (board `B-Podglad`), in the same string.
  */
 @Composable
-private fun detailOcrActionLabel(document: DocumentDetailUiModel): String {
+private fun detailOcrActionLabel(document: DocumentDetailUiModel): AnnotatedString {
     if (document.ocrStatus != OcrStatus.DONE) {
-        return stringResource(detailOcrPreviewCompactLabel(document.ocrStatus))
+        return AnnotatedString(stringResource(detailOcrPreviewCompactLabel(document.ocrStatus)))
     }
     val action = stringResource(R.string.ocr_text_show)
-    val wordCount = document.extractedText.wordCountOrNull() ?: return action
-    // A no-break space keeps the separator on the action's line when the label wraps.
-    return action + "\u00A0\u00B7 " + pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
+    val wordCount = document.extractedText.wordCountOrNull() ?: return AnnotatedString(action)
+    val count = pluralStringResource(R.plurals.ocr_word_count, wordCount, wordCount)
+    val countColor = BeamColors.current.textSub
+    return buildAnnotatedString {
+        append(action)
+        // A no-break space keeps the separator on the action's line when the label wraps.
+        withStyle(SpanStyle(color = countColor, fontWeight = FontWeight.SemiBold)) {
+            append("\u00A0\u00B7 ")
+            append(count)
+        }
+    }
 }
 
 private fun String?.wordCountOrNull(): Int? =
@@ -240,5 +272,7 @@ private fun String?.wordCountOrNull(): Int? =
 private val DetailOcrDragAffordanceHeight = 18.dp
 private val DetailOcrDragHandleHeight = 4.dp
 private val DetailOcrDragHandleWidth = 40.dp
-private val DetailOcrChipMaxWidth = 260.dp
-private val DetailPreviewStatusChipHeight = 32.dp
+
+internal const val DetailOcrRowTag = "detail_ocr_row"
+internal const val DetailOcrCircleTag = "detail_ocr_row_circle"
+private val DetailOcrCircleSize = BeamUi.space40 + BeamUi.space4

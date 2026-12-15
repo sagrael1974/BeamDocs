@@ -8,9 +8,10 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * The inline OCR chip is the only place the detail screen states OCR status, so
- * every status needs both an approved semantic colour and its own localized
- * label — colour alone is not an accessible signal.
+ * The OCR row is the only place the detail screen states OCR status, so every
+ * status needs both its circle roles and its own localized label — colour alone
+ * is not an accessible signal. The rendered B colours are checked on the device
+ * (`DetailOcrRowInstrumentedTest`).
  */
 class DetailOcrStatusPresentationTest {
 
@@ -37,22 +38,25 @@ class DetailOcrStatusPresentationTest {
     }
 
     @Test
-    fun `every status maps to its semantic colour`() {
-        val expected = mapOf(
-            OcrStatus.DONE to palette.secondary,
-            OcrStatus.PENDING to palette.secondary,
-            OcrStatus.PROCESSING to palette.secondary,
-            OcrStatus.FAILED to palette.danger,
-            OcrStatus.NO_TEXT to palette.textSub,
-            OcrStatus.NONE to palette.textSub
-        )
-
-        OcrStatus.entries.forEach { status ->
-            assertEquals(
-                "Unexpected OCR colour for $status",
-                expected.getValue(status),
-                detailOcrPreviewColor(status, palette)
+    fun `every status maps to its circle roles`() {
+        palette.let { colors ->
+            val ready = DetailOcrCircleColors(colors.primaryCont, colors.onPrimaryCont)
+            val expected = mapOf(
+                OcrStatus.DONE to ready,
+                OcrStatus.PENDING to ready,
+                OcrStatus.PROCESSING to ready,
+                OcrStatus.FAILED to DetailOcrCircleColors(colors.errorCont, colors.onErrorCont),
+                OcrStatus.NO_TEXT to DetailOcrCircleColors(colors.surfaceRaised, colors.textSub),
+                OcrStatus.NONE to DetailOcrCircleColors(colors.surfaceRaised, colors.textSub)
             )
+
+            OcrStatus.entries.forEach { status ->
+                assertEquals(
+                    "Unexpected OCR circle for $status",
+                    expected.getValue(status),
+                    detailOcrCircleColors(status, colors)
+                )
+            }
         }
     }
 
@@ -61,7 +65,7 @@ class DetailOcrStatusPresentationTest {
         val statuses = OcrStatus.entries
         statuses.forEach { first ->
             statuses.forEach { second ->
-                if (detailOcrPreviewColor(first, palette) != detailOcrPreviewColor(second, palette)) {
+                if (detailOcrCircleColors(first, palette) != detailOcrCircleColors(second, palette)) {
                     assertNotEquals(
                         "$first and $second differ in colour, so they must differ in label too",
                         detailOcrPreviewCompactLabel(first),

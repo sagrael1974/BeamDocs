@@ -101,10 +101,10 @@ internal fun DetailSmartSuggestionTray(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            // Clear of the docked bar's surface, not of its buttons: the card rests on the page.
+            // Aligned with the floating dock's capsule below it.
             .padding(
-                start = DetailRailSideMargin,
-                end = DetailRailSideMargin,
+                start = DetailDockSideMargin,
+                end = DetailDockSideMargin,
                 bottom = DetailSmartTrayRailGap
             ),
         contentAlignment = Alignment.Center

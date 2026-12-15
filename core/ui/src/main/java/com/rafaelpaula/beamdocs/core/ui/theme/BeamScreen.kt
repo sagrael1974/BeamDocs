@@ -15,7 +15,7 @@ enum class BeamScreen { Start, Folders, Favorites, Folder, DocumentList, PostSca
  */
 internal val RedesignBScreens: Set<BeamScreen> = setOf(
     BeamScreen.Start, BeamScreen.Folders, BeamScreen.DocumentList, BeamScreen.Reminders, BeamScreen.PostScan,
-    BeamScreen.Shell
+    BeamScreen.Detail, BeamScreen.Shell
 )
 
 /** The design [screen] renders: Redesign B for a registered screen, Quiet Professional otherwise. */
