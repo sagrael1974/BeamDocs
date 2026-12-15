@@ -52,7 +52,7 @@ class DetailChromeMetricsTest {
     fun `signing reserves the OCR dock, the gap, the capsule and its margin`() {
         listOf(1.0f, 1.7f, 2.0f).forEach { fontScale ->
             listOf(BeamLabelledBarLayout.SingleRow, BeamLabelledBarLayout.TwoRows).forEach { layout ->
-                listOf(DetailOcrDockSlotMinHeight, 80.dp).forEach { ocrSlot ->
+                listOf(DetailOcrRowMinHeight, 96.dp).forEach { ocrSlot ->
                     assertEquals(
                         "Signing bottom chrome at font scale $fontScale, layout $layout, OCR slot $ocrSlot",
                         ocrSlot +
@@ -88,18 +88,19 @@ class DetailChromeMetricsTest {
     }
 
     /**
-     * The slot keeps its old 56 dp while a two-line label fits in it, and grows with
-     * the label's line height once it does not - so a wrapped label never overlaps
-     * the rail and the signing reserve grows with it.
+     * The slot is the OCR row's 60 dp (board `B-Podglad`) while a two-line label fits in
+     * it, and grows with the label's line height once it does not - so a wrapped label
+     * never overlaps the dock and the signing reserve grows with it.
      */
     @Test
-    fun `the OCR slot holds a two-line label and never shrinks below 56 dp`() {
-        assertEquals(56.dp, detailOcrDockSlotHeight(chipLineHeight = 16.dp))
-        assertEquals(56.dp, detailOcrDockSlotHeight(chipLineHeight = 20.dp))
-        // 2 lines of 32 dp, 2 x 4 dp chip padding, 8 dp of slot around the chip.
-        assertEquals(80.dp, detailOcrDockSlotHeight(chipLineHeight = 32.dp))
+    fun `the OCR slot holds a two-line label and never shrinks below the 60 dp row`() {
+        assertEquals(60.dp, DetailOcrRowMinHeight)
+        assertEquals(60.dp, detailOcrDockSlotHeight(chipLineHeight = 16.dp))
+        assertEquals(60.dp, detailOcrDockSlotHeight(chipLineHeight = 20.dp))
+        // 2 lines of 40 dp and 8 dp above and below.
+        assertEquals(96.dp, detailOcrDockSlotHeight(chipLineHeight = 40.dp))
         assertTrue(
-            detailSigningBottomChromeHeight(2.0f, ocrDockSlotHeight = 80.dp) >
+            detailSigningBottomChromeHeight(2.0f, ocrDockSlotHeight = 96.dp) >
                 detailSigningBottomChromeHeight(2.0f)
         )
     }

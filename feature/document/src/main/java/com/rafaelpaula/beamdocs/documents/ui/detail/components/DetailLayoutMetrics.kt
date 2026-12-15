@@ -77,7 +77,7 @@ private fun rememberDetailLayoutMetrics(): DetailLayoutMetrics {
             }
         }
     }
-    val ocrLineHeight = with(density) { style.lineHeight.toDp() }
+    val ocrLineHeight = with(density) { MaterialTheme.typography.titleSmall.lineHeight.toDp() }
     return remember(windowWidth, windowHeight, density, labels, labelWidths, ocrLineHeight) {
         val workspace = detailWorkspaceLayoutFor(
             windowWidth = windowWidth,

@@ -221,7 +221,7 @@ class DetailLayoutMetricsInstrumentedTest {
         }
         val room = if (workspace.isSideBySide) workspace.sideColumnWidth else inputs.width.dp
         val layout = detailDockLayoutFor(detailRailInnerWidth(room), widths)
-        val ocrHeight = detailOcrDockSlotHeight(with(density) { style.lineHeight.toDp() })
+        val ocrHeight = detailOcrDockSlotHeight(with(density) { MaterialTheme.typography.titleSmall.lineHeight.toDp() })
         val chrome = DetailBottomChrome(
             dockLayout = layout,
             ocrDockSlotHeight = ocrHeight,

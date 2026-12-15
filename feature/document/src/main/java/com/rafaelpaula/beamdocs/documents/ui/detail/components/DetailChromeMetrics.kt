@@ -10,7 +10,8 @@ import com.rafaelpaula.beamdocs.core.ui.layout.beamLabelledBarRowCount
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 internal val DetailBottomRailMaxWidth = 520.dp
-internal val DetailOcrDockSlotMinHeight = 56.dp
+/** The OCR row's height on one line (board `B-Podglad`: 60 dp, round ends). */
+internal val DetailOcrRowMinHeight = BeamUi.space48 + BeamUi.space12
 
 /** The editor's docked bar's inner margins: beside its buttons, and above them under its top edge. */
 internal val DetailRailSideMargin = BeamUi.space16
@@ -34,7 +35,9 @@ internal val DetailOcrDockToRailGap = BeamUi.space8
 
 /** The OCR action's label wraps rather than cutting its action or word count. */
 internal const val DetailOcrChipMaxLines = 2
-internal val DetailOcrChipVerticalPadding = BeamUi.space4
+
+/** Around the OCR row's 44 dp state circle, and above and below a wrapped label. */
+internal val DetailOcrRowVerticalPadding = BeamUi.space8
 
 /** How many actions the detail dock carries: share, sign, remind, more. */
 internal const val DetailRailActionCount = 4
@@ -68,11 +71,12 @@ internal fun rememberDetailBottomChrome(): DetailBottomChrome =
  * The OCR dock always reserves a two-line action, so a label that wraps at a
  * large text scale neither overlaps the rail nor moves the page when signing
  * starts. [chipLineHeight] is the label's line height in dp, which already
- * carries the platform's (non-linear) font scaling.
+ * carries the platform's (non-linear) font scaling. The row never drops under
+ * its board height [DetailOcrRowMinHeight].
  */
 internal fun detailOcrDockSlotHeight(chipLineHeight: Dp): Dp =
-    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrChipVerticalPadding * 2 + BeamUi.space8)
-        .coerceAtLeast(DetailOcrDockSlotMinHeight)
+    (chipLineHeight * DetailOcrChipMaxLines + DetailOcrRowVerticalPadding * 2)
+        .coerceAtLeast(DetailOcrRowMinHeight)
 
 /**
  * Room the dock's rows actually have: the width the dock is laid out in - the
@@ -114,7 +118,7 @@ internal fun detailDockLayoutFor(
 internal fun detailSigningBottomChromeHeight(
     fontScale: Float,
     layout: BeamLabelledBarLayout = BeamLabelledBarLayout.SingleRow,
-    ocrDockSlotHeight: Dp = DetailOcrDockSlotMinHeight
+    ocrDockSlotHeight: Dp = DetailOcrRowMinHeight
 ): Dp =
     ocrDockSlotHeight +
         DetailOcrDockToRailGap +

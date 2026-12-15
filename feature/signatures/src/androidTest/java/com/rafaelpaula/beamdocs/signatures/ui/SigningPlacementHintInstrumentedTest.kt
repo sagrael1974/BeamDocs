@@ -69,7 +69,7 @@ class SigningPlacementHintInstrumentedTest {
 
     /**
      * At the normal text size the pill fits the least Detail reserves for this slot above the
-     * tools (`DetailOcrDockSlotMinHeight`, 56 dp), even with the instruction on two lines, so
+     * tools (`DetailOcrRowMinHeight`, 60 dp since `podglad-b-screen`; checked against the older 56 dp), even with the instruction on two lines, so
      * arming a tool does not move the page. Larger text is checked on the device.
      */
     @Test
