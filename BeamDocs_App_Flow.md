@@ -2029,9 +2029,15 @@ Detail is the saved-document workspace, not the main post-scan decision screen:
   that pairing is unambiguous - and falls back to the extracted order whenever it
   is not. No existing document is re-OCRed for formatting
 - offer fast actions for Share, Sign and Reminder
-- keep Detail's overflow sheet for secondary actions: rename (first row since
-  2026-12-14), move to folder, document information, open externally, print,
-  delete and add/remove favorite.
+- keep Detail's overflow sheet for secondary actions, in four groups without
+  headers: rename (first row since 2026-12-14) and move to folder; print, open
+  externally and show original (when there is one); document information and
+  forget the issuer pattern (when one is learned); delete.
+  **Supersedes, 2026-12-16 (podglad-b P4 `podglad-b-more`; Rafael 2026-12-12 „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”, extended to Podgląd by R1 2026-12-14 („a, as default”, D6 and D10); build „Buduj”, 2026-12-16)** the
+  earlier list and its order: add/remove favorite leaves the sheet (the
+  top-bar star is its only entry since this slice) and "Change document type"
+  moves into Document information. Delete and forget keep their confirmations
+  and owners; only the rows' positions change.
   Since 2026-09-25 the rail's `Więcej` is its single entry; the top bar has no
   `⋮` (it only duplicated the same sheet) and no Share.
   **Supersedes, 2026-12-15 (podglad-b P2 `podglad-b-screen`, board `B-Podglad`;
@@ -2287,7 +2293,11 @@ Primary action rules:
 - overflow Open externally -> external PDF viewer via explicit user choice only
 - overflow Move to folder -> existing folder picker/create-move behavior
 - overflow Document information -> creation date, PDF type, file size when
-  saved metadata is available, and page count
+  saved metadata is available, page count, and the document type (the
+  picker's own label; a missing or unrecognised stored type reads "other"
+  (`analysis_type_other`)). Its one action, "Change document type", closes the
+  sheet and opens the existing type picker, which saves on selection;
+  dismissing it writes nothing (since 2026-12-16, `podglad-b-more`)
 
 Back rules:
 
