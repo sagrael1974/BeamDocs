@@ -7,16 +7,21 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentCommands
 import com.rafaelpaula.beamdocs.documents.domain.usecase.DeleteDocumentUseCase
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.stub
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -67,6 +72,31 @@ class DocumentDetailFavoriteMessageTest {
 
         assertEquals(listOf(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed)), received)
         verify(errorTracker).logNonFatal(any(), anyOrNull())
+    }
+
+    /** Code review: a quick second tap on the star asks for the same value; it must not write or speak twice. */
+    @Test
+    fun `a toggle while the previous write runs is dropped`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.stub { onBlocking { updateFavorite(any(), any()) } doSuspendableAnswer { gate.await() } }
+        val received = collectEvents()
+
+        val first = launch { actions.toggleFavorite(events, DOCUMENT, isFavorite = true) }
+        runCurrent()
+        actions.toggleFavorite(events, DOCUMENT, isFavorite = true)
+        gate.complete(Unit)
+        first.join()
+        actions.toggleFavorite(events, DOCUMENT, isFavorite = false)
+
+        verify(repository, times(1)).updateFavorite(DOCUMENT.id, true)
+        verify(repository, times(1)).updateFavorite(DOCUMENT.id, false)
+        assertEquals(
+            listOf(
+                DocumentDetailEvent.ShowMessage(R.string.favorite_marked_message),
+                DocumentDetailEvent.ShowMessage(R.string.favorite_unmarked_message)
+            ),
+            received
+        )
     }
 
     private fun TestScope.collectEvents(): List<DocumentDetailEvent> {

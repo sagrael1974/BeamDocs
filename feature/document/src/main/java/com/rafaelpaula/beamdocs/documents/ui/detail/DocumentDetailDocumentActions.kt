@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -33,12 +34,26 @@ class DocumentDetailDocumentActions @Inject constructor(
     private val errorTracker: ErrorTracker
 ) {
 
+    private val favoriteWriteInFlight = AtomicBoolean(false)
+
+    /**
+     * A toggle that arrives while the previous favourite write is still running is dropped: the shown
+     * flag has not changed yet, so a quick second tap on the star would ask for the same value again
+     * and say "Oznaczono jako ważny" twice.
+     */
     suspend fun toggleFavorite(
         events: DocumentDetailEventEmitter,
         doc: DocumentDetailUiModel,
         isFavorite: Boolean
-    ) = toggleDetailFavorite(repository, events, doc.id, isFavorite) { e ->
-        errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
+    ) {
+        if (!favoriteWriteInFlight.compareAndSet(false, true)) return
+        try {
+            toggleDetailFavorite(repository, events, doc.id, isFavorite) { e ->
+                errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
+            }
+        } finally {
+            favoriteWriteInFlight.set(false)
+        }
     }
 
     suspend fun rename(

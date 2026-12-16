@@ -311,6 +311,22 @@ class DetailFavoriteStarInstrumentedTest(private val languageTag: String, privat
         }
     }
 
+    /** Code review: a message and an error sent back to back show in that order (the message is not overtaken). */
+    @Test
+    fun aMessageAndAnErrorSentTogetherShowInTheirOrder() {
+        setHost()
+        composeRule.runOnIdle {
+            emitter.trySend(DocumentDetailEvent.ShowMessage(R.string.favorite_marked_message))
+            emitter.trySend(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+        }
+        composeRule.waitUntil(Timeout) { messages.isNotEmpty() }
+        composeRule.runOnIdle { snackbarHostState.currentSnackbarData?.dismiss() }
+        composeRule.waitUntil(Timeout) { messages.size == 2 }
+        composeRule.runOnIdle {
+            assertEquals("$case: order", listOf(expected.marked, localized(R.string.error_save_changes_failed)), messages)
+        }
+    }
+
     private fun star(): SemanticsNodeInteraction = composeRule.onNodeWithTag(DetailFavoriteStarTag)
 
     private fun SemanticsNodeInteraction.assertToggle(state: ToggleableState) {

@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.handleShare
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.showReminderSavedSnackbar
 import com.rafaelpaula.beamdocs.documents.ui.viewer.traceViewerSection
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
@@ -109,7 +110,9 @@ internal fun DetailEventCollector(
             when (event) {
                 is DocumentDetailEvent.ShowMessage -> {
                     val message = resources.getString(event.messageRes)
-                    launch { snackbarHostState.showSnackbar(message) }
+                    // Undispatched: it joins the snackbar queue now, so a message sent after it
+                    // (an error shown inline below) still comes after it.
+                    launch(start = CoroutineStart.UNDISPATCHED) { snackbarHostState.showSnackbar(message) }
                 }
 
                 is DocumentDetailEvent.ShowError ->
