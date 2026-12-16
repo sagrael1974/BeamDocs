@@ -123,7 +123,8 @@ class PdfWorkspaceTrayGeometryInstrumentedTest {
     /**
      * Reading Detail's board (podglad-b P5): under the weight Detail's column uses, the tray is as tall
      * as the rule computes for the board's insets, and the page inside it is inset by them - not the
-     * Standard tray's.
+     * Standard tray's. The tray sits at the top of the budget, the free height below it (Rafael
+     * 2026-12-16: "Tak, popraw 1 i 2").
      */
     @Test
     fun theDetailBoardTrayIsPageTallForItsInsets() {
@@ -152,6 +153,40 @@ class PdfWorkspaceTrayGeometryInstrumentedTest {
         assertEquals(inset.horizontal.value, (page.left - tray.left).value, 1f)
         assertEquals(inset.top.value, (page.top - tray.top).value, 1f)
         assertEquals(inset.bottom.value, (tray.bottom - page.bottom).value, 1f)
+        assertEquals("the board tray is not at the top of the budget", 0f, tray.top.value, 1f)
+    }
+
+    /** Only Detail's board moved to the top: the Standard and PostScan trays stay centred in the budget. */
+    @Test
+    fun theStandardTrayStaysCentredInItsBudget() = assertCentred(PdfWorkspaceAppearance.Standard)
+
+    @Test
+    fun thePostScanBoardTrayStaysCentredInItsBudget() = assertCentred(PdfWorkspaceAppearance.PostScanBoard)
+
+    private fun assertCentred(appearance: PdfWorkspaceAppearance) {
+        val budgetWidth = 372.dp
+        val budgetHeight = 900.dp
+        composeRule.setContent {
+            Column(modifier = Modifier.size(budgetWidth, budgetHeight).testTag(BUDGET_TAG)) {
+                PdfWorkspaceTrayBox(
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    appearance = appearance
+                ) {
+                    Workspace(Modifier.fillMaxSize().testTag(TRAY_TAG), appearance)
+                }
+            }
+        }
+        // The window may cap the budget's height, so the measured one is what the tray box got.
+        val budget = composeRule.onNodeWithTag(BUDGET_TAG).getUnclippedBoundsInRoot()
+        val tray = composeRule.onNodeWithTag(TRAY_TAG).getUnclippedBoundsInRoot()
+        val expected = pdfWorkspaceTrayHeight(budget.width, budget.height, PdfWorkspacePageLayout.Horizontal, appearance)
+        assertEquals(expected.value, tray.height.value, 1f)
+        assertTrue("no free height to centre in", (budget.height - expected).value > 40f)
+        assertEquals("$appearance tray is not centred", (budget.height - expected).value / 2, (tray.top - budget.top).value, 1f)
+        val page = composeRule.onNodeWithTag(PAGE_TAG).getUnclippedBoundsInRoot()
+        val inset = appearance.pageInsets
+        assertEquals(inset.top.value, (page.top - tray.top).value, 1f)
     }
 
     @androidx.compose.runtime.Composable
@@ -176,5 +211,6 @@ class PdfWorkspaceTrayGeometryInstrumentedTest {
     private companion object {
         const val TRAY_TAG = "pdf-workspace-tray"
         const val PAGE_TAG = "pdf-workspace-page"
+        const val BUDGET_TAG = "pdf-workspace-budget"
     }
 }

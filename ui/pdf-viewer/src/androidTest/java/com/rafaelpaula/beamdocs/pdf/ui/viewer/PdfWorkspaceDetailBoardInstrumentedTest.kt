@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
@@ -35,7 +37,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -51,7 +52,8 @@ import org.junit.runner.RunWith
  * Reading Detail's page in Redesign B (podglad-b P5): the board's paper frame without a peek
  * (P5-AC1), the opening placeholder at the loaded page's bounds (P5-AC1), the dark counter pill on the
  * page's top-right corner that follows a swipe and keeps "1 z 1" on one page (P5-AC3), and the
- * board's failed page and failed session (P5-AC4).
+ * board's failed page and failed session (P5-AC4). Since Rafael's 2026-12-16 fixes ("Tak, popraw 1 i
+ * 2") the page sits at the top of its budget and the tray around it is invisible on the host.
  */
 @RunWith(AndroidJUnit4::class)
 class PdfWorkspaceDetailBoardInstrumentedTest {
@@ -65,9 +67,7 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
     @Test
     fun thePageLiesOnTheBoardPaperWithItsCornersClippedAndNoPeek() {
         val requestedWidths = mutableListOf<Int>()
-        var trayColor = 0
         setDetail(budgetHeight = TightHeight) {
-            trayColor = BeamColors.current.surfaceLow.toArgb()
             Workspace(
                 uiState = PdfViewerUiState(
                     pageCount = 4,
@@ -86,7 +86,7 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
             pdfWorkspaceTargetWidthPx(PdfWorkspacePageLayout.Horizontal, image.width, image.height, appearance.pagePaddingPx(composeRule.density)),
             requestedWidths.lastOrNull()
         )
-        assertTrue("the container is not surfaceLow", close(image.getPixel(image.width / 2, 1), trayColor))
+        assertTrue("the host does not show above the page", close(image.getPixel(image.width / 2, 1), HostBackground.toArgb(), TrayTolerance))
         assertTrue("the page corner is not clipped", !close(image.getPixel(page.left, page.top), AndroidColor.WHITE, PaperTolerance))
         assertTrue("the page is not white inside", close(image.getPixel(page.centerX(), page.centerY()), AndroidColor.WHITE, PaperTolerance))
         assertTrue("there is no room beside the page for this check", image.width - page.right > 40)
@@ -106,6 +106,7 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
             }
         }
         val opening = pageBounds()
+        assertEquals("the placeholder is not at the top of its budget", appearance.pageInsets.top.value, opening.top, 1f)
         loaded = true
         composeRule.waitForIdle()
         val page = pageBounds()
@@ -113,6 +114,68 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         assertEquals(page.top, opening.top, 1f)
         assertEquals(page.right, opening.right, 1f)
         assertEquals(page.bottom, opening.bottom, 1f)
+    }
+
+    /** Fix 2 (2026-12-16): no container around Detail's page; the host's background shows through. */
+    @Test
+    fun theTrayAroundThePageIsInvisibleOnTheHostInLight() = assertInvisibleTray(dark = false)
+
+    @Test
+    fun theTrayAroundThePageIsInvisibleOnTheHostInDark() = assertInvisibleTray(dark = true)
+
+    private fun assertInvisibleTray(dark: Boolean) {
+        setDetail(budgetHeight = RoomyHeight, dark = dark) {
+            Workspace(PdfViewerUiState(pageCount = 4, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)))))
+        }
+        val image = composeRule.onNodeWithTag(TrayTag).captureToImage().asAndroidBitmap()
+        val page = pageRectPx()
+        val host = HostBackground.toArgb()
+        // The tray's corner, its top edge and its left inset beside the page's middle: never the page or its shadow.
+        listOf(1 to 1, image.width / 2 to 1, image.width - 2 to 1, page.left / 2 to page.centerY()).forEach { (x, y) ->
+            val pixel = image.getPixel(x, y)
+            assertTrue("tray pixel ($x, $y) ${Integer.toHexString(pixel)} is not the host's", close(pixel, host, TrayTolerance))
+        }
+    }
+
+    /** Fix 1 (2026-12-16): the loaded page, the failed session and the placeholder all sit at the top. */
+    @Test
+    fun theFailedSessionHasTheLoadedPagesBoundsAtTheTopOfTheBudget() {
+        var failed by mutableStateOf(true)
+        setDetail(budgetHeight = RoomyHeight) {
+            Workspace(
+                if (failed) {
+                    PdfViewerUiState(pageCount = 4, visiblePage = 0, viewerError = PdfViewerSessionError.OPEN_FAILED)
+                } else {
+                    PdfViewerUiState(pageCount = 4, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE))))
+                }
+            )
+        }
+        val error = paintedBoundsPx()
+        failed = false
+        composeRule.waitForIdle()
+        val page = paintedBoundsPx()
+        listOf(page.left to error.left, page.top to error.top, page.right to error.right, page.bottom to error.bottom).forEach { (expected, actual) ->
+            assertEquals("failed session $error vs page $page", expected.toFloat(), actual.toFloat(), 2f)
+        }
+        val loaded = pageRectPx()
+        val insetPx = with(composeRule.density) { appearance.pageInsets.top.toPx() }
+        assertEquals("the page is not at the top of its budget", insetPx, loaded.top.toFloat(), 2f)
+        assertEquals("the tray is not at the top of its budget", 0f, composeRule.onNodeWithTag(TrayTag).getUnclippedBoundsInRoot().top.value, 1f)
+    }
+
+    /**
+     * A tray taller than the page (no tray box): the page window is centred in it, and the pill still
+     * follows the page, 12 dp inside its corner - the vertical term of [pageIndicatorPadding].
+     */
+    @Test
+    fun thePillStaysOnThePageInATrayTallerThanThePage() {
+        setDetail(budgetHeight = RoomyHeight, trayBox = false) {
+            Workspace(PdfViewerUiState(pageCount = 4, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)))))
+        }
+        val pill = composeRule.onNodeWithContentDescription(spoken(1, 4)).getUnclippedBoundsInRoot()
+        val page = pageBounds()
+        assertEquals("pill's distance from the page's top", BeamUi.space12.value, pill.top.value - page.top, 1.5f)
+        assertEquals("pill's distance from the page's right edge", BeamUi.space12.value, page.right - pill.right.value, 1.5f)
     }
 
     @Test
@@ -253,17 +316,22 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         )
     }
 
-    private fun setDetail(budgetHeight: Dp, dark: Boolean = false, content: @Composable () -> Unit) {
+    private fun setDetail(budgetHeight: Dp, dark: Boolean = false, trayBox: Boolean = true, content: @Composable () -> Unit) {
         composeRule.setContent {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                 BeamScreenTheme(BeamScreen.Detail) {
-                    Box(modifier = Modifier.size(BudgetWidth, budgetHeight)) {
-                        PdfWorkspaceTrayBox(
-                            pageLayout = PdfWorkspacePageLayout.Horizontal,
-                            modifier = Modifier.fillMaxSize(),
-                            appearance = appearance,
-                            content = { content() }
-                        )
+                    // A host background no theme role has, so a painted tray of any role shows.
+                    Box(modifier = Modifier.size(BudgetWidth, budgetHeight).background(HostBackground)) {
+                        if (trayBox) {
+                            PdfWorkspaceTrayBox(
+                                pageLayout = PdfWorkspacePageLayout.Horizontal,
+                                modifier = Modifier.fillMaxSize(),
+                                appearance = appearance,
+                                content = { content() }
+                            )
+                        } else {
+                            content()
+                        }
                     }
                 }
             }
@@ -274,6 +342,25 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
     private fun pageBounds(): Rect {
         val bounds = composeRule.onNodeWithContentDescription(string(R.string.cd_document_thumbnail)).getUnclippedBoundsInRoot()
         return Rect(bounds.left.value, bounds.top.value, bounds.right.value, bounds.bottom.value)
+    }
+
+    /** The extent, in tray pixels, of everything not the host's background: page, error and shadow. */
+    private fun paintedBoundsPx(): android.graphics.Rect {
+        val image = composeRule.onNodeWithTag(TrayTag).captureToImage().asAndroidBitmap()
+        val host = HostBackground.toArgb()
+        var left = image.width
+        var top = image.height
+        var right = -1
+        var bottom = -1
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            if (!close(image.getPixel(x, y), host, TrayTolerance)) {
+                left = minOf(left, x)
+                top = minOf(top, y)
+                right = maxOf(right, x)
+                bottom = maxOf(bottom, y)
+            }
+        }
+        return android.graphics.Rect(left, top, right, bottom)
     }
 
     private fun pageRectPx(): android.graphics.Rect {
@@ -311,6 +398,8 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         const val PageLongPx = 1000
         const val ColorTolerance = 60
         const val PaperTolerance = 12
+        const val TrayTolerance = 24
+        val HostBackground = Color(0xFF8A2BE2)
         const val GreenMargin = 60
         val Green = AndroidColor.rgb(0, 170, 0)
 

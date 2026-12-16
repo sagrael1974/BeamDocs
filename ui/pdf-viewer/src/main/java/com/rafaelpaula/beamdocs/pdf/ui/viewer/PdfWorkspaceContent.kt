@@ -56,7 +56,7 @@ fun PdfWorkspaceTrayBox(
     appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard,
     content: @Composable BoxScope.() -> Unit
 ) {
-    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = appearance.trayAlignment) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()

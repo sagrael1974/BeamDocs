@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -75,17 +76,19 @@ enum class PdfWorkspaceAppearance {
     /**
      * Reading Detail and its Original in Redesign B (podglad-b P5; Rafael 2026-12-14: "a, as default",
      * D4 no peek, D5 counter "1 z 4" in a dark pill, D9 page corners 12 dp, dark paper as PostScan's
-     * board). The board's paper frame of [PostScanBoard] ([isBoardFrame]) with Detail's own insets
-     * from `B-Podglad`, the counter top-right in a dark pill, no peek, and the board's page error.
+     * board). The board's page of [PostScanBoard] ([isBoardFrame]) with Detail's own insets from
+     * `B-Podglad`, the counter top-right in a dark pill, no peek, and the board's page error. Unlike
+     * PostScan it has no visible container and its page sits at the top of the room (Rafael
+     * 2026-12-16: "Tak, popraw 1 i 2"): [pdfWorkspaceTrayColor] and [trayAlignment].
      * The Fill and Sign editor keeps [Standard].
      */
     DetailBoard
 }
 
 /**
- * Whether [this] lays the page on the B board's paper: the `surfaceLow` container, the page rounded
- * and clipped at 12 dp with a shadow, `document-paper` and its tone. One decision for both boards,
- * so Detail and PostScan cannot drift apart; only their insets, counter and error differ.
+ * Whether [this] lays the page on the B board's paper: the page rounded and clipped at 12 dp with a
+ * shadow, `document-paper` and its tone. One decision for both boards, so Detail and PostScan cannot
+ * drift apart; their container ([pdfWorkspaceTrayColor]), alignment, insets, counter and error differ.
  */
 internal val PdfWorkspaceAppearance.isBoardFrame: Boolean
     get() = this != PdfWorkspaceAppearance.Standard
@@ -93,6 +96,17 @@ internal val PdfWorkspaceAppearance.isBoardFrame: Boolean
 /** Whether a failed page or session shows the board's page-shaped error (`B-Przegladarka-Blad`). */
 internal val PdfWorkspaceAppearance.showsBoardPageError: Boolean
     get() = this == PdfWorkspaceAppearance.DetailBoard
+
+/**
+ * Where [PdfWorkspaceTrayBox] puts the page-tall tray in the host's budget. Detail's board sets it at
+ * the top, as `B-Podglad` lays the page just under its top bar, so free height goes below the page,
+ * above the OCR row (Rafael 2026-12-16: "Tak, popraw 1 i 2"). The loaded page, the failed page or
+ * session and the opening placeholder all lie in that one tray box, so their bounds stay equal; inside
+ * the tray the page window still fills the inset room, so zoom, pan bounds and double tap are as before.
+ * Standard and PostScan stay centred.
+ */
+internal val PdfWorkspaceAppearance.trayAlignment: Alignment
+    get() = if (this == PdfWorkspaceAppearance.DetailBoard) Alignment.TopCenter else Alignment.Center
 
 /**
  * The page's distance from the tray's edges. The tray clips to its rounded corner, so each inset
@@ -142,10 +156,18 @@ internal val PdfWorkspaceAppearance.pageShape: Shape
 internal val PdfWorkspaceAppearance.pageShadowElevation: Dp
     get() = if (isBoardFrame) BeamElevation.modal else BeamElevation.none
 
-/** The tray colour of [appearance]: the board's container is `surfaceLow` in both themes. */
+/**
+ * The tray colour of [appearance]. PostScan's board container is `surfaceLow` in both themes.
+ * Detail's board has none: `B-Podglad` lays the page straight on the screen, so the tray is
+ * transparent and the host's own background shows through - the module never restates the host's
+ * colour (Rafael 2026-12-16: "Tak, popraw 1 i 2"). Standard keeps its recessed tray.
+ */
 @Composable
-internal fun pdfWorkspaceTrayColor(appearance: PdfWorkspaceAppearance): Color =
-    if (appearance.isBoardFrame) BeamColors.current.surfaceLow else pdfWorkspaceTrayColor()
+internal fun pdfWorkspaceTrayColor(appearance: PdfWorkspaceAppearance): Color = when (appearance) {
+    PdfWorkspaceAppearance.DetailBoard -> Color.Transparent
+    PdfWorkspaceAppearance.PostScanBoard -> BeamColors.current.surfaceLow
+    PdfWorkspaceAppearance.Standard -> pdfWorkspaceTrayColor()
+}
 
 /** The page's padding inside the tray, per page in the pager and around the vertical list. */
 internal fun PdfWorkspaceAppearance.pagePadding(): PaddingValues =
@@ -162,8 +184,9 @@ internal fun PdfWorkspaceAppearance.pagePaddingPx(density: Density): IntSize =
 /**
  * Where the page counter sits in a [trayWidth] x [trayHeight] tray: Standard 12 dp in from the tray's
  * top-right corner; Detail's board 12 dp in from the page's own top-right corner (B-Podglad), on the
- * page. The page is fitted and centred in the inset room, so where a short tray caps it by height it
- * is narrower than the room, and the pill follows the page, not the room.
+ * page. The page window is fitted and centred in the inset room (the tray itself moves, [trayAlignment]),
+ * so where a short tray caps it by height it is narrower than the room, and where a host gives a tray
+ * taller than the page it lies lower than the room's top: the pill follows the page, not the room.
  */
 internal fun PdfWorkspaceAppearance.pageIndicatorPadding(trayWidth: Dp, trayHeight: Dp): PaddingValues = when (this) {
     PdfWorkspaceAppearance.DetailBoard -> {
