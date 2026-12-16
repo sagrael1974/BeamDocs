@@ -2137,7 +2137,23 @@ Document Detail:
     `detail_action_back_to_current`), then the name left-aligned in B
     `titleLarge`, one line, `MiddleEllipsis`, still the rename entry (#422)
     with a target of at least 48 x 48dp for a one-letter name. Supersedes the
-    centred `titleSmall` title. No `⋮`, no star (P3).
+    centred `titleSmall` title. No `⋮`.
+  - Favourite star (**supersedes, 2026-12-16, `podglad-b-favourite` P3**, the
+    "Back and the name only" clause below; Rafael 2026-12-12, extended to Podgląd by R1 2026-12-14: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”; no board shows the star, built from scope row 7 as approved („a, as default”, 2026-12-14; build „buduj”, 2026-12-16)): a 48dp round button on
+    `surface` at the end of the bar, named `favorites` ("Ważne" / "Wichtig"),
+    a toggle with an on/off state. On: `FavoriteFilled` in `favoriteStarFill`
+    inside the star outline in `text` (the outline holds 3:1 on `surface` in
+    light and dark; the fill alone does not in light); off: the outline in
+    `text`. Only in loaded reading Detail (not while opening, in the Original,
+    in the editor or for a document that failed to open); the scaffold shield
+    blocks it while covered or deleting. A saved toggle says
+    `favorite_marked_message` / `favorite_unmarked_message` ("Oznaczono jako
+    ważny" / "Usunięto z ważnych"), the list says the same words; a failure
+    keeps `error_save_changes_failed`. **Interim contract until P4:** the
+    favourite has two entries, this star and the More row (same stored flag,
+    one message each); P4 removes the More row. Detail's `ShowMessage`
+    snackbars run outside the event collector, so Back while one is visible
+    leaves at once (F30).
   - Dock (supersedes the 2026-10-10 docked bottom-bar entry at the top and the
     "docked bottom-bar surface" / "no emphasised action" lines below): the
     reading dock, the opening placeholder's dock and the Original dock are one
@@ -2180,7 +2196,8 @@ Document Detail:
   and the full-screen viewer keep this frame (`PdfWorkspaceAppearance.Standard`,
   the default; `PdfWorkspaceTrayGeometryInstrumentedTest`).
 - **Supersedes, 2026-09-25:** (look superseded 2026-12-15, Redesign B entry
-  above) the Detail top bar holds Back and the name only
+  above; "name only" superseded 2026-12-16 by the favourite star, same entry)
+  the Detail top bar holds Back and the name only
   (its signed-copy marker was retired on 2026-10-19, R4g2); the rail's
   `Więcej` is the single entry to the
   overflow sheet. There is no top-bar `⋮` and no top-bar Share. Since
@@ -2313,7 +2330,9 @@ Document Detail:
   they apply: Rename (the first row since 2026-12-14), Move to folder, Document
   information, document type, forgetting a learned issuer correction, Show
   original (after Fill and sign), Open externally, Print, add/remove favorite
-  and Delete (checked 2026-12-14). Do
+  and Delete (checked 2026-12-14). **Interim, 2026-12-16 (`podglad-b-favourite`
+  P3):** the favourite row stays beside the new top-bar star until P4 removes
+  it; both toggle the same stored flag. Do
   not expose A4 copy from Detail unless a later product/surface decision
   reintroduces it explicitly.
 - Destructive actions stay separated and require explicit confirmation.

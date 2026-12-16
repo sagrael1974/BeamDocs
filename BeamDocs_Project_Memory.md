@@ -2138,7 +2138,12 @@ Document Detail:
   background rather than oversized width.
 - Overflow owns Rename, Move to folder, Document information, the document
   type picker, forgetting a learned issuer, Show original, Open externally,
-  Print, add/remove favorite and Delete (`DetailOverflowSheetContent`). Detail
+  Print, add/remove favorite and Delete (`DetailOverflowSheetContent`).
+  **Interim, 2026-12-16 (`podglad-b-favourite` P3; Rafael 2026-12-12, extended to Podgląd by R1 2026-12-14: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”; no board shows the star, built from scope row 7 as approved („a, as default”, 2026-12-14; build „buduj”, 2026-12-16)):** the favourite
+  also has a star at the end of the Detail top bar (UI System -> Redesign B
+  Detail entry); both entries toggle the same stored flag and a saved toggle
+  says "Oznaczono jako ważny" / "Usunięto z ważnych". P4 removes the
+  overflow row and leaves the star as the only entry. Detail
   metadata should be revisited through a
   secondary information surface instead of the main preview workspace. The
   A4-copy operation remains a storage/document capability but is not exposed
