@@ -89,6 +89,68 @@ class PdfViewerViewModelTest {
         )
     }
 
+    /**
+     * podglad-b P5, P5-AC4: Retry renders that page once, at the width asked for; a failure again leaves
+     * the page in its typed error, retryable, and the next retry's success replaces it.
+     */
+    @Test
+    fun `retry renders that page once, a second failure stays retryable and a success replaces it`() = runTest(dispatcher) {
+        val bitmap = mock<Bitmap>()
+        val loader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Success(pageCount = 4, reusedSession = false))
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
+        viewModel.openDocument(documentId = 10L, pdfPath = "secure-ref")
+        runCurrent()
+        viewModel.onVisiblePageChanged(pageIndex = 2, targetWidthPx = 900)
+        advanceTimeBy(1_000L)
+        runCurrent()
+        assertEquals(PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED), viewModel.uiState.value.slots[2])
+
+        loader.renderCalls.clear()
+        loader.nextRender = { page -> PdfPageResult.Error(page, PdfViewerPageRenderError.RENDER_FAILED) }
+        viewModel.retryPage(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+        assertEquals(listOf(RenderCall(documentId = 10L, pageIndex = 2, priority = PdfPageRenderPriority.VISIBLE)), loader.renderCalls)
+        assertEquals(PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED), viewModel.uiState.value.slots[2])
+
+        loader.renderCalls.clear()
+        loader.nextRender = { page -> PdfPageResult.Ready(pageIndex = page, bitmap = bitmap, fromCache = false) }
+        viewModel.retryPage(pageIndex = 2, targetWidthPx = 900)
+        runCurrent()
+        assertEquals(listOf(RenderCall(documentId = 10L, pageIndex = 2, priority = PdfPageRenderPriority.VISIBLE)), loader.renderCalls)
+        assertSame(bitmap, (viewModel.uiState.value.slots[2] as PdfViewerPageSlot.Ready).bitmap)
+    }
+
+    /**
+     * podglad-b P5, P5-AC4 (round 2 F27): leaving Detail while a retry is still rendering closes the
+     * session through the view model's lifecycle, and the late page reaches neither that state nor the
+     * next entry, which opens and renders afresh.
+     */
+    @Test
+    fun `leaving Detail during a suspended retry closes the session and shows nothing late`() = runTest(dispatcher) {
+        val late = CompletableDeferred<PdfPageResult>()
+        val loader = FakePdfViewerPageLoader(openResult = PdfPageOpenResult.Success(pageCount = 4, reusedSession = false))
+        val viewModel = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
+        viewModel.openDetailEntry()
+        runCurrent()
+        loader.nextRender = { late.await() }
+        viewModel.retryPage(pageIndex = 0, targetWidthPx = 900)
+        runCurrent()
+
+        ViewModelStore().apply { put("viewer", viewModel) }.clear()
+        runCurrent()
+        late.complete(PdfPageResult.Ready(pageIndex = 0, bitmap = mock(), fromCache = false))
+        runCurrent()
+
+        assertEquals(listOf(10L), loader.closeViewerSessionCalls)
+        assertTrue(viewModel.uiState.value.slots.values.none { it is PdfViewerPageSlot.Ready })
+
+        loader.nextRender = null
+        val next = PdfViewerViewModel(loader, FakePdfViewerDocumentResolver(), FakeEditingBase())
+        next.openDetailEntry()
+        runCurrent()
+        assertEquals(PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED), next.uiState.value.slots[0])
+    }
+
     @Test
     fun `open document error becomes safe viewer error`() = runTest(dispatcher) {
         val loader = FakePdfViewerPageLoader(
@@ -1066,8 +1128,11 @@ private class FakePdfViewerPageLoader(
         priority: PdfPageRenderPriority
     ): PdfPageResult {
         renderCalls += RenderCall(documentId, pageIndex, priority)
-        return renderResult
+        return nextRender?.invoke(pageIndex) ?: renderResult
     }
+
+    /** What the next renders return, where a test needs them to change or to wait; null = [renderResult]. */
+    var nextRender: (suspend (pageIndex: Int) -> PdfPageResult)? = null
 
     override suspend fun prefetchAdjacent(documentId: Long, visiblePageIndex: Int, targetWidthPx: Int) {
         prefetchCalls += PrefetchCall(documentId, visiblePageIndex, targetWidthPx)

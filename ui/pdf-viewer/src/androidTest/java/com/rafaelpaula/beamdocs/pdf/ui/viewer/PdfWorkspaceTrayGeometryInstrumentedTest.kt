@@ -120,8 +120,42 @@ class PdfWorkspaceTrayGeometryInstrumentedTest {
         assertEquals(budgetHeight.value, bounds.height.value, 1f)
     }
 
+    /**
+     * Reading Detail's board (podglad-b P5): under the weight Detail's column uses, the tray is as tall
+     * as the rule computes for the board's insets, and the page inside it is inset by them - not the
+     * Standard tray's.
+     */
+    @Test
+    fun theDetailBoardTrayIsPageTallForItsInsets() {
+        val budgetWidth = 372.dp
+        val budgetHeight = 900.dp
+        val appearance = PdfWorkspaceAppearance.DetailBoard
+
+        composeRule.setContent {
+            Column(modifier = Modifier.size(budgetWidth, budgetHeight)) {
+                PdfWorkspaceTrayBox(
+                    pageLayout = PdfWorkspacePageLayout.Horizontal,
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    appearance = appearance
+                ) {
+                    Workspace(Modifier.fillMaxSize().testTag(TRAY_TAG), appearance)
+                }
+            }
+        }
+
+        val tray = composeRule.onNodeWithTag(TRAY_TAG).getUnclippedBoundsInRoot()
+        val expected = pdfWorkspaceTrayHeight(budgetWidth, budgetHeight, PdfWorkspacePageLayout.Horizontal, appearance)
+        assertEquals(expected.value, tray.height.value, 1f)
+        assertTrue("the board tray is the Standard one", expected != pdfWorkspaceTrayHeight(budgetWidth, budgetHeight, PdfWorkspacePageLayout.Horizontal))
+        val page = composeRule.onNodeWithTag(PAGE_TAG).getUnclippedBoundsInRoot()
+        val inset = appearance.pageInsets
+        assertEquals(inset.horizontal.value, (page.left - tray.left).value, 1f)
+        assertEquals(inset.top.value, (page.top - tray.top).value, 1f)
+        assertEquals(inset.bottom.value, (tray.bottom - page.bottom).value, 1f)
+    }
+
     @androidx.compose.runtime.Composable
-    private fun Workspace(modifier: Modifier) {
+    private fun Workspace(modifier: Modifier, appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard) {
         PdfWorkspaceContent(
             uiState = PdfViewerUiState(
                 pageCount = 3,
@@ -130,11 +164,17 @@ class PdfWorkspaceTrayGeometryInstrumentedTest {
             ),
             callbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
             modifier = modifier,
-            config = PdfWorkspaceConfig(pageLayout = PdfWorkspacePageLayout.Horizontal)
+            config = PdfWorkspaceConfig(
+                pageLayout = PdfWorkspacePageLayout.Horizontal,
+                appearance = appearance,
+                // The page's own window, tagged where it is drawn: the overlay fills the page.
+                pageOverlay = { _, _ -> Box(Modifier.matchParentSize().testTag(PAGE_TAG)) }
+            )
         )
     }
 
     private companion object {
         const val TRAY_TAG = "pdf-workspace-tray"
+        const val PAGE_TAG = "pdf-workspace-page"
     }
 }

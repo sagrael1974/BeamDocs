@@ -1,0 +1,281 @@
+package com.rafaelpaula.beamdocs.pdf.ui.viewer
+
+import android.graphics.Bitmap
+import android.graphics.Color as AndroidColor
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
+import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Reading Detail's page in Redesign B (podglad-b P5): the board's paper frame without a peek
+ * (P5-AC1), the opening placeholder at the loaded page's bounds (P5-AC1), the dark counter pill on the
+ * page's top-right corner that follows a swipe and keeps "1 z 1" on one page (P5-AC3), and the
+ * board's failed page and failed session (P5-AC4).
+ */
+@RunWith(AndroidJUnit4::class)
+class PdfWorkspaceDetailBoardInstrumentedTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
+
+    private val appearance = PdfWorkspaceAppearance.DetailBoard
+
+    /** A short budget leaves room beside the page, where a peek would show; Detail draws none (D4). */
+    @Test
+    fun thePageLiesOnTheBoardPaperWithItsCornersClippedAndNoPeek() {
+        val requestedWidths = mutableListOf<Int>()
+        var trayColor = 0
+        setDetail(budgetHeight = TightHeight) {
+            trayColor = BeamColors.current.surfaceLow.toArgb()
+            Workspace(
+                uiState = PdfViewerUiState(
+                    pageCount = 4,
+                    visiblePage = 0,
+                    slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)), 1 to PdfViewerPageSlot.Ready(page(Green)))
+                ),
+                callbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, width -> requestedWidths += width }),
+                chromeAlpha = 0f
+            )
+        }
+
+        val image = composeRule.onNodeWithTag(TrayTag).captureToImage().asAndroidBitmap()
+        val page = pageRectPx()
+        assertEquals(
+            "render request for a ${image.width} x ${image.height} px tray",
+            pdfWorkspaceTargetWidthPx(PdfWorkspacePageLayout.Horizontal, image.width, image.height, appearance.pagePaddingPx(composeRule.density)),
+            requestedWidths.lastOrNull()
+        )
+        assertTrue("the container is not surfaceLow", close(image.getPixel(image.width / 2, 1), trayColor))
+        assertTrue("the page corner is not clipped", !close(image.getPixel(page.left, page.top), AndroidColor.WHITE, PaperTolerance))
+        assertTrue("the page is not white inside", close(image.getPixel(page.centerX(), page.centerY()), AndroidColor.WHITE, PaperTolerance))
+        assertTrue("there is no room beside the page for this check", image.width - page.right > 40)
+        var green = 0
+        for (x in page.right until image.width) for (y in 0 until image.height) if (close(image.getPixel(x, y), Green)) green++
+        assertEquals("the next page peeks beside Detail's page", 0, green)
+    }
+
+    @Test
+    fun theOpeningPlaceholderHasTheLoadedPagesBounds() {
+        var loaded by mutableStateOf(false)
+        setDetail(budgetHeight = RoomyHeight) {
+            if (loaded) {
+                Workspace(PdfViewerUiState(pageCount = 4, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)))))
+            } else {
+                PdfWorkspaceOpeningPage(thumbnailUri = "file:///synthetic-missing-thumbnail.png", appearance = appearance, modifier = Modifier.testTag(TrayTag))
+            }
+        }
+        val opening = pageBounds()
+        loaded = true
+        composeRule.waitForIdle()
+        val page = pageBounds()
+        assertEquals(page.left, opening.left, 1f)
+        assertEquals(page.top, opening.top, 1f)
+        assertEquals(page.right, opening.right, 1f)
+        assertEquals(page.bottom, opening.bottom, 1f)
+    }
+
+    @Test
+    fun theCounterIsADarkPillOnThePagesTopRightThatFollowsASwipeInLight() = assertCounter(dark = false)
+
+    @Test
+    fun theCounterIsADarkPillOnThePagesTopRightThatFollowsASwipeInDark() = assertCounter(dark = true)
+
+    private fun assertCounter(dark: Boolean) {
+        var visiblePage by mutableStateOf(0)
+        var pillColor = 0
+        setDetail(budgetHeight = RoomyHeight, dark = dark) {
+            pillColor = pdfPageCounterColors(appearance).container.toArgb()
+            Workspace(
+                uiState = PdfViewerUiState(
+                    pageCount = 4,
+                    visiblePage = visiblePage,
+                    slots = (0 until 4).associateWith { PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)) }
+                ),
+                callbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { index, _ -> visiblePage = index })
+            )
+        }
+        val expected = if (dark) DarkPill else LightPill
+        assertEquals("pill colour", Integer.toHexString(expected), Integer.toHexString(pillColor))
+
+        val counter = composeRule.onNodeWithContentDescription(spoken(1, 4))
+        val pill = counter.getUnclippedBoundsInRoot()
+        val page = pageBounds()
+        val inset = BeamUi.space12
+        assertEquals("pill's distance from the page's right edge", inset.value, page.right - pill.right.value, 1.5f)
+        assertEquals("pill's distance from the page's top", inset.value, pill.top.value - page.top, 1.5f)
+        val image = counter.captureToImage().asAndroidBitmap()
+        assertTrue("pill is not painted ${Integer.toHexString(expected)}", close(image.getPixel(image.width / 2, 2), expected))
+
+        composeRule.onNodeWithTag(TrayTag).performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription(spoken(2, 4)).assertExists()
+    }
+
+    @Test
+    fun onePageKeepsItsOneOfOneCounter() {
+        setDetail(budgetHeight = RoomyHeight) {
+            Workspace(PdfViewerUiState(pageCount = 1, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)))))
+        }
+        composeRule.onNodeWithContentDescription(spoken(1, 1)).assertExists()
+    }
+
+    @Test
+    fun aSessionErrorShowsTheTypedMessageWithoutRetryOrCounter() {
+        setDetail(budgetHeight = RoomyHeight) {
+            Workspace(PdfViewerUiState(pageCount = 4, visiblePage = 0, viewerError = PdfViewerSessionError.OPEN_FAILED))
+        }
+        composeRule.onNodeWithText(string(R.string.pdf_preview_error_open_failed)).assertExists()
+        assertEquals(0, composeRule.onAllNodesWithText(string(R.string.retry)).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithContentDescription(spoken(1, 4)).fetchSemanticsNodes().size)
+    }
+
+    /** P5-AC4: Retry asks for that page once; success replaces it; a second failure offers Retry again. */
+    @Test
+    fun retryRequestsThatPageOnceAndASecondFailureOffersItAgain() {
+        val retries = mutableListOf<Pair<Int, Int>>()
+        val failed = PdfViewerPageSlot.Error(PdfViewerPageRenderError.RENDER_FAILED)
+        var slot by mutableStateOf<PdfViewerPageSlot>(failed)
+        var targetWidth = 0
+        setDetail(budgetHeight = RoomyHeight) {
+            Workspace(
+                uiState = PdfViewerUiState(pageCount = 4, visiblePage = 2, slots = mapOf(2 to slot)),
+                callbacks = PdfWorkspaceCallbacks(
+                    onVisiblePageChanged = { _, width -> targetWidth = width },
+                    onPageNeedsRender = { _, _ -> },
+                    onRetryPage = { index, width -> retries += index to width }
+                )
+            )
+        }
+        composeRule.onNodeWithText(string(R.string.pdf_preview_error_corrupted)).assertExists()
+        composeRule.onNodeWithText(string(R.string.retry)).performClick()
+        composeRule.waitForIdle()
+        assertEquals(listOf(2 to targetWidth), retries)
+
+        slot = PdfViewerPageSlot.Ready(page(AndroidColor.WHITE))
+        composeRule.waitForIdle()
+        assertEquals(0, composeRule.onAllNodesWithText(string(R.string.retry)).fetchSemanticsNodes().size)
+        composeRule.onNodeWithContentDescription(string(R.string.cd_document_thumbnail)).assertExists()
+
+        slot = failed
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(string(R.string.retry)).assertExists()
+        assertEquals("a failure retried on its own", 1, retries.size)
+    }
+
+    @Composable
+    private fun Workspace(
+        uiState: PdfViewerUiState,
+        callbacks: PdfWorkspaceCallbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
+        chromeAlpha: Float = 1f
+    ) {
+        PdfWorkspaceContent(
+            uiState = uiState,
+            callbacks = callbacks,
+            modifier = Modifier.fillMaxSize().testTag(TrayTag),
+            config = PdfWorkspaceConfig(
+                pageLayout = PdfWorkspacePageLayout.Horizontal,
+                chromeAlpha = chromeAlpha,
+                appearance = appearance
+            )
+        )
+    }
+
+    private fun setDetail(budgetHeight: Dp, dark: Boolean = false, content: @Composable () -> Unit) {
+        composeRule.setContent {
+            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                BeamScreenTheme(BeamScreen.Detail) {
+                    Box(modifier = Modifier.size(BudgetWidth, budgetHeight)) {
+                        PdfWorkspaceTrayBox(
+                            pageLayout = PdfWorkspacePageLayout.Horizontal,
+                            modifier = Modifier.fillMaxSize(),
+                            appearance = appearance,
+                            content = { content() }
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+    }
+
+    private fun pageBounds(): Rect {
+        val bounds = composeRule.onNodeWithContentDescription(string(R.string.cd_document_thumbnail)).getUnclippedBoundsInRoot()
+        return Rect(bounds.left.value, bounds.top.value, bounds.right.value, bounds.bottom.value)
+    }
+
+    private fun pageRectPx(): android.graphics.Rect {
+        val tray = composeRule.onNodeWithTag(TrayTag).getUnclippedBoundsInRoot()
+        val page = composeRule.onNodeWithContentDescription(string(R.string.cd_document_thumbnail)).getUnclippedBoundsInRoot()
+        fun px(value: Dp) = with(composeRule.density) { value.toPx() }.roundToInt()
+        return android.graphics.Rect(px(page.left - tray.left), px(page.top - tray.top), px(page.right - tray.left), px(page.bottom - tray.top))
+    }
+
+    private fun string(id: Int): String = composeRule.activity.getString(id)
+
+    private fun spoken(page: Int, count: Int): String = composeRule.activity.getString(R.string.pdf_viewer_page_indicator_a11y, page, count)
+
+    private fun page(color: Int): Bitmap =
+        Bitmap.createBitmap(PageShortPx, PageLongPx, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+
+    private fun close(a: Int, b: Int, tolerance: Int = ColorTolerance): Boolean =
+        abs(AndroidColor.red(a) - AndroidColor.red(b)) +
+            abs(AndroidColor.green(a) - AndroidColor.green(b)) +
+            abs(AndroidColor.blue(a) - AndroidColor.blue(b)) <= tolerance
+
+    private companion object {
+        const val TrayTag = "pdf-workspace-detail-tray"
+        val BudgetWidth = 372.dp
+        val RoomyHeight = 700.dp
+        val TightHeight = 300.dp
+        const val PageShortPx = 707
+        const val PageLongPx = 1000
+        const val ColorTolerance = 60
+        const val PaperTolerance = 12
+        val Green = AndroidColor.rgb(0, 170, 0)
+
+        /** `inverse-surface` light and `bottom-nav-container` dark of `redesignB` (D5). */
+        val LightPill = 0xFF0B1640.toInt()
+        val DarkPill = 0xFF121726.toInt()
+    }
+}
