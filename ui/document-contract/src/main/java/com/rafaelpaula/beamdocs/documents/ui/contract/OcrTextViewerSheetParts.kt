@@ -144,11 +144,11 @@ private fun DocumentTextActionButton(
             Icon(
                 icon,
                 contentDescription = null,
-                modifier = Modifier.size(BeamUi.iconSm)
+                modifier = Modifier.size(BeamUi.iconLg)
             )
             Text(
                 text = label,
-                maxLines = 2,
+                maxLines = OcrSheetActionLabelMaxLines,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
             )
@@ -178,3 +178,6 @@ private val OcrSheetActionMinHeight = BeamUi.space48 + BeamUi.space12
 
 /** The display-size title wraps to a second line at large font rather than losing its end. */
 private const val OcrSheetTitleMaxLines = 2
+
+/** A long German label takes a third line at 200 % rather than losing its end; the cell grows. */
+private const val OcrSheetActionLabelMaxLines = 3

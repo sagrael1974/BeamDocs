@@ -59,6 +59,7 @@ import org.junit.runners.Parameterized
  * hosts Detail, in PL and DE, light and dark, at 100 %, 150 % and 200 % font. The sheet is an in-layout
  * overlay, not a modal window, so the font scale is a test density. Synthetic document and OCR text only.
  *
+ * At Half the sheet keeps today's full height below the fold, so its actions are checked Expanded.
  * Copy and Share are followed to their real ends: the clipboard and the Android chooser (caught by an
  * activity monitor, never shown). With the instrumentation argument `podgladCapture=true` the scenes are
  * also saved as screenshots (evidence for the board comparison, never asserted).
@@ -109,6 +110,10 @@ class DetailOcrSheetBInstrumentedTest(
         val count = localizedResources().getQuantityString(R.plurals.ocr_word_count, prepared.wordCount, prepared.wordCount)
         composeRule.onNode(hasText(count)).assertIsDisplayed()
         composeRule.onNode(hasText(FirstParagraphProbe, substring = true)).assertIsDisplayed()
+
+        runPanelAction(R.string.ocr_panel_expand)
+        capture("ready-expanded")
+        composeRule.onNode(hasText(string(R.string.ocr_text_title))).assertIsDisplayed()
         listOf(R.string.ocr_text_copy_all, R.string.ocr_text_share_text).forEach { id ->
             val action = composeRule.onNode(hasText(string(id)) and hasClickAction())
             action.assertIsDisplayed().assertIsEnabled()
@@ -118,10 +123,6 @@ class DetailOcrSheetBInstrumentedTest(
         }
 
         composeRule.onNode(hasText(LastParagraphProbe, substring = true)).performScrollTo().assertIsDisplayed()
-
-        runPanelAction(R.string.ocr_panel_expand)
-        capture("ready-expanded")
-        composeRule.onNode(hasText(string(R.string.ocr_text_title))).assertIsDisplayed()
     }
 
     /** P6-AC2: Copy and Share hand over exactly the prepared text, once each. */
@@ -129,6 +130,7 @@ class DetailOcrSheetBInstrumentedTest(
     fun copyAndShareHandOverExactlyThePreparedText() {
         setHost()
         openPanel()
+        runPanelAction(R.string.ocr_panel_expand)
 
         action(R.string.ocr_text_copy_all).performClick()
         composeRule.waitForIdle()
@@ -148,6 +150,7 @@ class DetailOcrSheetBInstrumentedTest(
         uiState = loaded(OcrStatus.FAILED, null)
         setHost()
         openPanel()
+        runPanelAction(R.string.ocr_panel_expand)
         listOf(R.string.ocr_text_copy_all, R.string.ocr_text_share_text).forEach { id ->
             action(id).assertIsNotEnabled().performClick()
         }
@@ -179,7 +182,8 @@ class DetailOcrSheetBInstrumentedTest(
             Triple(OcrStatus.NO_TEXT, null, R.string.ocr_status_no_text_body),
             Triple(OcrStatus.DONE, SyntheticText, null)
         ).forEachIndexed { index, (status, text, bodyId) ->
-            uiState = loaded(status, text, id = HostedDocumentId + index)
+            // A fresh document per state: the same document would keep its retained text (F26).
+            uiState = loaded(status, text, id = HostedDocumentId + StateDocumentIdOffset + index)
             composeRule.waitForIdle()
             openPanel()
             if (bodyId != null) {
@@ -206,10 +210,8 @@ class DetailOcrSheetBInstrumentedTest(
 
     private fun runPanelAction(labelId: Int) {
         val label = string(labelId)
-        composeRule.runOnIdle {
-            val node = paneNodes().first()
-            node.config[SemanticsActions.CustomActions].first { it.label == label }.action()
-        }
+        val action = paneNodes().first().config[SemanticsActions.CustomActions].first { it.label == label }
+        composeRule.runOnUiThread { action.action() }
         composeRule.waitForIdle()
     }
 
@@ -293,6 +295,7 @@ class DetailOcrSheetBInstrumentedTest(
     private companion object {
         const val Timeout = 20_000L
         const val SettleMillis = 800L
+        const val StateDocumentIdOffset = 10L
         val ActionMinHeight = Dp(60f)
         val RoundingDp = Dp(0.01f)
         const val FirstParagraphProbe = "UMOWA NAJMU LOKALU"

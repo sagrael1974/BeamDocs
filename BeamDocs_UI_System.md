@@ -2220,6 +2220,33 @@ Document Detail:
       `retry` button (`primary-container`, 52dp, fully rounded). Retry asks
       for that page once; a failure again keeps the slot with Retry. PostScan
       keeps `PdfViewerErrorCard`.
+  - OCR text sheet (**supersedes, 2026-12-16, `podglad-b-ocr-sheet` P6**, the
+    look of the OCR panel clauses below: "compact bottom action toolbar",
+    "avoid nested card chrome around the recognized text"; board
+    `B-OCR-Tekst`, panel texts `B-OCR-Stany`; Rafael 2026-12-12, extended to
+    Podgląd by R1 2026-12-14: „robimy według mockupu który stworzyliśmy, jeśli
+    to zmienia stare reguły to je nadpisujemy”; build „Buduj P6”,
+    2026-12-16): the panel keeps its container, anchors (Half / Expanded),
+    drag, Back order, preparation and Copy/Share rule; only the look changes.
+    Top corners B `sheet` (24dp; the board's 32 loses to the token), light
+    `surface` (no tonal tint) / dark `surface-raised` with its hairline (no scrim: deferred in
+    Redesign B, and the hairline parts the white sheet from the white page),
+    the sheet handle's look (`outline-strong`, 42x4dp, 3.9:1 light, 3.5:1
+    dark), no dividers. Header 24dp from the sides: "Rozpoznany tekst" in B
+    `headlineMedium` (Bricolage 24/800, up to two lines at large font) with
+    the word count in `labelLarge` `text-sub` baseline-aligned at the end
+    (8.8:1 light, 7.3:1 dark); a non-ready state keeps its status pill and
+    status line. The text well 16dp from the sides: `background` role (the
+    board's `#F2F5FC`), radius 20, no outline, 16/18dp padding, `bodyMedium`
+    15sp at 1.6 line height in `on-surface` (16.5:1 light, 16.1:1 dark);
+    detected entities in `primary-container` with `on-primary-container`,
+    bold (9.7:1 light, 9.3:1 dark; the board's 4dp highlight radius is not
+    drawn: a text span has no corner). Copy all and Share text are two equal
+    cells 8dp apart, at least 60dp tall, radius 20, no fill, the 24dp icon above a
+    bold `labelLarge` label (up to three lines) in `primary-label` (6.7:1 light, 8.3:1 dark),
+    12dp under the well, 24dp above the sheet's bottom and its navigation
+    bar inset. Both are enabled only for a non-blank prepared text, as before
+    (`DetailOcrSheetBInstrumentedTest`).
 - PDF preview is the dominant object.
 - **Supersedes, 2026-09-25 (PDF preview polish):** the shared PDF frame, owned by
   `PdfWorkspaceMetrics` in `:ui:pdf-viewer` and used by Detail, its opening
@@ -2365,6 +2392,8 @@ Document Detail:
   local-processing copy/progress, ready prioritizes selectable text and word
   count, and no-text/failed explain the result without offering a manual rerun.
   The panel should avoid nested card chrome around the recognized text.
+  (Look of the toolbar and the text surface superseded 2026-12-16 by
+  `podglad-b-ocr-sheet` P6, OCR text sheet in the Redesign B entry above.)
 - Back behavior is part of the Detail design contract: first Back collapses an
   open OCR panel, second Back returns to the originating list. Predictive Back
   may drive the panel visually, but a cancelled gesture must not leave Detail
