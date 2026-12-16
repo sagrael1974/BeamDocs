@@ -186,7 +186,10 @@ class ColorMigrationGuardTest {
             assertDoesNotContain(ocrSource, "color = palette.primary")
             assertNoMaterialColorRoles(ocrSource, "primary", "primaryContainer", "onPrimary")
         }
-        assertContains(ocrViewer, "highlightColor = palette.secondary")
+        // Redesign B (podglad-b P6, board B-OCR-Tekst, Rafael 2026-12-12 board-wins rule): entity
+        // highlights are the tonal primary-container pair, never a saturated primary fill.
+        assertContains(ocrViewer, "background = palette.primaryCont")
+        assertContains(ocrViewer, "color = palette.onPrimaryCont")
         assertContains(ocrSurface, "contentColor = palette.secondary")
     }
 
