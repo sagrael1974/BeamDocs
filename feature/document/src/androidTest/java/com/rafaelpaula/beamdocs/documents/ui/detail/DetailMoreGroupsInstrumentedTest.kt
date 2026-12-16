@@ -228,7 +228,7 @@ class DetailMoreGroupsInstrumentedTest(private val languageTag: String, private 
 
     private fun openPicker() {
         openInfo()
-        row(R.string.document_type_picker_action).performClick()
+        row(R.string.document_type_picker_action).performScrollTo().assertIsDisplayed().performClick()
         waitUntilAbsent(R.string.document_type_picker_action)
         waitUntilShown(R.string.analysis_type_contract)
     }
