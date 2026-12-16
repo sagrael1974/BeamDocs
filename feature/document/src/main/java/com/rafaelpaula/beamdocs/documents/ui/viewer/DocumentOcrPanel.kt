@@ -270,7 +270,7 @@ private fun OcrPanelSheet(
         shape = RoundedCornerShape(topStart = BeamRadius.sheet, topEnd = BeamRadius.sheet),
         color = if (palette.isDark) palette.surfaceRaised else palette.surface,
         contentColor = palette.text,
-        tonalElevation = BeamElevation.raised,
+        tonalElevation = BeamElevation.none, // B-OCR-Tekst: a white sheet, no tonal tint
         shadowElevation = BeamElevation.none,
         border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
     ) {

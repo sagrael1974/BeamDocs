@@ -56,7 +56,7 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
 /**
- * While the recognized-text panel is open (Half), the part of the page it leaves uncovered
+ * While the recognized-text panel is open (Half, or Expanded beside the side column), the part of the page it leaves uncovered
  * takes no gesture: a double tap or a pinch does not zoom it and a horizontal swipe does not
  * turn it, above the full-width sheet and beside the side column. The page also leaves the
  * accessibility tree while the panel is open, and comes back when it closes. With the panel
@@ -74,7 +74,7 @@ class DetailOcrPanelPageBlockInstrumentedTest(
 ) {
 
     enum class Layout { Portrait, SideBySide }
-    enum class Panel { Collapsed, Half }
+    enum class Panel { Collapsed, Half, Expanded }
     enum class Gesture { DoubleTap, Pinch, Swipe }
 
     @get:Rule
@@ -91,12 +91,22 @@ class DetailOcrPanelPageBlockInstrumentedTest(
     @Test
     fun aGestureOnTheUncoveredPageFollowsThePanel() {
         setScene()
-        if (panel == Panel.Half) {
+        if (panel != Panel.Collapsed) {
             composeRule.runOnIdle { holders.viewerState.onEvent(DocumentViewerEvent.ShowOcr) }
             composeRule.waitForIdle()
             composeRule.waitUntil(5_000) {
                 holders.viewerState.panelPosition == OcrPanelPosition.Half &&
                     !holders.viewerState.isPanelAnimationRunning
+            }
+            if (panel == Panel.Expanded) {
+                composeRule.runOnIdle {
+                    holders.viewerState.onEvent(DocumentViewerEvent.SetOcrPanelPosition(OcrPanelPosition.Expanded))
+                }
+                composeRule.waitForIdle()
+                composeRule.waitUntil(5_000) {
+                    holders.viewerState.panelPosition == OcrPanelPosition.Expanded &&
+                        !holders.viewerState.isPanelAnimationRunning
+                }
             }
             composeRule.waitForIdle()
             assertEquals("the open panel hides the page's actions", 0, pageTurnActions())
@@ -113,7 +123,7 @@ class DetailOcrPanelPageBlockInstrumentedTest(
 
         val changed = changedFraction(before, capture(), region)
         val pageAfter = composeRule.runOnIdle { pdfState.visiblePage }
-        if (panel == Panel.Half) {
+        if (panel != Panel.Collapsed) {
             composeRule.runOnIdle { holders.viewerState.onEvent(DocumentViewerEvent.CollapseOcr) }
             composeRule.waitForIdle()
         }
@@ -122,7 +132,7 @@ class DetailOcrPanelPageBlockInstrumentedTest(
             "page=$pageBefore->$pageAfter zoomed=$zoomed"
 
         when (panel) {
-            Panel.Half -> {
+            Panel.Half, Panel.Expanded -> {
                 assertEquals("the page did not turn: $result", pageBefore, pageAfter)
                 assertTrue("the page did not move: $result", changed <= ChangedThreshold)
                 assertTrue("the page is back, not zoomed: $result", !zoomed)
@@ -305,7 +315,8 @@ class DetailOcrPanelPageBlockInstrumentedTest(
         @JvmStatic
         @Parameterized.Parameters(name = "{0}_{1}_{2}")
         fun cases(): List<Array<Any>> = Layout.entries.flatMap { layout ->
-            Panel.entries.flatMap { panel ->
+            // Expanded covers the whole portrait workspace, so only the side column leaves a page to try.
+            Panel.entries.filterNot { layout == Layout.Portrait && it == Panel.Expanded }.flatMap { panel ->
                 Gesture.entries.map { gesture -> arrayOf<Any>(layout, panel, gesture) }
             }
         }

@@ -31,9 +31,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -47,7 +47,7 @@ internal fun OcrRecognizedTextSurface(
     viewerText: OcrViewerText?,
     modifier: Modifier,
     textColor: Color,
-    highlightColor: Color,
+    highlightStyle: SpanStyle,
     palette: PostScanPalette,
     isRefreshing: Boolean,
     ocrStatus: OcrStatus?,
@@ -58,11 +58,11 @@ internal fun OcrRecognizedTextSurface(
         label = "ocrTextRefreshAlpha"
     )
     val scrollState = rememberScrollState()
+    // The text well of board `B-OCR-Tekst`: the screen background role, rounded, no outline.
     Surface(
         modifier = modifier,
-        color = palette.surface,
-        shape = RoundedCornerShape(BeamRadius.sm),
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        color = palette.bg,
+        shape = RoundedCornerShape(BeamRadius.xl)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
@@ -77,7 +77,7 @@ internal fun OcrRecognizedTextSurface(
                         }
                     )
                     .verticalScroll(scrollState)
-                    .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
+                    .padding(horizontal = OcrWellHorizontalPadding, vertical = BeamUi.space16),
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
             ) {
                 if (viewerText == null) {
@@ -86,7 +86,7 @@ internal fun OcrRecognizedTextSurface(
                 } else if (viewerText.readableBlocks.isEmpty()) {
                     Text(
                         text = ocrEmptyBodyForStatus(ocrStatus),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = ocrWellTextStyle(),
                         color = textColor
                     )
                 } else {
@@ -100,7 +100,7 @@ internal fun OcrRecognizedTextSurface(
                                     block = block,
                                     entitySpans = viewerText.entitySpans,
                                     textColor = textColor,
-                                    highlightColor = highlightColor
+                                    highlightStyle = highlightStyle
                                 )
                             }
                         }
@@ -159,27 +159,32 @@ private fun OcrTextBlockView(
     block: OcrTextBlock,
     entitySpans: List<OcrTextEntitySpan>,
     textColor: Color,
-    highlightColor: Color
+    highlightStyle: SpanStyle
 ) {
     Text(
-        text = remember(block, entitySpans, highlightColor) {
+        text = remember(block, entitySpans, highlightStyle) {
             buildHighlightedBlockText(
                 block = block,
                 entitySpans = entitySpans,
-                highlightStyle = SpanStyle(
-                    background = highlightColor,
-                    fontWeight = FontWeight.Medium
-                )
+                highlightStyle = highlightStyle
             )
         },
         modifier = Modifier.fillMaxWidth(),
-        style = MaterialTheme.typography.bodyMedium.copy(
-            lineHeight = MaterialTheme.typography.bodyMedium.fontSize * 1.45f,
-            fontFamily = FontFamily.Default
-        ),
+        style = ocrWellTextStyle(),
         color = textColor
     )
 }
+
+/** The well's text: the body size at the board's 1.6 line height. */
+@Composable
+private fun ocrWellTextStyle(): TextStyle = MaterialTheme.typography.bodyMedium.let { body ->
+    body.copy(lineHeight = body.fontSize * OcrWellLineHeightFactor, fontFamily = FontFamily.Default)
+}
+
+private const val OcrWellLineHeightFactor = 1.6f
+
+/** The board's 18 dp inset beside the text. */
+private val OcrWellHorizontalPadding = BeamUi.space10 + BeamUi.space8
 
 fun buildHighlightedBlockText(
     block: OcrTextBlock,
