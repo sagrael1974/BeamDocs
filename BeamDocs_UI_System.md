@@ -2118,7 +2118,9 @@ PostScanReview:
     keyboard. (Look superseded 2026-12-12: label inside, radius 24, above; one
     shared field, multi-line and IME Done unchanged.)
   - The PostScan page counter reads `1 / N` with the full TalkBack description,
-    as an opt-in of the shared viewer; Detail keeps its current counter.
+    as an opt-in of the shared viewer; Detail keeps its current counter
+    (Detail's look superseded 2026-12-16 by `podglad-b-page` P5: the dark
+    pill on the page, Document Detail entry).
     (Place and look superseded 2026-12-12 by postscan-b P3: the board's pill at
     the bottom centre with dots, below the page, entry above -> Preview; the
     same TalkBack description.)
@@ -2177,6 +2179,40 @@ Document Detail:
     colour), the label in B `titleSmall` with the word count quieter in
     `text-sub`, and a chevron. The reserve is `detailOcrDockSlotHeight`, at
     least 60dp.
+  - Page, counter and page error (**supersedes, 2026-12-16, `podglad-b-page`
+    P5**, the "Detail keeps this frame" sentence of the 2026-09-25 PDF frame
+    entry below and the "Detail keeps its current counter" line of PostScan;
+    boards `B-Podglad`, `B-Podglad-F1-Ciemny`, `B-Przegladarka-Blad`; Rafael
+    2026-12-12, extended to Podgląd by R1 2026-12-14: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”;
+    D4, D5 and D9 approved „a, as default”, 2026-12-14; build „Buduj P5”,
+    2026-12-16):
+    - Page: reading Detail, its Original and the opening placeholder pick
+      `PdfWorkspaceAppearance.DetailBoard`, the board's paper frame shared with
+      PostScan (`isBoardFrame` in `PdfWorkspaceAppearance.kt`): the container
+      in `surface-low`, rounded 20dp, the page 10dp inside it (B-Podglad: a
+      352dp page in the 412dp frame), rounded **and clipped** at 12dp with the
+      board's shadow, on `document-paper` with its tone in dark. The bitmap is
+      fitted whole; only the four corner arcs are cut (the same exception to
+      "the document itself is never clipped" as PostScan, Rafael 2026-12-12
+      „popraw”, D9). No next-page peek (D4). The render request asks for the
+      inset page's width; the opening placeholder (`PdfWorkspaceOpeningPage`)
+      has the loaded page's bounds. The Fill and Sign editor keeps the
+      Standard tray (`detailPreviewAppearance`).
+    - Counter: the top-right pill sits 12dp inside the page's top-right
+      corner, dark in both themes: light `inverse-surface` with
+      `inverse-on-surface` (17.5:1), dark `bottom-nav-container` with
+      `on-surface` (15.0:1), bold `labelMedium`, no hairline. It reads
+      "1 z 4" and speaks "Strona 1 z 4", follows a swipe, and one page keeps
+      its "1 z 1" pill. A session error shows no counter.
+    - Page error: a failed page and a failed session in reading Detail show
+      the board's slot instead of `PdfViewerErrorCard`: the page window in
+      `surface` with a 1dp dashed `outline-strong` outline (the board's
+      `#C3CCE0` is 1.6:1; `outline-strong` is 3.9:1 light, 3.75:1 dark), a
+      64dp `error-container` square (radius 20) with the document icon, the
+      typed message in bold `bodyLarge`, and for a failed page only the tonal
+      `retry` button (`primary-container`, 52dp, fully rounded). Retry asks
+      for that page once; a failure again keeps the slot with Retry. PostScan
+      keeps `PdfViewerErrorCard`.
 - PDF preview is the dominant object.
 - **Supersedes, 2026-09-25 (PDF preview polish):** the shared PDF frame, owned by
   `PdfWorkspaceMetrics` in `:ui:pdf-viewer` and used by Detail, its opening
@@ -2194,7 +2230,11 @@ Document Detail:
   at 12dp and lies on `document-paper` (Rafael 2026-12-12 after the board
   side-by-side: „popraw”). Detail, its opening placeholder
   and the full-screen viewer keep this frame (`PdfWorkspaceAppearance.Standard`,
-  the default; `PdfWorkspaceTrayGeometryInstrumentedTest`).
+  the default; `PdfWorkspaceTrayGeometryInstrumentedTest`). (Superseded for
+  reading Detail, its Original and its opening placeholder 2026-12-16 by
+  `podglad-b-page` P5: `PdfWorkspaceAppearance.DetailBoard`, Document Detail
+  Redesign B entry above; the editor and the full-screen viewer keep
+  Standard.)
 - **Supersedes, 2026-09-25:** (look superseded 2026-12-15, Redesign B entry
   above; "name only" superseded 2026-12-16 by the favourite star, same entry)
   the Detail top bar holds Back and the name only
