@@ -17,6 +17,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPage
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailPreviewPanel
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailPreviewAppearance
 import com.rafaelpaula.beamdocs.documents.ui.detail.previewArtifactName
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspacePageLayout
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceTrayBox
@@ -57,8 +58,10 @@ internal fun DetailPreviewArea(
     // While the OCR panel is open the page beside or above it keeps its look but is not
     // used: a shield takes every touch on it, and it leaves the accessibility tree.
     val pageBlocked = isOcrPanelOpen && !signing.signingMode
+    val appearance = detailPreviewAppearance(editing = signing.signingMode)
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
+        appearance = appearance,
         modifier = modifier
     ) {
         DetailPreviewPanel(
@@ -79,6 +82,7 @@ internal fun DetailPreviewArea(
                 }
             ),
             chromeAlpha = state.detailChromeAlpha,
+            appearance = appearance,
             page = DetailPreviewPage(
                 // The editor zooms by pinch only: a double-tap detector would hold every tap that
                 // places an element. Leaving the editor resets the zoom.

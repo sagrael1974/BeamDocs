@@ -124,7 +124,7 @@ internal fun PdfViewerPageItem(
                 modifier = Modifier.fillMaxSize()
             ) {
                 PdfPagePaper(config.appearance) {
-                    PdfPageContent(state, onRetryPage, pdfPageLook(config.appearance))
+                    PdfPageContent(state, onRetryPage, pdfPageLook(config.appearance), config.appearance)
                     // Layered over the page bitmap on the paper, so it shares the page's coordinate
                     // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
                     // passed along for what must keep its size on screen.
@@ -136,7 +136,7 @@ internal fun PdfViewerPageItem(
 }
 
 /** The board's page shadow, drawn by the window's own layer and so outside the page clip. */
-private fun Modifier.pageShadow(appearance: PdfWorkspaceAppearance): Modifier {
+internal fun Modifier.pageShadow(appearance: PdfWorkspaceAppearance): Modifier {
     val elevation = appearance.pageShadowElevation
     return if (elevation > BeamElevation.none) shadow(elevation, appearance.pageShape, clip = false) else this
 }
@@ -160,7 +160,12 @@ private fun PdfPagePaper(appearance: PdfWorkspaceAppearance, content: @Composabl
 }
 
 @Composable
-private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Unit)?, look: PdfPageLook) {
+private fun PdfPageContent(
+    state: PdfViewerPageItemState,
+    onRetryPage: (() -> Unit)?,
+    look: PdfPageLook,
+    appearance: PdfWorkspaceAppearance
+) {
     val thumbnailUri = state.thumbnailUri
     // The new content fades in over the old one, which stays opaque until it is covered:
     // two half-transparent pages let the sheet under them through, a dip measured on
@@ -177,10 +182,11 @@ private fun PdfPageContent(state: PdfViewerPageItemState, onRetryPage: (() -> Un
             PdfViewerPageSlot.Empty,
             PdfViewerPageSlot.Loading -> PdfViewerPlaceholder(thumbnailUri = thumbnailUri, look = look)
 
-            is PdfViewerPageSlot.Error -> PdfViewerErrorCard(
-                messageRes = renderedSlot.error.toMessageRes(),
-                onRetry = onRetryPage
-            )
+            is PdfViewerPageSlot.Error -> if (appearance.showsBoardPageError) {
+                PdfViewerBoardPageError(messageRes = renderedSlot.error.toMessageRes(), onRetry = onRetryPage)
+            } else {
+                PdfViewerErrorCard(messageRes = renderedSlot.error.toMessageRes(), onRetry = onRetryPage)
+            }
 
             is PdfViewerPageSlot.Ready -> PdfPageBitmap(
                 bitmap = renderedSlot.bitmap,

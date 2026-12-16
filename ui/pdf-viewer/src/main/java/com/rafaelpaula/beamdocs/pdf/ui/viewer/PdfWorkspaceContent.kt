@@ -24,10 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -56,7 +54,7 @@ fun PdfWorkspaceTrayBox(
     appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard,
     content: @Composable BoxScope.() -> Unit
 ) {
-    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = appearance.trayAlignment) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -86,7 +84,7 @@ fun PdfWorkspaceContent(
         modifier = modifier
             // The frame is the module's, not the host's. Two hosts each picking a radius is how the
             // same surface came to read as two components.
-            .clip(RoundedCornerShape(config.appearance.trayCornerRadius))
+            .pdfWorkspaceTrayClip(config.appearance)
             .background(pdfWorkspaceTrayColor(config.appearance))
             .semantics {
                 isTraversalGroup = true
@@ -129,11 +127,11 @@ fun PdfWorkspaceContent(
         )
         val viewerError = uiState.viewerError
         when {
-            viewerError != null -> PdfViewerErrorCard(messageRes = viewerError.toMessageRes())
+            viewerError != null -> PdfWorkspaceSessionError(viewerError, config.appearance)
             config.pageLayout == PdfWorkspacePageLayout.Horizontal -> PdfHorizontalWorkspace(model)
             else -> PdfVerticalWorkspace(model)
         }
-        PdfWorkspaceChrome(uiState = uiState, config = config, pageTransforms = pageTransforms, trayWidth = maxWidth)
+        PdfWorkspaceChrome(uiState = uiState, config = config, pageTransforms = pageTransforms, trayWidth = maxWidth, trayHeight = maxHeight)
     }
 }
 
@@ -326,7 +324,7 @@ data class PdfWorkspaceConfig(
      * Fill and Sign editor only: the plain viewer fits a page with a double tap.
      */
     val offersFitPage: Boolean = false,
-    /** The surface's look; only post-scan picks [PdfWorkspaceAppearance.PostScanBoard]. */
+    /** The surface's look: post-scan picks [PdfWorkspaceAppearance.PostScanBoard], reading Detail [PdfWorkspaceAppearance.DetailBoard]. */
     val appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
 )
 
