@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,21 +10,27 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -32,7 +39,9 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.TopActionPill
 import com.rafaelpaula.beamdocs.core.ui.components.TopActionPillAction
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.detail.DetailTopBarTraversalIndex
@@ -41,7 +50,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.DetailTopBarTraversalIndex
  * Detail's top bar (`podglad-b-screen`, board `B-Podglad`, rows 4-5): the round Back drawn as the
  * Dokumenty header and PostScan draw their buttons ([TopActionPill]), then the name on the left in
  * `titleLarge`, on the screen's own background. [backLabel] names what Back does ("Wróć", or in the
- * Original "back to the current version").
+ * Original "back to the current version"). With [isFavorite] the bar ends in the favourite star
+ * (`podglad-b-favourite`, row 7); the scaffold passes it only for a loaded document in reading Detail.
  */
 @Composable
 internal fun DocumentDetailTopBar(
@@ -50,7 +60,9 @@ internal fun DocumentDetailTopBar(
     detailChromeAlpha: Float,
     onBack: () -> Unit,
     backLabel: String = stringResource(R.string.cd_back_button),
-    onTitleClick: (() -> Unit)? = null
+    onTitleClick: (() -> Unit)? = null,
+    isFavorite: Boolean? = null,
+    onFavoriteChange: (Boolean) -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -90,6 +102,41 @@ internal fun DocumentDetailTopBar(
                 onClick = onTitleClick.takeIf { detailChromeVisible }
             )
         }
+        if (isFavorite != null) {
+            DetailFavoriteStar(
+                isFavorite = isFavorite,
+                enabled = detailChromeVisible,
+                onFavoriteChange = onFavoriteChange
+            )
+        }
+    }
+}
+
+/**
+ * The favourite toggle: a 48 dp round button on `surface` like Back, named "Ważne" with an on/off
+ * state. On: the filled star in `favoriteStarFill` inside the star's outline in `text`, which holds
+ * 3:1 on `surface` where the fill alone does not (light); off: the outline alone.
+ */
+@Composable
+private fun DetailFavoriteStar(isFavorite: Boolean, enabled: Boolean, onFavoriteChange: (Boolean) -> Unit) {
+    val palette = BeamColors.current
+    val label = stringResource(R.string.favorites)
+    val alpha = if (enabled) 1f else BeamStateAlpha.DisabledContent
+    Box(
+        modifier = Modifier
+            .size(BeamRootControls.roundButtonSize)
+            .clip(CircleShape)
+            .background(palette.surface)
+            .toggleable(value = isFavorite, enabled = enabled, role = Role.Checkbox, onValueChange = onFavoriteChange)
+            .semantics { contentDescription = label }
+            .testTag(DetailFavoriteStarTag),
+        contentAlignment = Alignment.Center
+    ) {
+        val iconModifier = Modifier.size(BeamRootControls.roundButtonIcon)
+        if (isFavorite) {
+            Icon(BeamIcons.FavoriteFilled, null, iconModifier, tint = palette.favoriteStarFill.copy(alpha = alpha))
+        }
+        Icon(BeamIcons.Favorite, null, iconModifier, tint = palette.text.copy(alpha = alpha))
     }
 }
 
@@ -125,3 +172,4 @@ private fun DocumentDetailTitle(title: String, onClick: (() -> Unit)?) {
 
 internal const val DetailTopBarTag = "detail_top_bar"
 internal const val DetailTopBarTitleTag = "detail_top_bar_title"
+internal const val DetailFavoriteStarTag = "detail_favorite_star"

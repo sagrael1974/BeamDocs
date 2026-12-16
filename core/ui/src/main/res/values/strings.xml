@@ -11,6 +11,8 @@
     <string name="favorites">Important</string>
     <string name="action_add_to_favorites">Mark as important</string>
     <string name="action_remove_from_favorites">Remove from important</string>
+    <string name="favorite_marked_message">Marked as important</string>
+    <string name="favorite_unmarked_message">Removed from important</string>
     <string name="documents_header">Documents</string>
 
     <!-- Document Messages -->

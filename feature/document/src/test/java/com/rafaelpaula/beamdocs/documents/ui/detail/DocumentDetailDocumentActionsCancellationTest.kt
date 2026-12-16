@@ -56,6 +56,26 @@ class DocumentDetailDocumentActionsCancellationTest {
         assertCancelledSilently(received)
     }
 
+    /** F18: the write finished, but the screen that asked is gone, so no "Oznaczono jako ważny". */
+    @Test
+    fun `a favorite write that completes for a cancelled caller says nothing`() = runTest {
+        val repository: DocumentCommands = mock(defaultAnswer = { caller.cancel(); Unit })
+        val actions = DocumentDetailDocumentActions(
+            repository = repository,
+            smartOrganization = mock(),
+            pdfCommands = mock(),
+            deleteDocument = mock<DeleteDocumentUseCase>(),
+            errorTracker = errorTracker
+        )
+        val received = collectEvents()
+
+        caller = launch { actions.toggleFavorite(events, DOCUMENT, isFavorite = true) }
+        caller.join()
+
+        verify(repository).updateFavorite(DOCUMENT.id, true)
+        assertCancelledSilently(received)
+    }
+
     @Test
     fun `a cancelled rename reports nothing`() = runTest {
         val received = collectEvents()

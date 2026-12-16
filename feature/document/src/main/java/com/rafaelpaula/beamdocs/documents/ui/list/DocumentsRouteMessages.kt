@@ -3,9 +3,9 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import com.rafaelpaula.beamdocs.core.ui.R
 
 /**
- * The route's count-bearing snackbar texts. Each is one plural resource holding the whole
- * sentence, so every locale chooses its own word form and word order; the count is never glued
- * to a fixed phrase.
+ * The route's snackbar texts that depend on the event. The count-bearing ones are each one plural
+ * resource holding the whole sentence, so every locale chooses its own word form and word order; the
+ * count is never glued to a fixed phrase.
  */
 internal object DocumentsRouteMessages {
 
@@ -20,4 +20,13 @@ internal object DocumentsRouteMessages {
         } else {
             platform.string(R.string.folder_deleted)
         }
+
+    /**
+     * A favourite toggle that was saved, in the past tense (`podglad-b-favourite`, row 8), the same
+     * words Detail says; the card menu keeps its action labels.
+     */
+    fun favoriteChanged(platform: DocumentsRoutePlatform, isFavorite: Boolean): String =
+        platform.string(
+            if (isFavorite) R.string.favorite_marked_message else R.string.favorite_unmarked_message
+        )
 }

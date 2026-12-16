@@ -35,6 +35,8 @@
     <string name="favorites">Belangrijk</string>
     <string name="action_add_to_favorites">Markeren als belangrijk</string>
     <string name="action_remove_from_favorites">Verwijderen uit belangrijk</string>
+    <string name="favorite_marked_message">Gemarkeerd als belangrijk</string>
+    <string name="favorite_unmarked_message">Verwijderd uit belangrijk</string>
     <string name="documents_header">Documenten</string>
     <string name="view_all">Alles weergeven</string>
     <string name="reminders_screen_title">Deadlines</string>

@@ -43,6 +43,8 @@
     <string name="favorites">Wichtig</string>
     <string name="action_add_to_favorites">Als wichtig markieren</string>
     <string name="action_remove_from_favorites">Nicht mehr wichtig</string>
+    <string name="favorite_marked_message">Als wichtig markiert</string>
+    <string name="favorite_unmarked_message">Aus „Wichtig“ entfernt</string>
     <string name="documents_header">Dokumente</string>
 
     <!-- Error Codes used in UI -->

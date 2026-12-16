@@ -35,6 +35,8 @@
     <string name="favorites">Importants</string>
     <string name="action_add_to_favorites">Marquer comme important</string>
     <string name="action_remove_from_favorites">Retirer des importants</string>
+    <string name="favorite_marked_message">Marqué comme important</string>
+    <string name="favorite_unmarked_message">Retiré des importants</string>
     <string name="documents_header">Documents</string>
     <string name="view_all">Tout voir</string>
     <string name="reminders_screen_title">Échéances</string>
