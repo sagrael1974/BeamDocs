@@ -55,7 +55,8 @@ internal fun DetailOpeningContent(
 
 /**
  * The skeleton stands in for the shared preview, so it is drawn by the same contract: the board's
- * container and page of reading Detail, at the loaded page's bounds (podglad-b P5, P5-AC1) -
+ * page of reading Detail on its transparent tray at the top of the budget, at the loaded page's
+ * bounds (podglad-b P5, P5-AC1; fixes 2026-12-16) -
  * otherwise the real surface arrives as a jump in colour and page size.
  */
 @Composable
