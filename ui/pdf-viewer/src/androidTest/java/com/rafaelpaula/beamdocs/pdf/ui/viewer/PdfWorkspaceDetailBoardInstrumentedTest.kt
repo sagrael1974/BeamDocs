@@ -5,6 +5,7 @@ import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -29,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.Dp
@@ -42,6 +45,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -298,11 +302,100 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         assertEquals("a failure retried on its own", 1, retries.size)
     }
 
+    /**
+     * Detail's tray does not clip (2026-12-16 follow-up of fix 2): its rounded clip cut the page's
+     * shadow 10 dp out, so a rounded outline of the invisible tray showed in light. Across the old
+     * clip line - the bottom edge and the bottom-left arc - the shadow changes no more than it does
+     * just inside it, and further out the host shows untouched.
+     */
+    @Test
+    fun theShadowFallsOffPastTheOldTrayEdgeWithoutAStepInLight() {
+        setDetail(budgetHeight = RoomyHeight, host = LightHost) {
+            Workspace(PdfViewerUiState(pageCount = 4, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(AndroidColor.WHITE)))))
+        }
+        val image = composeRule.onNodeWithTag(HostTag).captureToImage().asAndroidBitmap()
+        val tray = trayRectInHostPx()
+        val dp = composeRule.density.density
+        val radius = appearance.trayCornerRadius.value * dp
+        val diagonal = 1f / sqrt(2f)
+        val arcCentre = Offset(tray.left + radius, tray.bottom - radius)
+        listOf(
+            "bottom edge" to (Offset(tray.centerX().toFloat(), tray.bottom.toFloat()) to Offset(0f, dp)),
+            "bottom-left arc" to (arcCentre + Offset(-radius * diagonal, radius * diagonal) to Offset(-dp * diagonal, dp * diagonal))
+        ).forEach { (where, probe) ->
+            val (edge, outward) = probe
+            fun lumaAt(steps: Float): Int = luma(image.getPixel((edge.x + outward.x * steps).roundToInt(), (edge.y + outward.y * steps).roundToInt()))
+            val inner = lumaAt(-3f)
+            val inside = lumaAt(-1f)
+            val outside = lumaAt(1f)
+            assertTrue(
+                "$where: shadow steps at the old tray edge, luma $inner / $inside | $outside",
+                abs(inside - outside) <= abs(inner - inside) + StepTolerance
+            )
+        }
+        val bandY = (tray.bottom + ShadowReach.value * dp).roundToInt()
+        val host = LightHost.toArgb()
+        for (x in tray.left until tray.right) {
+            val pixel = image.getPixel(x, bandY)
+            assertTrue("($x, $bandY) ${Integer.toHexString(pixel)} is not the host's", close(pixel, host, BandTolerance))
+        }
+    }
+
+    /** Without a tray clip a zoomed page is still held by its own window's clip, inside the tray. */
+    @Test
+    fun aZoomedPageNeverDrawsOutsideItsWindowInsideTheTray() {
+        var drawnScale = 1f
+        setDetail(budgetHeight = RoomyHeight, host = LightHost) {
+            Workspace(
+                uiState = PdfViewerUiState(pageCount = 4, visiblePage = 0, slots = mapOf(0 to PdfViewerPageSlot.Ready(page(Green)))),
+                pageOverlay = { _, scale -> drawnScale = scale }
+            )
+        }
+        // The window at rest: once zoomed, the bitmap's own bounds grow past it.
+        val tray = trayRectInHostPx()
+        val page = pageRectPx().apply { offset(tray.left, tray.top) }
+        composeRule.onNodeWithTag(TrayTag).performTouchInput { pinchAboutCenter(60f, 240f) }
+        composeRule.waitForIdle()
+        assertTrue("zoomed to $drawnScale", composeRule.runOnIdle { drawnScale } > 1.5f)
+        val image = composeRule.onNodeWithTag(HostTag).captureToImage().asAndroidBitmap()
+        assertTrue("the page window $page is not inside the tray $tray", tray.contains(page))
+        var outside = 0
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            if (!page.contains(x, y) && greenish(image.getPixel(x, y))) outside++
+        }
+        assertEquals("green pixels of the zoomed page outside its window", 0, outside)
+        assertTrue("the zoomed page does not fill its window", greenish(image.getPixel(page.left + 40, page.top + 40)))
+    }
+
+    private fun TouchInjectionScope.pinchAboutCenter(fromHalfSpan: Float, toHalfSpan: Float) {
+        val c = center
+        down(0, c + Offset(-fromHalfSpan, 0f))
+        down(1, c + Offset(fromHalfSpan, 0f))
+        repeat(PinchSteps) { step ->
+            val half = fromHalfSpan + (toHalfSpan - fromHalfSpan) * (step + 1) / PinchSteps
+            moveTo(0, c + Offset(-half, 0f))
+            moveTo(1, c + Offset(half, 0f))
+        }
+        up(1)
+        up(0)
+    }
+
+    private fun trayRectInHostPx(): android.graphics.Rect {
+        val host = composeRule.onNodeWithTag(HostTag).getUnclippedBoundsInRoot()
+        val tray = composeRule.onNodeWithTag(TrayTag).getUnclippedBoundsInRoot()
+        fun px(value: Dp) = with(composeRule.density) { value.toPx() }.roundToInt()
+        return android.graphics.Rect(px(tray.left - host.left), px(tray.top - host.top), px(tray.right - host.left), px(tray.bottom - host.top))
+    }
+
+    private fun luma(pixel: Int): Int =
+        (299 * AndroidColor.red(pixel) + 587 * AndroidColor.green(pixel) + 114 * AndroidColor.blue(pixel)) / 1000
+
     @Composable
     private fun Workspace(
         uiState: PdfViewerUiState,
         callbacks: PdfWorkspaceCallbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { _, _ -> }),
-        chromeAlpha: Float = 1f
+        chromeAlpha: Float = 1f,
+        pageOverlay: @Composable BoxScope.(pageIndex: Int, scale: Float) -> Unit = NoPageOverlay
     ) {
         PdfWorkspaceContent(
             uiState = uiState,
@@ -311,17 +404,24 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
             config = PdfWorkspaceConfig(
                 pageLayout = PdfWorkspacePageLayout.Horizontal,
                 chromeAlpha = chromeAlpha,
-                appearance = appearance
+                appearance = appearance,
+                pageOverlay = pageOverlay
             )
         )
     }
 
-    private fun setDetail(budgetHeight: Dp, dark: Boolean = false, trayBox: Boolean = true, content: @Composable () -> Unit) {
+    private fun setDetail(
+        budgetHeight: Dp,
+        dark: Boolean = false,
+        trayBox: Boolean = true,
+        host: Color = HostBackground,
+        content: @Composable () -> Unit
+    ) {
         composeRule.setContent {
             MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
                 BeamScreenTheme(BeamScreen.Detail) {
                     // A host background no theme role has, so a painted tray of any role shows.
-                    Box(modifier = Modifier.size(BudgetWidth, budgetHeight).background(HostBackground)) {
+                    Box(modifier = Modifier.size(BudgetWidth, budgetHeight).background(host).testTag(HostTag)) {
                         if (trayBox) {
                             PdfWorkspaceTrayBox(
                                 pageLayout = PdfWorkspacePageLayout.Horizontal,
@@ -391,6 +491,18 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
 
     private companion object {
         const val TrayTag = "pdf-workspace-detail-tray"
+        const val HostTag = "pdf-workspace-detail-host"
+        const val PinchSteps = 10
+
+        /** Detail's light screen background, near `B-Podglad`'s, where a cut shadow shows most. */
+        val LightHost = Color(0xFFE8ECF6)
+
+        /** Luma levels the shadow may change across the old edge beyond its slope just inside it. */
+        const val StepTolerance = 2
+
+        /** How far past the tray's edge the page's 8 dp shadow has faded into the host. */
+        val ShadowReach = 32.dp
+        const val BandTolerance = 6
         val BudgetWidth = 372.dp
         val RoomyHeight = 700.dp
         val TightHeight = 300.dp

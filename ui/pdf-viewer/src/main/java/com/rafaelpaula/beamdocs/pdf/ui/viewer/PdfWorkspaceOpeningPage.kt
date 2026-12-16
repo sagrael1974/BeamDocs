@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +30,7 @@ fun PdfWorkspaceOpeningPage(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(appearance.trayCornerRadius))
+            .pdfWorkspaceTrayClip(appearance)
             .background(pdfWorkspaceTrayColor(appearance))
             .padding(appearance.pagePadding()),
         contentAlignment = Alignment.Center

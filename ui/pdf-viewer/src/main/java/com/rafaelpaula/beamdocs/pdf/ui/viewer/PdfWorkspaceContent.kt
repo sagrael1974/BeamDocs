@@ -24,10 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -86,7 +84,7 @@ fun PdfWorkspaceContent(
         modifier = modifier
             // The frame is the module's, not the host's. Two hosts each picking a radius is how the
             // same surface came to read as two components.
-            .clip(RoundedCornerShape(config.appearance.trayCornerRadius))
+            .pdfWorkspaceTrayClip(config.appearance)
             .background(pdfWorkspaceTrayColor(config.appearance))
             .semantics {
                 isTraversalGroup = true

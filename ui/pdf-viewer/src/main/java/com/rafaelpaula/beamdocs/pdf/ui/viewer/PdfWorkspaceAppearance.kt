@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -123,9 +125,20 @@ internal val PdfWorkspaceAppearance.trayCornerRadius: Dp
         PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.trayCornerRadius
         PdfWorkspaceAppearance.PostScanBoard -> BeamPreviewContainerRadius
         // Concentric with the page's 12 dp corner at the 10 dp inset; its arc (5.9 dp deep on the
-        // diagonal) passes outside the page.
+        // diagonal) passes outside the page. Detail's tray does not clip ([pdfWorkspaceTrayClip]).
         PdfWorkspaceAppearance.DetailBoard -> BeamRadius.xl
     }
+
+/**
+ * The tray's clip, for the loaded surface and the opening placeholder alike. Standard and PostScan
+ * clip to the tray's rounded corner, as before. Detail's tray is invisible, so its clip was the only
+ * edge left: it cut the page's shadow about 10 dp out into a rounded outline (Rafael 2026-12-16:
+ * "Tak, popraw 1 i 2"). Detail's tray does not clip, so the shadow falls off onto the host. A zoomed
+ * or panned page still never leaves the tray: the page window clips it to the page's shape
+ * ([PdfViewerPageItem]) and the pager clips sliding pages at the tray's sides.
+ */
+internal fun Modifier.pdfWorkspaceTrayClip(appearance: PdfWorkspaceAppearance): Modifier =
+    if (appearance == PdfWorkspaceAppearance.DetailBoard) this else clip(RoundedCornerShape(appearance.trayCornerRadius))
 
 internal val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
     get() = when (this) {
