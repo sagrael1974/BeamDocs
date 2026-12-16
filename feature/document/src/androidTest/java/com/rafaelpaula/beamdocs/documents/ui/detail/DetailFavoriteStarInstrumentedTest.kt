@@ -311,7 +311,11 @@ class DetailFavoriteStarInstrumentedTest(private val languageTag: String, privat
         }
     }
 
-    /** Code review: a message and an error sent back to back show in that order (the message is not overtaken). */
+    /**
+     * Code review: a message and an error sent back to back show in that order. A pin only: it stayed green
+     * with the plain `launch` too (the race did not reproduce here); the undispatched start keeps the order
+     * by construction.
+     */
     @Test
     fun aMessageAndAnErrorSentTogetherShowInTheirOrder() {
         setHost()
