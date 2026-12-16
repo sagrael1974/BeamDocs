@@ -133,7 +133,7 @@ fun PdfWorkspaceContent(
             config.pageLayout == PdfWorkspacePageLayout.Horizontal -> PdfHorizontalWorkspace(model)
             else -> PdfVerticalWorkspace(model)
         }
-        PdfWorkspaceChrome(uiState = uiState, config = config, pageTransforms = pageTransforms, trayWidth = maxWidth)
+        PdfWorkspaceChrome(uiState = uiState, config = config, pageTransforms = pageTransforms, trayWidth = maxWidth, trayHeight = maxHeight)
     }
 }
 

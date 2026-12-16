@@ -116,15 +116,16 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
     }
 
     @Test
-    fun theCounterIsADarkPillOnThePagesTopRightThatFollowsASwipeInLight() = assertCounter(dark = false)
+    fun theCounterIsADarkPillOnThePagesTopRightThatFollowsASwipeInLightUnderAShortTray() = assertCounter(dark = false, budgetHeight = TightHeight)
 
     @Test
-    fun theCounterIsADarkPillOnThePagesTopRightThatFollowsASwipeInDark() = assertCounter(dark = true)
+    fun theCounterIsADarkPillOnThePagesTopRightThatFollowsASwipeInDark() = assertCounter(dark = true, budgetHeight = RoomyHeight)
 
-    private fun assertCounter(dark: Boolean) {
+    /** A short tray caps the page by height and centres it, so the pill must follow the page, not the tray. */
+    private fun assertCounter(dark: Boolean, budgetHeight: Dp) {
         var visiblePage by mutableStateOf(0)
         var pillColor = 0
-        setDetail(budgetHeight = RoomyHeight, dark = dark) {
+        setDetail(budgetHeight = budgetHeight, dark = dark) {
             pillColor = pdfPageCounterColors(appearance).container.toArgb()
             Workspace(
                 uiState = PdfViewerUiState(

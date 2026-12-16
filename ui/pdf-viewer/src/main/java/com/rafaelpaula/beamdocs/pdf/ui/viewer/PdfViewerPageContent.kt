@@ -2,34 +2,34 @@ package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
-import com.rafaelpaula.beamdocs.documents.ui.contract.documentPageWindow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -41,10 +41,13 @@ import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.file.PdfViewerPageRenderError
 import com.rafaelpaula.beamdocs.core.file.PdfViewerSessionError
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
+import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
+import com.rafaelpaula.beamdocs.documents.ui.contract.documentPageWindow
 
 /**
  * One error treatment for both the session that would not open and the page that
@@ -115,7 +118,12 @@ internal fun PdfWorkspaceSessionError(error: PdfViewerSessionError, appearance: 
         return
     }
     Box(modifier = Modifier.fillMaxSize().padding(appearance.pagePadding()), contentAlignment = Alignment.Center) {
-        Box(modifier = Modifier.documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = NeverKeepScreenSize)) {
+        Box(
+            modifier = Modifier
+                .documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = NeverKeepScreenSize)
+                .pageShadow(appearance)
+                .clip(appearance.pageShape)
+        ) {
             PdfViewerBoardPageError(messageRes = error.toMessageRes(), onRetry = null)
         }
     }
@@ -132,7 +140,8 @@ internal fun PdfViewerBoardPageError(messageRes: Int, onRetry: (() -> Unit)?, mo
     val palette = BeamColors.current
     val shape = RoundedCornerShape(BeamRadius.md)
     val outline = palette.outlineStrong
-    Column(
+    // Centred while it fits; in a short page or at a large font it scrolls, so Retry stays reachable.
+    Box(
         modifier = modifier
             .fillMaxSize()
             .background(palette.surface, shape)
@@ -143,43 +152,49 @@ internal fun PdfViewerBoardPageError(messageRes: Int, onRetry: (() -> Unit)?, mo
                 )
                 val outlineShape = shape.createOutline(size, layoutDirection, this)
                 onDrawBehind { drawOutline(outlineShape, outline, style = stroke) }
-            }
-            .padding(BeamUi.space32),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space16, Alignment.CenterVertically)
+            },
+        contentAlignment = Alignment.Center
     ) {
-        Box(
+        Column(
             modifier = Modifier
-                .size(BoardErrorBadgeSize)
-                .background(palette.errorCont, RoundedCornerShape(BeamRadius.xl)),
-            contentAlignment = Alignment.Center
+                .verticalScroll(rememberScrollState())
+                .padding(BeamUi.space32),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
-            Icon(
-                imageVector = BeamIcons.PdfDocument,
-                contentDescription = null,
-                tint = if (palette.isDark) palette.onErrorCont else palette.error,
-                modifier = Modifier.size(BoardErrorIconSize)
-            )
-        }
-        Text(
-            text = stringResource(messageRes),
-            modifier = Modifier.widthIn(max = PdfViewerErrorCardMaxWidth),
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = palette.text,
-            textAlign = TextAlign.Center
-        )
-        if (onRetry != null) {
-            Button(
-                onClick = onRetry,
-                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
-                shape = RoundedCornerShape(BeamRadius.pill),
-                colors = ButtonDefaults.buttonColors(containerColor = palette.primaryCont, contentColor = palette.onPrimaryCont),
-                contentPadding = PaddingValues(horizontal = BeamUi.space24)
+            Box(
+                modifier = Modifier
+                    .size(BoardErrorBadgeSize)
+                    .background(palette.errorCont, RoundedCornerShape(BeamRadius.xl)),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = stringResource(R.string.retry),
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                Icon(
+                    imageVector = BeamIcons.PdfDocument,
+                    contentDescription = null,
+                    tint = if (palette.isDark) palette.onErrorCont else palette.error,
+                    modifier = Modifier.size(BoardErrorIconSize)
                 )
+            }
+            Text(
+                text = stringResource(messageRes),
+                modifier = Modifier.widthIn(max = PdfViewerErrorCardMaxWidth),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.text,
+                textAlign = TextAlign.Center
+            )
+            if (onRetry != null) {
+                Button(
+                    onClick = onRetry,
+                    modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                    shape = RoundedCornerShape(BeamRadius.pill),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryCont, contentColor = palette.onPrimaryCont),
+                    contentPadding = PaddingValues(horizontal = BeamUi.space24)
+                ) {
+                    Text(
+                        text = stringResource(R.string.retry),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                    )
+                }
             }
         }
     }
@@ -230,8 +245,10 @@ fun PdfViewerPageIndicator(
     pageCount: Int,
     modifier: Modifier = Modifier,
     format: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words,
-    /** Decides the pill's place and colours ([pageIndicatorPadding], [pdfPageCounterColors]). */
-    appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
+    /** Decides the pill's colours ([pdfPageCounterColors]). */
+    appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard,
+    /** The pill's distance from the tray's edges ([pageIndicatorPadding]). */
+    padding: PaddingValues = PaddingValues(PdfWorkspaceMetrics.pageIndicatorPadding)
 ) {
     val safePageCount = pageCount.coerceAtLeast(1)
     val colors = pdfPageCounterColors(appearance)
@@ -244,7 +261,7 @@ fun PdfViewerPageIndicator(
 
     Surface(
         modifier = modifier
-            .padding(appearance.pageIndicatorPadding())
+            .padding(padding)
             .widthIn(max = PdfViewerPageIndicatorMaxWidth)
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel

@@ -19,7 +19,8 @@ internal fun BoxScope.PdfWorkspaceChrome(
     config: PdfWorkspaceConfig,
     /** The zoom of each composed page; the Fit pill reads the one the user sees. */
     pageTransforms: Map<Int, DocumentPageTransformState>,
-    trayWidth: Dp
+    trayWidth: Dp,
+    trayHeight: Dp
 ) {
     val viewerError = uiState.viewerError
     if (viewerError == null && uiState.pageCount > 0) {
@@ -32,7 +33,8 @@ internal fun BoxScope.PdfWorkspaceChrome(
                     .align(Alignment.TopEnd)
                     .alpha(config.chromeAlpha),
                 format = config.pageIndicatorFormat,
-                appearance = config.appearance
+                appearance = config.appearance,
+                padding = config.appearance.pageIndicatorPadding(trayWidth, trayHeight)
             )
 
             // B3: bottom centre; one page shows no pill and its page carries the spoken counter.

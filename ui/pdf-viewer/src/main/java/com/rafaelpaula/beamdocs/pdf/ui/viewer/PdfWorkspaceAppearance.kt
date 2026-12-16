@@ -58,12 +58,12 @@ object PdfWorkspaceMetrics {
 }
 
 /**
- * The one look a host may pick for the shared surface (postscan-b P3, Rafael 2026-12-12: "Tylko
- * PostScan teraz"). Every value it decides is resolved below, never passed in, so a host still cannot
- * restate a radius, a colour or an inset.
+ * The look a host may pick for the shared surface: PostScan's board (postscan-b P3, Rafael 2026-12-12)
+ * and reading Detail's board (podglad-b P5, 2026-12-16). Every value it decides is resolved below,
+ * never passed in, so a host still cannot restate a radius, a colour or an inset.
  */
 enum class PdfWorkspaceAppearance {
-    /** Detail, the viewer and the opening placeholder: [PdfWorkspaceMetrics] as it always was. */
+    /** The Fill and Sign editor and the full-screen viewer: [PdfWorkspaceMetrics] as it always was. */
     Standard,
 
     /**
@@ -160,14 +160,22 @@ internal fun PdfWorkspaceAppearance.pagePaddingPx(density: Density): IntSize =
     }
 
 /**
- * Where the page counter sits: Standard 12 dp in from the tray's top-right corner; Detail's board
- * 12 dp in from the page's own top-right corner (B-Podglad), on the page.
+ * Where the page counter sits in a [trayWidth] x [trayHeight] tray: Standard 12 dp in from the tray's
+ * top-right corner; Detail's board 12 dp in from the page's own top-right corner (B-Podglad), on the
+ * page. The page is fitted and centred in the inset room, so where a short tray caps it by height it
+ * is narrower than the room, and the pill follows the page, not the room.
  */
-internal fun PdfWorkspaceAppearance.pageIndicatorPadding(): PaddingValues = when (this) {
-    PdfWorkspaceAppearance.DetailBoard -> PaddingValues(
-        top = pageInsets.top + PdfWorkspaceMetrics.pageIndicatorPadding,
-        end = pageInsets.horizontal + PdfWorkspaceMetrics.pageIndicatorPadding
-    )
+internal fun PdfWorkspaceAppearance.pageIndicatorPadding(trayWidth: Dp, trayHeight: Dp): PaddingValues = when (this) {
+    PdfWorkspaceAppearance.DetailBoard -> {
+        val roomWidth = maxOf(trayWidth - pageInsets.totalHorizontal, Dp(0f))
+        val roomHeight = maxOf(trayHeight - pageInsets.totalVertical, Dp(0f))
+        val pageWidth = minOf(roomWidth, roomHeight * DefaultPdfPageAspectRatio)
+        val pageHeight = pageWidth / DefaultPdfPageAspectRatio
+        PaddingValues(
+            top = pageInsets.top + (roomHeight - pageHeight) / 2 + PdfWorkspaceMetrics.pageIndicatorPadding,
+            end = pageInsets.horizontal + (roomWidth - pageWidth) / 2 + PdfWorkspaceMetrics.pageIndicatorPadding
+        )
+    }
     else -> PaddingValues(PdfWorkspaceMetrics.pageIndicatorPadding)
 }
 
@@ -281,8 +289,8 @@ internal fun pdfPageColorFilter(appearance: PdfWorkspaceAppearance): ColorFilter
  * layout never uses.
  *
  * [Standard][PdfWorkspaceAppearance.Standard] measures the whole tray, as it always has (its 4 dp
- * inset is small next to the bucket's 100 px steps). [PostScanBoard][PdfWorkspaceAppearance.PostScanBoard]
- * takes its insets ([pagePaddingPx]: left + right, top + bottom) off first, so the bitmap follows
+ * inset is small next to the bucket's 100 px steps). Both boards ([isBoardFrame])
+ * take their insets ([pagePaddingPx]: left + right, top + bottom) off first, so the bitmap follows
  * the inset page rather than the container around it.
  */
 internal fun pdfWorkspaceTargetWidthPx(
