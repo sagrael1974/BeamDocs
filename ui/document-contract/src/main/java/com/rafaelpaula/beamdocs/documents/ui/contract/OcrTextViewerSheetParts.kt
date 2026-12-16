@@ -8,25 +8,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 
-/** The recognized-text sheet's header and its Copy/Share toolbar, beside [OcrTextViewerSheetContent]. */
+/**
+ * The recognized-text sheet's header and its Copy/Share toolbar, beside [OcrTextViewerSheetContent].
+ * Look from board `B-OCR-Tekst` (`podglad-b-ocr-sheet`): the title in the display style with the
+ * word count baseline-aligned at the end, and two equal unfilled actions, icon above label.
+ */
 @Composable
 internal fun DocumentTextPanelHeader(
     modifier: Modifier = Modifier,
@@ -36,90 +42,81 @@ internal fun DocumentTextPanelHeader(
     palette: PostScanPalette
 ) {
     val isRecognized = ocrStatus == OcrStatus.DONE
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
-        Text(
-            modifier = Modifier.weight(1f),
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (isRecognized) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space12),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                modifier = Modifier
+                    .weight(1f)
+                    .alignByBaseline(),
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = palette.text,
+                maxLines = OcrSheetTitleMaxLines,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (isRecognized) {
+                Text(
+                    modifier = Modifier.alignByBaseline(),
+                    text = substatus,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.textSub,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (ocrStatus != null) {
+                OcrStatusPill(status = ocrStatus)
+            }
+        }
+        if (!isRecognized) {
             Text(
                 text = substatus,
                 style = MaterialTheme.typography.labelLarge,
-                color = palette.textMuted,
+                color = palette.textSub,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        } else if (ocrStatus != null) {
-            OcrStatusPill(status = ocrStatus)
         }
-    }
-    if (!isRecognized) {
-        Text(
-            text = substatus,
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
+/** Copy and Share as two equal cells; both are offered only for a non-blank prepared text. */
 @Composable
 internal fun DocumentTextActionToolbar(
     plainText: String,
-    palette: PostScanPalette,
     actions: OcrTextViewerActions,
     chrome: OcrTextViewerChrome,
     modifier: Modifier = Modifier
 ) {
     val hasText = plainText.isNotBlank()
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color.Transparent,
-        contentColor = palette.text,
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = BeamUi.space16, top = BeamUi.space12, end = BeamUi.space16),
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth(),
-        ) {
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = BeamUi.space20),
-                thickness = BeamUi.borderHairline,
-                color = palette.borderSoft.copy(alpha = 0.7f)
+        DocumentTextActionButton(
+            modifier = Modifier.weight(1f),
+            icon = BeamIcons.Copy,
+            label = chrome.copyLabel,
+            onClick = { actions.onCopyAll(plainText) },
+            enabled = hasText
+        )
+        if (actions.canShare) {
+            DocumentTextActionButton(
+                modifier = Modifier.weight(1f),
+                icon = BeamIcons.Share,
+                label = chrome.shareLabel,
+                onClick = { actions.onShareText(plainText) },
+                enabled = hasText
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = BeamUi.bottomNavShellHeight)
-                    .padding(horizontal = BeamUi.space20),
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space4),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DocumentTextActionButton(
-                    modifier = Modifier.weight(1f),
-                    icon = BeamIcons.Copy,
-                    label = chrome.copyLabel,
-                    onClick = { actions.onCopyAll(plainText) },
-                    enabled = hasText
-                )
-                if (actions.canShare) {
-                    DocumentTextActionButton(
-                        modifier = Modifier.weight(1f),
-                        icon = BeamIcons.Share,
-                        label = chrome.shareLabel,
-                        onClick = { actions.onShareText(plainText) },
-                        enabled = hasText
-                    )
-                }
-            }
         }
     }
 }
@@ -133,10 +130,12 @@ private fun DocumentTextActionButton(
     enabled: Boolean
 ) {
     TextButton(
-        modifier = modifier.heightIn(min = BeamUi.bottomNavItemHeight),
+        modifier = modifier.heightIn(min = OcrSheetActionMinHeight),
         onClick = onClick,
         enabled = enabled,
-        contentPadding = PaddingValues(horizontal = BeamUi.space4, vertical = BeamUi.space4)
+        shape = RoundedCornerShape(BeamRadius.xl),
+        colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel),
+        contentPadding = PaddingValues(horizontal = BeamUi.space4, vertical = BeamUi.space8)
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -151,7 +150,7 @@ private fun DocumentTextActionButton(
                 text = label,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
             )
         }
     }
@@ -173,3 +172,9 @@ internal fun ocrViewerSubstatus(
     }
     return statusText ?: wordCountText.orEmpty()
 }
+
+/** The board's 60 dp action cells. */
+private val OcrSheetActionMinHeight = BeamUi.space48 + BeamUi.space12
+
+/** The display-size title wraps to a second line at large font rather than losing its end. */
+private const val OcrSheetTitleMaxLines = 2

@@ -2,9 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.contract
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -15,6 +13,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -136,8 +136,8 @@ private fun DocumentTextPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = BeamUi.space16)
-            .padding(bottom = BeamUi.space4)
+            .padding(top = BeamUi.space4)
+            .padding(bottom = BeamUi.space24)
     ) {
         Column(
             modifier = Modifier
@@ -146,7 +146,7 @@ private fun DocumentTextPanel(
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             DocumentTextPanelHeader(
-                modifier = Modifier.padding(horizontal = BeamUi.space20),
+                modifier = Modifier.padding(horizontal = BeamUi.space24),
                 title = content.title,
                 substatus = substatus,
                 ocrStatus = content.ocrStatus,
@@ -158,7 +158,7 @@ private fun DocumentTextPanel(
                     OcrCoverageNoticeView(
                         notice = notice,
                         palette = palette,
-                        modifier = Modifier.padding(horizontal = BeamUi.space20)
+                        modifier = Modifier.padding(horizontal = BeamUi.space16)
                     )
                 }
             }
@@ -167,10 +167,14 @@ private fun DocumentTextPanel(
                 viewerText = preparedText,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = BeamUi.space20)
+                    .padding(horizontal = BeamUi.space16)
                     .weight(1f, fill = true),
-                textColor = palette.textSub,
-                highlightColor = palette.secondary.copy(alpha = 0.18f),
+                textColor = palette.text,
+                highlightStyle = SpanStyle(
+                    background = palette.primaryCont,
+                    color = palette.onPrimaryCont,
+                    fontWeight = FontWeight.Bold
+                ),
                 palette = palette,
                 isRefreshing = isRefreshing,
                 ocrStatus = content.ocrStatus,
@@ -178,11 +182,8 @@ private fun DocumentTextPanel(
             )
         }
 
-        Spacer(modifier = Modifier.height(BeamUi.space20))
-
         DocumentTextActionToolbar(
             plainText = preparedText?.plainText.orEmpty(),
-            palette = palette,
             actions = actions,
             chrome = chrome,
             modifier = if (chrome.includeNavigationBarPadding) {

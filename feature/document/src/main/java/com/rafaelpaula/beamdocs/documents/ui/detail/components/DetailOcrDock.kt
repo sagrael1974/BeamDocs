@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -86,19 +85,15 @@ internal fun DetailOcrBottomPanel(
                 .then(dragHandleModifier),
             contentAlignment = Alignment.Center
         ) {
+            // The sheet handle's look (`BeamBottomSheetDragHandle`), inside the panel's own drag area.
             Surface(
                 modifier = Modifier
-                    .width(DetailOcrDragHandleWidth)
-                    .height(DetailOcrDragHandleHeight),
+                    .width(BeamUi.sheetDragHandleWidth)
+                    .height(BeamUi.sheetDragHandleHeight),
                 shape = RoundedCornerShape(BeamRadius.pill),
-                color = palette.textMuted.copy(alpha = if (palette.isDark) 0.68f else 0.48f),
-                contentColor = palette.textMuted
+                color = palette.outlineStrong
             ) {}
         }
-        HorizontalDivider(
-            thickness = BeamUi.borderHairline,
-            color = palette.borderSoft.copy(alpha = if (palette.isDark) 0.74f else 0.84f)
-        )
         OcrTextViewerSheetContent(
             content = OcrTextViewerContent(
                 title = stringResource(R.string.ocr_text_title),
@@ -270,8 +265,6 @@ private fun String?.wordCountOrNull(): Int? =
         ?.size
 
 private val DetailOcrDragAffordanceHeight = 18.dp
-private val DetailOcrDragHandleHeight = 4.dp
-private val DetailOcrDragHandleWidth = 40.dp
 
 internal const val DetailOcrRowTag = "detail_ocr_row"
 internal const val DetailOcrCircleTag = "detail_ocr_row_circle"
