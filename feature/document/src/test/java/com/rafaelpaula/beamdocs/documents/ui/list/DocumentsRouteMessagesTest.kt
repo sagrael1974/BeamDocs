@@ -46,6 +46,22 @@ class DocumentsRouteMessagesTest {
     }
 
     @Test
+    fun `a saved favourite says it was marked, in the past tense`() {
+        val message = DocumentsRouteMessages.favoriteChanged(platform, isFavorite = true)
+
+        assertEquals("string:${R.string.favorite_marked_message}", message)
+        assertEquals(listOf(message), requests)
+    }
+
+    @Test
+    fun `a removed favourite says it was removed, in the past tense`() {
+        val message = DocumentsRouteMessages.favoriteChanged(platform, isFavorite = false)
+
+        assertEquals("string:${R.string.favorite_unmarked_message}", message)
+        assertEquals(listOf(message), requests)
+    }
+
+    @Test
     fun `deleting an empty folder says only that the folder was deleted`() {
         val message = DocumentsRouteMessages.folderDeleted(platform, keptDocumentCount = 0)
 

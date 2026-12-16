@@ -11,6 +11,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailEvent
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -33,17 +34,25 @@ class DocumentDetailDocumentActions @Inject constructor(
     private val errorTracker: ErrorTracker
 ) {
 
+    private val favoriteWriteInFlight = AtomicBoolean(false)
+
+    /**
+     * A toggle that arrives while the previous favourite write is still running is dropped: the shown
+     * flag has not changed yet, so a quick second tap on the star would ask for the same value again
+     * and say "Oznaczono jako ważny" twice.
+     */
     suspend fun toggleFavorite(
         events: DocumentDetailEventEmitter,
         doc: DocumentDetailUiModel,
         isFavorite: Boolean
     ) {
+        if (!favoriteWriteInFlight.compareAndSet(false, true)) return
         try {
-            repository.updateFavorite(doc.id, isFavorite)
-        } catch (e: Exception) {
-            currentCoroutineContext().ensureActive()
-            errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
-            events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+            toggleDetailFavorite(repository, events, doc.id, isFavorite) { e ->
+                errorTracker.logNonFatal(e, "detail_toggle_favorite_failed")
+            }
+        } finally {
+            favoriteWriteInFlight.set(false)
         }
     }
 
@@ -149,6 +158,36 @@ class DocumentDetailDocumentActions @Inject constructor(
         suspendRunCatching { deleteDocument(documentId) }
         events.send(DocumentDetailEvent.NavigateBack)
     }
+}
+
+/**
+ * Writes the favourite flag and says what happened (`podglad-b-favourite`, row 8): success in the past
+ * tense ("Oznaczono jako ważny" / "Usunięto z ważnych") through the ordinary [DocumentDetailEvent.ShowMessage],
+ * a failure as [R.string.error_save_changes_failed] after [onFailure]. A cancelled caller hears nothing,
+ * also when the write itself completed. Top level so the star's device test drives this same code with a
+ * fake repository; [DocumentDetailDocumentActions.toggleFavorite] is its only production caller.
+ */
+internal suspend fun toggleDetailFavorite(
+    repository: DocumentCommands,
+    events: DocumentDetailEventEmitter,
+    documentId: Long,
+    isFavorite: Boolean,
+    onFailure: (Exception) -> Unit
+) {
+    try {
+        repository.updateFavorite(documentId, isFavorite)
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        onFailure(e)
+        events.send(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed))
+        return
+    }
+    currentCoroutineContext().ensureActive()
+    events.send(
+        DocumentDetailEvent.ShowMessage(
+            if (isFavorite) R.string.favorite_marked_message else R.string.favorite_unmarked_message
+        )
+    )
 }
 
 /** How a delete started from the workspace ended, for the caller to announce. */

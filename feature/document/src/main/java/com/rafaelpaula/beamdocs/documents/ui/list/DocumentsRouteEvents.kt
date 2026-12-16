@@ -76,15 +76,7 @@ private class DocumentsRouteEventAnnouncer(
             }
             is DocumentsEvent.FavoriteChanged -> {
                 acknowledge()
-                show(
-                    platform.string(
-                        if (event.isFavorite) {
-                            R.string.action_add_to_favorites
-                        } else {
-                            R.string.action_remove_from_favorites
-                        }
-                    )
-                )
+                show(DocumentsRouteMessages.favoriteChanged(platform, event.isFavorite))
             }
             else -> announceFolderEvent(event)
         }

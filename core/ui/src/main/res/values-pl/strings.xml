@@ -47,6 +47,8 @@
     <string name="favorites">Ważne</string>
     <string name="action_add_to_favorites">Oznacz jako ważny</string>
     <string name="action_remove_from_favorites">Usuń z ważnych</string>
+    <string name="favorite_marked_message">Oznaczono jako ważny</string>
+    <string name="favorite_unmarked_message">Usunięto z ważnych</string>
     <string name="documents_header">Dokumenty</string>
     <string name="view_all">Zobacz wszystkie</string>
     <string name="reminders_screen_title">Terminy</string>

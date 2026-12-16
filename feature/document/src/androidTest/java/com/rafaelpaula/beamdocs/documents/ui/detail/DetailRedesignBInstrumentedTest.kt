@@ -32,6 +32,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -53,6 +54,7 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockCapsuleTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockColors
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolbarTag
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFavoriteStarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTitleTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailBottomRailShellHeight
@@ -248,6 +250,12 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
         assertTrue("$case $entry: band height ${toolbar.height} vs $expectedBar", abs(toolbar.height - expectedBar) <= Tolerance)
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
         assertNear("$case $entry: editor background is B", palette.bg, pixels[2, statusInsetPx + with(density) { 32.toDpPx() }])
+        // P3-AC4: the editor's own top bar has no favourite star.
+        assertEquals(
+            "$case $entry: star in the editor",
+            0,
+            composeRule.onAllNodesWithTag(DetailFavoriteStarTag, useUnmergedTree = true).fetchSemanticsNodes().size
+        )
         composeRule.runOnIdle {
             startSigning = false
             signingUi.exit()

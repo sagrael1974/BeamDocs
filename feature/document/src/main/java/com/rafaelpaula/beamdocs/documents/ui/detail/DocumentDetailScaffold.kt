@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
 import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentDetailTopBar
@@ -85,6 +86,9 @@ internal fun DocumentDetailScaffold(
                         } else {
                             null
                         },
+                        // The star only for a loaded document (not while opening, in the Original or the editor).
+                        isFavorite = doc?.isFavorite,
+                        onFavoriteChange = { actions.onAction(DocumentDetailAction.ToggleFavorite(it)) },
                         detailChromeVisible = state.detailChromeVisible,
                         detailChromeAlpha = chrome.detailChromeAlpha,
                         onBack = if (isLoading) {
