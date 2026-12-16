@@ -153,6 +153,37 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         composeRule.onNodeWithContentDescription(spoken(2, 4)).assertExists()
     }
 
+    /**
+     * The paper window is A4-shaped for every page and the bitmap is fitted inside it, so a landscape
+     * page keeps the pill on its paper, at the same place as a portrait page's (coordinator review).
+     */
+    @Test
+    fun aLandscapePageKeepsThePillOnItsPaperWhereAPortraitPageHasIt() {
+        var visiblePage by mutableStateOf(0)
+        setDetail(budgetHeight = RoomyHeight) {
+            Workspace(
+                uiState = PdfViewerUiState(
+                    pageCount = 2,
+                    visiblePage = visiblePage,
+                    slots = mapOf(0 to PdfViewerPageSlot.Ready(landscape(Green)), 1 to PdfViewerPageSlot.Ready(page(Green)))
+                ),
+                callbacks = PdfWorkspaceCallbacks(onVisiblePageChanged = { index, _ -> visiblePage = index })
+            )
+        }
+        val tray = composeRule.onNodeWithTag(TrayTag).getUnclippedBoundsInRoot()
+        val landscapePill = composeRule.onNodeWithContentDescription(spoken(1, 2)).getUnclippedBoundsInRoot()
+        val image = composeRule.onNodeWithTag(TrayTag).captureToImage().asAndroidBitmap()
+        fun px(value: Dp) = with(composeRule.density) { value.toPx() }.roundToInt()
+        val besidePill = image.getPixel(px(landscapePill.right - tray.left + BeamUi.space4), px(landscapePill.top - tray.top - BeamUi.space4))
+        assertTrue("the pill is not on the landscape page's paper", close(besidePill, AndroidColor.WHITE, PaperTolerance))
+
+        composeRule.onNodeWithTag(TrayTag).performTouchInput { swipeLeft() }
+        composeRule.waitForIdle()
+        val portraitPill = composeRule.onNodeWithContentDescription(spoken(2, 2)).getUnclippedBoundsInRoot()
+        assertEquals("pill's top moved between a landscape and a portrait page", landscapePill.top.value, portraitPill.top.value, 0.5f)
+        assertEquals("pill's right moved between a landscape and a portrait page", landscapePill.right.value, portraitPill.right.value, 0.5f)
+    }
+
     @Test
     fun onePageKeepsItsOneOfOneCounter() {
         setDetail(budgetHeight = RoomyHeight) {
@@ -258,6 +289,9 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
 
     private fun page(color: Int): Bitmap =
         Bitmap.createBitmap(PageShortPx, PageLongPx, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+
+    private fun landscape(color: Int): Bitmap =
+        Bitmap.createBitmap(PageLongPx, PageShortPx, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
 
     /** A peek is translucent: the green page blended into the container still reads green-dominant. */
     private fun greenish(pixel: Int): Boolean =
