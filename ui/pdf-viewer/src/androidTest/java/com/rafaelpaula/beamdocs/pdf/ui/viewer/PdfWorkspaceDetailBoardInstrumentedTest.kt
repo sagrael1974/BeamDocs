@@ -91,7 +91,7 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         assertTrue("the page is not white inside", close(image.getPixel(page.centerX(), page.centerY()), AndroidColor.WHITE, PaperTolerance))
         assertTrue("there is no room beside the page for this check", image.width - page.right > 40)
         var green = 0
-        for (x in page.right until image.width) for (y in 0 until image.height) if (close(image.getPixel(x, y), Green)) green++
+        for (x in page.right until image.width) for (y in 0 until image.height) if (greenish(image.getPixel(x, y))) green++
         assertEquals("the next page peeks beside Detail's page", 0, green)
     }
 
@@ -258,6 +258,10 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
     private fun page(color: Int): Bitmap =
         Bitmap.createBitmap(PageShortPx, PageLongPx, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
 
+    /** A peek is translucent: the green page blended into the container still reads green-dominant. */
+    private fun greenish(pixel: Int): Boolean =
+        AndroidColor.green(pixel) - AndroidColor.red(pixel) > GreenMargin && AndroidColor.green(pixel) - AndroidColor.blue(pixel) > GreenMargin
+
     private fun close(a: Int, b: Int, tolerance: Int = ColorTolerance): Boolean =
         abs(AndroidColor.red(a) - AndroidColor.red(b)) +
             abs(AndroidColor.green(a) - AndroidColor.green(b)) +
@@ -272,6 +276,7 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         const val PageLongPx = 1000
         const val ColorTolerance = 60
         const val PaperTolerance = 12
+        const val GreenMargin = 60
         val Green = AndroidColor.rgb(0, 170, 0)
 
         /** `inverse-surface` light and `bottom-nav-container` dark of `redesignB` (D5). */
