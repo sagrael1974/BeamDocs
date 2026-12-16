@@ -111,9 +111,10 @@ internal val PdfWorkspaceAppearance.trayAlignment: Alignment
     get() = if (this == PdfWorkspaceAppearance.DetailBoard) Alignment.TopCenter else Alignment.Center
 
 /**
- * The page's distance from the tray's edges. The tray clips to its rounded corner, so each inset
- * must be at least the arc's depth on the diagonal, r * (1 - 1/sqrt 2), or the arc cuts into the
- * page (`PdfWorkspaceTrayHeightTest`).
+ * The page's distance from the tray's edges. Standard and PostScan clip the tray to its rounded
+ * corner, so each inset must be at least the arc's depth on the diagonal, r * (1 - 1/sqrt 2), or the
+ * arc cuts into the page (`PdfWorkspaceTrayHeightTest`). Detail's tray does not clip
+ * ([pdfWorkspaceTrayClip]); its radius keeps the same geometry so the three boards stay one rule.
  */
 internal data class PdfWorkspacePageInsets(val horizontal: Dp, val top: Dp, val bottom: Dp) {
     val totalHorizontal: Dp get() = horizontal * 2
@@ -135,7 +136,8 @@ internal val PdfWorkspaceAppearance.trayCornerRadius: Dp
  * edge left: it cut the page's shadow about 10 dp out into a rounded outline (Rafael 2026-12-16:
  * "Tak, popraw 1 i 2"). Detail's tray does not clip, so the shadow falls off onto the host. A zoomed
  * or panned page still never leaves the tray: the page window clips it to the page's shape
- * ([PdfViewerPageItem]) and the pager clips sliding pages at the tray's sides.
+ * ([PdfViewerPageItem]) and the pager clips sliding pages at the tray's sides. Detail draws no peek
+ * (D4), the one layer drawn outside the page window.
  */
 internal fun Modifier.pdfWorkspaceTrayClip(appearance: PdfWorkspaceAppearance): Modifier =
     if (appearance == PdfWorkspaceAppearance.DetailBoard) this else clip(RoundedCornerShape(appearance.trayCornerRadius))

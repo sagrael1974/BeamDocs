@@ -334,6 +334,7 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
             )
         }
         val bandY = (tray.bottom + ShadowReach.value * dp).roundToInt()
+        assertTrue("no host below the tray for the band check", bandY < image.height)
         val host = LightHost.toArgb()
         for (x in tray.left until tray.right) {
             val pixel = image.getPixel(x, bandY)
@@ -341,7 +342,10 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         }
     }
 
-    /** Without a tray clip a zoomed page is still held by its own window's clip, inside the tray. */
+    /**
+     * Without a tray clip a zoomed page is still held by its own window's clip, inside the tray. A
+     * guard: it passed with the tray clip too, as the window's clip was already the one that held it.
+     */
     @Test
     fun aZoomedPageNeverDrawsOutsideItsWindowInsideTheTray() {
         var drawnScale = 1f
@@ -359,9 +363,11 @@ class PdfWorkspaceDetailBoardInstrumentedTest {
         assertTrue("zoomed to $drawnScale", composeRule.runOnIdle { drawnScale } > 1.5f)
         val image = composeRule.onNodeWithTag(HostTag).captureToImage().asAndroidBitmap()
         assertTrue("the page window $page is not inside the tray $tray", tray.contains(page))
+        // One pixel of slack for the window's anti-aliased edge at a fractional pixel offset.
+        val window = android.graphics.Rect(page).apply { inset(-1, -1) }
         var outside = 0
         for (y in 0 until image.height) for (x in 0 until image.width) {
-            if (!page.contains(x, y) && greenish(image.getPixel(x, y))) outside++
+            if (!window.contains(x, y) && greenish(image.getPixel(x, y))) outside++
         }
         assertEquals("green pixels of the zoomed page outside its window", 0, outside)
         assertTrue("the zoomed page does not fill its window", greenish(image.getPixel(page.left + 40, page.top + 40)))
