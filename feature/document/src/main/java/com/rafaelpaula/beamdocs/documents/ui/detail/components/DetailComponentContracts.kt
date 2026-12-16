@@ -53,18 +53,20 @@ internal data class DetailControlPanelActions(
     val onReviewSmartSuggestion: () -> Unit
 )
 
-/** Everything the detail overflow sheet offers, in the order the sheet lists it. */
+/**
+ * Everything the detail overflow sheet offers, in the order the sheet lists it (`podglad-b-more`):
+ * organise, output, information, delete. The favourite has its star in the top bar and the type its
+ * row in the info sheet; neither is a row here.
+ */
 @Stable
 internal data class DetailOverflowActions(
-    val onMoveToFolder: () -> Unit,
-    val onDocumentInfo: () -> Unit,
-    val onChangeDocumentType: () -> Unit,
-    val onForgetCorrectionMemory: () -> Unit,
     val onRename: () -> Unit,
-    val onShowOriginal: () -> Unit,
-    val onOpenExternally: () -> Unit,
+    val onMoveToFolder: () -> Unit,
     val onPrint: () -> Unit,
-    val onToggleFavorite: () -> Unit,
+    val onOpenExternally: () -> Unit,
+    val onShowOriginal: () -> Unit,
+    val onDocumentInfo: () -> Unit,
+    val onForgetCorrectionMemory: () -> Unit,
     val onDelete: () -> Unit
 )
 

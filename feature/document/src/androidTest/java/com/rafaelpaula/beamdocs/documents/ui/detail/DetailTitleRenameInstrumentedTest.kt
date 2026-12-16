@@ -170,7 +170,6 @@ class DetailTitleRenameInstrumentedTest(
         val rows = listOf(
             R.string.move_to_folder,
             R.string.post_scan_action_document_info,
-            R.string.document_type_picker_action,
             R.string.detail_action_open_externally,
             R.string.post_scan_action_print,
             R.string.delete

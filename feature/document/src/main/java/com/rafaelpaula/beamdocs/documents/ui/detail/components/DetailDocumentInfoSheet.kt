@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -20,15 +21,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
+import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 
+/**
+ * The document's facts and its type (`podglad-b-more`, D6). The type reads as the picker labels it,
+ * "other" when the stored value is missing or unrecognised; [onChangeDocumentType] is the one action.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DetailDocumentInfoSheet(
     document: DocumentDetailUiModel,
+    onChangeDocumentType: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -64,6 +72,10 @@ internal fun DetailDocumentInfoSheet(
                         value = document.fileName
                     )
                     DetailInfoRow(
+                        label = stringResource(R.string.document_type_picker_title),
+                        value = stringResource(documentTypeLabelRes(document.currentDocumentType()))
+                    )
+                    DetailInfoRow(
                         label = stringResource(R.string.detail_created_at),
                         value = document.formattedDate
                     )
@@ -93,6 +105,12 @@ internal fun DetailDocumentInfoSheet(
                     )
                 }
             }
+            BeamMenuRow(
+                icon = BeamIcons.Document,
+                label = stringResource(R.string.document_type_picker_action),
+                onClick = onChangeDocumentType,
+                modifier = Modifier.heightIn(min = BeamUi.listRowMinHeight)
+            )
         }
     }
 }

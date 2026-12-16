@@ -9,7 +9,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
@@ -22,6 +21,7 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOverflowAct
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailOverflowSheetContent
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailRenameDialog
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentTypePickerDialog
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.currentDocumentType
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.SmartSuggestionEditSheet
 import com.rafaelpaula.beamdocs.documents.ui.list.components.MoveToFolderDialog
 import com.rafaelpaula.beamdocs.documents.ui.contract.categoryFolderName
@@ -86,41 +86,33 @@ private fun DetailOverflowSheet(
         DetailOverflowSheetContent(
             document = sheetDocument,
             actions = DetailOverflowActions(
-                onMoveToFolder = {
-                    overlays.showOverflowSheet = false
-                    overlays.showMoveFolderDialog = true
-                },
-                onDocumentInfo = {
-                    overlays.showOverflowSheet = false
-                    overlays.showDocumentInfoSheet = true
-                },
-                onChangeDocumentType = {
-                    overlays.showOverflowSheet = false
-                    overlays.showDocumentTypeDialog = true
-                },
-                onForgetCorrectionMemory = {
-                    overlays.showOverflowSheet = false
-                    overlays.showForgetCorrectionMemoryDialog = true
-                },
                 onRename = {
                     overlays.showOverflowSheet = false
                     overlays.showRenameDialog = true
                 },
-                onShowOriginal = {
+                onMoveToFolder = {
                     overlays.showOverflowSheet = false
-                    onShowOriginal()
-                },
-                onOpenExternally = {
-                    overlays.showOverflowSheet = false
-                    onAction(DocumentDetailAction.OpenPdfClick)
+                    overlays.showMoveFolderDialog = true
                 },
                 onPrint = {
                     overlays.showOverflowSheet = false
                     onAction(DocumentDetailAction.PrintClick)
                 },
-                onToggleFavorite = {
+                onOpenExternally = {
                     overlays.showOverflowSheet = false
-                    onAction(DocumentDetailAction.ToggleFavorite(!sheetDocument.isFavorite))
+                    onAction(DocumentDetailAction.OpenPdfClick)
+                },
+                onShowOriginal = {
+                    overlays.showOverflowSheet = false
+                    onShowOriginal()
+                },
+                onDocumentInfo = {
+                    overlays.showOverflowSheet = false
+                    overlays.showDocumentInfoSheet = true
+                },
+                onForgetCorrectionMemory = {
+                    overlays.showOverflowSheet = false
+                    overlays.showForgetCorrectionMemoryDialog = true
                 },
                 onDelete = {
                     overlays.showOverflowSheet = false
@@ -133,7 +125,7 @@ private fun DetailOverflowSheet(
 
 /**
  * Where the document belongs: folder, type, the issuer correction memory that
- * feeds those, and the read-only info sheet.
+ * feeds those, and the info sheet, whose one action opens the type picker.
  */
 @Composable
 private fun DetailOrganizeOverlays(
@@ -187,6 +179,10 @@ private fun DetailOrganizeOverlays(
     if (overlays.showDocumentInfoSheet) {
         DetailDocumentInfoSheet(
             document = document,
+            onChangeDocumentType = {
+                overlays.showDocumentInfoSheet = false
+                overlays.showDocumentTypeDialog = true
+            },
             onDismiss = { overlays.showDocumentInfoSheet = false }
         )
     }
@@ -336,10 +332,3 @@ private fun DetailEditOverlays(
         )
     }
 }
-
-private fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
-    analysisType
-        ?.let { typeName -> DocumentType.entries.firstOrNull { it.name == typeName } }
-        ?: category?.let { categoryKey ->
-            DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
-        }

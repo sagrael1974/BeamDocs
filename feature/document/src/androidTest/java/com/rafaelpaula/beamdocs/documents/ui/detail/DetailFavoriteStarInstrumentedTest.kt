@@ -152,32 +152,6 @@ class DetailFavoriteStarInstrumentedTest(private val languageTag: String, privat
         }
     }
 
-    /** F18: one toggle through More, one through the star; both read the same stored flag, one message each. */
-    @Test
-    fun moreAndTheStarReadTheSameFlag() {
-        setHost()
-        composeRule.onNode(hasContentDescription(localized(R.string.post_scan_more_actions)) and hasClickAction())
-            .performClick()
-        composeRule.waitUntil(Timeout) {
-            composeRule.onAllNodes(hasText(localized(R.string.action_add_to_favorites))).fetchSemanticsNodes().isNotEmpty()
-        }
-        composeRule.onNode(hasText(localized(R.string.action_add_to_favorites))).performClick()
-        composeRule.waitUntil(Timeout) { messages.isNotEmpty() }
-        star().assertToggle(ToggleableState.On)
-        composeRule.runOnIdle {
-            assertEquals("$case: flag after More", true, repository.flag)
-            assertEquals("$case: message after More", listOf(expected.marked), messages)
-            snackbarHostState.currentSnackbarData?.dismiss()
-        }
-
-        star().performClick()
-        composeRule.waitUntil(Timeout) { messages.size == 2 }
-        composeRule.runOnIdle {
-            assertEquals("$case: flag after the star", false, repository.flag)
-            assertEquals("$case: messages", listOf(expected.marked, expected.unmarked), messages)
-        }
-    }
-
     /** P3-AC4: name, role and on/off state, read by TalkBack; both states hold 3:1 on the button surface. */
     @Test
     fun theStarIsANamedToggleWithContrastInBothStates() {
