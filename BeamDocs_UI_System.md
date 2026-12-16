@@ -2188,10 +2188,17 @@ Document Detail:
     2026-12-16):
     - Page: reading Detail, its Original and the opening placeholder pick
       `PdfWorkspaceAppearance.DetailBoard`, the board's paper frame shared with
-      PostScan (`isBoardFrame` in `PdfWorkspaceAppearance.kt`): the container
-      in `surface-low`, rounded 20dp, the page 10dp inside it (B-Podglad: a
-      352dp page in the 412dp frame), rounded **and clipped** at 12dp with the
-      board's shadow, on `document-paper` with its tone in dark. The bitmap is
+      PostScan (`isBoardFrame` in `PdfWorkspaceAppearance.kt`): the page 10dp
+      inside its tray (B-Podglad: a 352dp page in the 412dp frame), rounded
+      **and clipped** at 12dp with the board's shadow, on `document-paper`
+      with its tone in dark. The tray has no visible container: it is
+      transparent, so the page lies straight on Detail's own background in
+      both themes, and the page-tall tray sits at the top of the preview
+      budget, so the page starts 10dp under the top bar and the free height
+      goes below it, above the OCR row (`pdfWorkspaceTrayColor`,
+      `trayAlignment`; Rafael 2026-12-16 after the board side-by-side: „Tak,
+      popraw 1 i 2”). PostScan keeps its `surface-low` container and both
+      other appearances stay centred. The bitmap is
       fitted whole; only the four corner arcs are cut (the same exception to
       "the document itself is never clipped" as PostScan, Rafael 2026-12-12
       „popraw”, D9). No next-page peek (D4). The render request asks for the
