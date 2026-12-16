@@ -166,17 +166,16 @@ class DetailTitleRenameInstrumentedTest(
         composeRule.waitUntil(20_000) {
             composeRule.onAllNodesWithText(string(R.string.rename)).fetchSemanticsNodes().isNotEmpty()
         }
-        val rename = composeRule.onNodeWithText(string(R.string.rename)).getUnclippedBoundsInRoot()
+        val rename = composeRule.onNode(hasText(string(R.string.rename)) and hasClickAction()).getUnclippedBoundsInRoot()
         val rows = listOf(
             R.string.move_to_folder,
             R.string.post_scan_action_document_info,
-            R.string.document_type_picker_action,
             R.string.detail_action_open_externally,
             R.string.post_scan_action_print,
             R.string.delete
         )
         rows.forEach { id ->
-            val bounds = composeRule.onNodeWithText(string(id)).getUnclippedBoundsInRoot()
+            val bounds = composeRule.onNode(hasText(string(id)) and hasClickAction()).getUnclippedBoundsInRoot()
             assertTrue("$case: Rename is not above ${string(id)}", rename.top < bounds.top)
         }
     }

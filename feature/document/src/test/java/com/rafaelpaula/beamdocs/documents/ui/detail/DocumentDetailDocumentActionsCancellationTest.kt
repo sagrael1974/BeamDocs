@@ -168,6 +168,28 @@ class DocumentDetailDocumentActionsCancellationTest {
         verify(errorTracker).logNonFatal(any(), anyOrNull())
     }
 
+    /** `podglad-b-more` P4-AC3: a type write that fails says "save failed", not "saved", and learns nothing. */
+    @Test
+    fun `a failed type change shows the save error and records no correction`() = runTest {
+        val repository: DocumentCommands = mock()
+        whenever(repository.updateManualDocumentType(any(), any())).thenThrow(IllegalStateException("synthetic"))
+        val smartOrganization: DocumentSmartOrganizationCommands = mock()
+        val actions = DocumentDetailDocumentActions(
+            repository = repository,
+            smartOrganization = smartOrganization,
+            pdfCommands = mock(),
+            deleteDocument = mock<DeleteDocumentUseCase>(),
+            errorTracker = errorTracker
+        )
+        val received = collectEvents()
+
+        actions.changeDocumentType(events, DOCUMENT, DocumentType.INVOICE)
+
+        verify(repository).updateManualDocumentType(DOCUMENT.id, DocumentType.INVOICE)
+        assertEquals(listOf(DocumentDetailEvent.ShowError(R.string.error_save_changes_failed)), received)
+        verify(smartOrganization, never()).recordDocumentTypeCorrectionIfAvailable(any(), any())
+    }
+
     private fun TestScope.collectEvents(): List<DocumentDetailEvent> {
         val received = mutableListOf<DocumentDetailEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {

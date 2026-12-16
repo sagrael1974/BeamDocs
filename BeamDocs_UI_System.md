@@ -2149,9 +2149,9 @@ Document Detail:
     blocks it while covered or deleting. A saved toggle says
     `favorite_marked_message` / `favorite_unmarked_message` ("Oznaczono jako
     ważny" / "Usunięto z ważnych"), the list says the same words; a failure
-    keeps `error_save_changes_failed`. **Interim contract until P4:** the
-    favourite has two entries, this star and the More row (same stored flag,
-    one message each); P4 removes the More row. Detail's `ShowMessage`
+    keeps `error_save_changes_failed`. The star is the favourite's only entry
+    (since 2026-12-16, `podglad-b-more` P4, which removed the interim More
+    row). Detail's `ShowMessage`
     snackbars run outside the event collector, so Back while one is visible
     leaves at once (F30).
   - Dock (supersedes the 2026-10-10 docked bottom-bar entry at the top and the
@@ -2326,13 +2326,21 @@ Document Detail:
   should move to a secondary information surface such as overflow-owned
   document information. Do not add a static metadata card/strip back to the
   main Detail screen without a new layout decision.
-- Overflow (`DetailOverflowSheet`) owns the remaining actions, some only when
-  they apply: Rename (the first row since 2026-12-14), Move to folder, Document
-  information, document type, forgetting a learned issuer correction, Show
-  original (after Fill and sign), Open externally, Print, add/remove favorite
-  and Delete (checked 2026-12-14). **Interim, 2026-12-16 (`podglad-b-favourite`
-  P3):** the favourite row stays beside the new top-bar star until P4 removes
-  it; both toggle the same stored flag. Do
+- Overflow (`DetailOverflowSheet`) owns the remaining actions in four groups
+  split by a divider, without headers or a second level: Rename (first since
+  2026-12-14) and Move to folder; Print, Open externally and Show original
+  (after Fill and sign); Document information and forgetting a learned issuer
+  correction (when one is learned); Delete in the error role. Rows are at least
+  `listRowMinHeight` (56dp) through the caller's modifier (`BeamMenuRow`'s own
+  48dp default is unchanged for other menus), and the sheet scrolls when a
+  large font no longer fits it. **Supersedes, 2026-12-16 (`podglad-b-more` P4;
+  Rafael 2026-12-12 „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”, extended to Podgląd by R1 2026-12-14 („a, as default”, D6 and D10); build „Buduj”, 2026-12-16)** the earlier flat order and the P3 interim: the favourite row is gone
+  (the top-bar star is the only entry) and the document type is a row of
+  Document information ("Typ dokumentu", the picker's own label, "other" for a
+  missing or unrecognised value) with the action "Zmień typ dokumentu", a
+  56dp row that closes the sheet and opens the existing picker. Board
+  `B-Akcje` gives the row look only; its order, heart "Dodaj do ulubionych"
+  and "Zmień typ" row lose to these later decisions. Do
   not expose A4 copy from Detail unless a later product/surface decision
   reintroduces it explicitly.
 - Destructive actions stay separated and require explicit confirmation.

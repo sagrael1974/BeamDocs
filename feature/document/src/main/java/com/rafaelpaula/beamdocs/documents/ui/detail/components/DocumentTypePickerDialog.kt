@@ -22,6 +22,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.intelligence.DocumentType
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 
 @Composable
 internal fun DocumentTypePickerDialog(
@@ -78,6 +79,20 @@ private fun DocumentTypeChoiceRow(
 
 private val DocumentTypePickerOptions = DocumentType.entries
     .filterNot { it == DocumentType.OTHER }
+
+/**
+ * The type a document is filed as, as the picker preselects it: the stored analysis type, else the type
+ * whose category the document is in. Null for a missing or unrecognised stored value.
+ */
+internal fun DocumentDetailUiModel.currentDocumentType(): DocumentType? =
+    analysisType
+        ?.let { typeName -> DocumentType.entries.firstOrNull { it.name == typeName } }
+        ?: category?.let { categoryKey ->
+            DocumentType.entries.firstOrNull { it.categoryKey == categoryKey }
+        }
+
+/** The label the picker shows for [type]; a missing or unrecognised type reads as "other". */
+internal fun documentTypeLabelRes(type: DocumentType?): Int = (type ?: DocumentType.OTHER).labelRes()
 
 private fun DocumentType.labelRes(): Int = when (this) {
     DocumentType.INVOICE -> R.string.analysis_type_invoice
