@@ -24,13 +24,15 @@ internal fun BoxScope.PdfWorkspaceChrome(
     val viewerError = uiState.viewerError
     if (viewerError == null && uiState.pageCount > 0) {
         when (config.appearance) {
-            PdfWorkspaceAppearance.Standard -> PdfViewerPageIndicator(
+            // Detail's board keeps the top-right counter, one page included ("1 z 1"), in its dark pill.
+            PdfWorkspaceAppearance.Standard, PdfWorkspaceAppearance.DetailBoard -> PdfViewerPageIndicator(
                 visiblePage = uiState.visiblePage,
                 pageCount = uiState.pageCount,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .alpha(config.chromeAlpha),
-                format = config.pageIndicatorFormat
+                format = config.pageIndicatorFormat,
+                appearance = config.appearance
             )
 
             // B3: bottom centre; one page shows no pill and its page carries the spoken counter.

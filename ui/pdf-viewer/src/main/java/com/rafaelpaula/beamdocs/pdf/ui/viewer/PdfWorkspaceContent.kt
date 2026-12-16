@@ -129,7 +129,7 @@ fun PdfWorkspaceContent(
         )
         val viewerError = uiState.viewerError
         when {
-            viewerError != null -> PdfViewerErrorCard(messageRes = viewerError.toMessageRes())
+            viewerError != null -> PdfWorkspaceSessionError(viewerError, config.appearance)
             config.pageLayout == PdfWorkspacePageLayout.Horizontal -> PdfHorizontalWorkspace(model)
             else -> PdfVerticalWorkspace(model)
         }
@@ -326,7 +326,7 @@ data class PdfWorkspaceConfig(
      * Fill and Sign editor only: the plain viewer fits a page with a double tap.
      */
     val offersFitPage: Boolean = false,
-    /** The surface's look; only post-scan picks [PdfWorkspaceAppearance.PostScanBoard]. */
+    /** The surface's look: post-scan picks [PdfWorkspaceAppearance.PostScanBoard], reading Detail [PdfWorkspaceAppearance.DetailBoard]. */
     val appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
 )
 

@@ -70,8 +70,29 @@ enum class PdfWorkspaceAppearance {
      * The PostScan board in Redesign B: the 36 dp preview container in `surfaceLow`, the page set in
      * far enough that the container's arc passes outside its corners, the counter pill below it.
      */
-    PostScanBoard
+    PostScanBoard,
+
+    /**
+     * Reading Detail and its Original in Redesign B (podglad-b P5; Rafael 2026-12-14: "a, as default",
+     * D4 no peek, D5 counter "1 z 4" in a dark pill, D9 page corners 12 dp, dark paper as PostScan's
+     * board). The board's paper frame of [PostScanBoard] ([isBoardFrame]) with Detail's own insets
+     * from `B-Podglad`, the counter top-right in a dark pill, no peek, and the board's page error.
+     * The Fill and Sign editor keeps [Standard].
+     */
+    DetailBoard
 }
+
+/**
+ * Whether [this] lays the page on the B board's paper: the `surfaceLow` container, the page rounded
+ * and clipped at 12 dp with a shadow, `document-paper` and its tone. One decision for both boards,
+ * so Detail and PostScan cannot drift apart; only their insets, counter and error differ.
+ */
+internal val PdfWorkspaceAppearance.isBoardFrame: Boolean
+    get() = this != PdfWorkspaceAppearance.Standard
+
+/** Whether a failed page or session shows the board's page-shaped error (`B-Przegladarka-Blad`). */
+internal val PdfWorkspaceAppearance.showsBoardPageError: Boolean
+    get() = this == PdfWorkspaceAppearance.DetailBoard
 
 /**
  * The page's distance from the tray's edges. The tray clips to its rounded corner, so each inset
@@ -87,6 +108,9 @@ internal val PdfWorkspaceAppearance.trayCornerRadius: Dp
     get() = when (this) {
         PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.trayCornerRadius
         PdfWorkspaceAppearance.PostScanBoard -> BeamPreviewContainerRadius
+        // Concentric with the page's 12 dp corner at the 10 dp inset; its arc (5.9 dp deep on the
+        // diagonal) passes outside the page.
+        PdfWorkspaceAppearance.DetailBoard -> BeamRadius.xl
     }
 
 internal val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
@@ -101,6 +125,9 @@ internal val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
             top = BeamUi.space24,
             bottom = BoardCounterMetrics.reservedBelowPage
         )
+        // B-Podglad: a 352 dp page in a 412 dp frame whose preview column is inset 20 dp, so 10 dp
+        // around the page. The counter lies on the page, so nothing is reserved for it.
+        PdfWorkspaceAppearance.DetailBoard -> BeamUi.space10.let { PdfWorkspacePageInsets(it, it, it) }
     }
 
 /**
@@ -109,34 +136,63 @@ internal val PdfWorkspaceAppearance.pageInsets: PdfWorkspacePageInsets
  * whole, never cropped by scaling: only the four corner arcs are clipped.
  */
 internal val PdfWorkspaceAppearance.pageShape: Shape
-    get() = when (this) {
-        PdfWorkspaceAppearance.Standard -> PdfWorkspaceMetrics.pageShape
-        PdfWorkspaceAppearance.PostScanBoard -> RoundedCornerShape(BeamRadius.md)
-    }
+    get() = if (isBoardFrame) RoundedCornerShape(BeamRadius.md) else PdfWorkspaceMetrics.pageShape
 
 /** The page's drop shadow: the board lifts the page off its container; Standard draws none. */
 internal val PdfWorkspaceAppearance.pageShadowElevation: Dp
-    get() = when (this) {
-        PdfWorkspaceAppearance.Standard -> BeamElevation.none
-        PdfWorkspaceAppearance.PostScanBoard -> BeamElevation.modal
-    }
+    get() = if (isBoardFrame) BeamElevation.modal else BeamElevation.none
 
 /** The tray colour of [appearance]: the board's container is `surfaceLow` in both themes. */
 @Composable
-internal fun pdfWorkspaceTrayColor(appearance: PdfWorkspaceAppearance): Color = when (appearance) {
-    PdfWorkspaceAppearance.Standard -> pdfWorkspaceTrayColor()
-    PdfWorkspaceAppearance.PostScanBoard -> BeamColors.current.surfaceLow
-}
+internal fun pdfWorkspaceTrayColor(appearance: PdfWorkspaceAppearance): Color =
+    if (appearance.isBoardFrame) BeamColors.current.surfaceLow else pdfWorkspaceTrayColor()
 
 /** The page's padding inside the tray, per page in the pager and around the vertical list. */
 internal fun PdfWorkspaceAppearance.pagePadding(): PaddingValues =
     pageInsets.let { PaddingValues(start = it.horizontal, end = it.horizontal, top = it.top, bottom = it.bottom) }
 
 /** What [pdfWorkspaceTargetWidthPx] takes off the tray; Standard measures the whole tray, as before. */
-internal fun PdfWorkspaceAppearance.pagePaddingPx(density: Density): IntSize = when (this) {
-    PdfWorkspaceAppearance.Standard -> IntSize.Zero
-    PdfWorkspaceAppearance.PostScanBoard -> with(density) {
-        IntSize(pageInsets.totalHorizontal.roundToPx(), pageInsets.totalVertical.roundToPx())
+internal fun PdfWorkspaceAppearance.pagePaddingPx(density: Density): IntSize =
+    if (!isBoardFrame) {
+        IntSize.Zero
+    } else {
+        with(density) { IntSize(pageInsets.totalHorizontal.roundToPx(), pageInsets.totalVertical.roundToPx()) }
+    }
+
+/**
+ * Where the page counter sits: Standard 12 dp in from the tray's top-right corner; Detail's board
+ * 12 dp in from the page's own top-right corner (B-Podglad), on the page.
+ */
+internal fun PdfWorkspaceAppearance.pageIndicatorPadding(): PaddingValues = when (this) {
+    PdfWorkspaceAppearance.DetailBoard -> PaddingValues(
+        top = pageInsets.top + PdfWorkspaceMetrics.pageIndicatorPadding,
+        end = pageInsets.horizontal + PdfWorkspaceMetrics.pageIndicatorPadding
+    )
+    else -> PaddingValues(PdfWorkspaceMetrics.pageIndicatorPadding)
+}
+
+/** The page counter's pill: its fill, its text and the hairline around it (none on the board). */
+internal data class PdfPageCounterColors(val container: Color, val content: Color, val border: Color?)
+
+/**
+ * The colours of the top-right page counter. Detail's board pill is dark in both themes (D5): light
+ * `inverse-surface` with `inverse-on-surface` (white), dark `bottom-nav-container` with `on-surface`;
+ * both are above 4.5:1 for its text. Standard keeps its light pill with the hairline.
+ */
+@Composable
+internal fun pdfPageCounterColors(appearance: PdfWorkspaceAppearance): PdfPageCounterColors {
+    val palette = BeamColors.current
+    return when (appearance) {
+        PdfWorkspaceAppearance.DetailBoard -> if (palette.isDark) {
+            PdfPageCounterColors(palette.bottomNavContainer, palette.text, border = null)
+        } else {
+            PdfPageCounterColors(palette.inverseSurface, palette.inverseOnSurface, border = null)
+        }
+        else -> PdfPageCounterColors(
+            container = if (palette.isDark) palette.surfaceRaised else palette.surface,
+            content = palette.text,
+            border = palette.borderSoft
+        )
     }
 }
 
@@ -189,10 +245,8 @@ fun pdfPageSurfaceColor(): Color = BeamColors.current.surface
 
 /** The paper of [appearance]: the board's is `document-paper` (white in light, grey-blue in dark). */
 @Composable
-internal fun pdfPageSurfaceColor(appearance: PdfWorkspaceAppearance): Color = when (appearance) {
-    PdfWorkspaceAppearance.Standard -> pdfPageSurfaceColor()
-    PdfWorkspaceAppearance.PostScanBoard -> BeamDocumentPaper
-}
+internal fun pdfPageSurfaceColor(appearance: PdfWorkspaceAppearance): Color =
+    if (appearance.isBoardFrame) BeamDocumentPaper else pdfPageSurfaceColor()
 
 /**
  * The ink for what is drawn on [appearance]'s paper before the page arrives (the placeholder's icon
@@ -202,7 +256,7 @@ internal fun pdfPageSurfaceColor(appearance: PdfWorkspaceAppearance): Color = wh
 @Composable
 internal fun pdfPagePaperInk(appearance: PdfWorkspaceAppearance): BeamPalette {
     val palette = BeamColors.current
-    return if (appearance == PdfWorkspaceAppearance.PostScanBoard && palette.isDark) BeamColors.onPaper else palette
+    return if (appearance.isBoardFrame && palette.isDark) BeamColors.onPaper else palette
 }
 
 /**
@@ -211,12 +265,14 @@ internal fun pdfPagePaperInk(appearance: PdfWorkspaceAppearance): BeamPalette {
  * in light the paper is white and the page is drawn as rendered. Standard draws it as rendered.
  */
 @Composable
-internal fun pdfPageColorFilter(appearance: PdfWorkspaceAppearance): ColorFilter? = when (appearance) {
-    PdfWorkspaceAppearance.Standard -> null
-    PdfWorkspaceAppearance.PostScanBoard -> pdfPageSurfaceColor(appearance)
-        .takeIf { it != Color.White }
-        ?.let { ColorFilter.tint(it, BlendMode.Multiply) }
-}
+internal fun pdfPageColorFilter(appearance: PdfWorkspaceAppearance): ColorFilter? =
+    if (!appearance.isBoardFrame) {
+        null
+    } else {
+        pdfPageSurfaceColor(appearance)
+            .takeIf { it != Color.White }
+            ?.let { ColorFilter.tint(it, BlendMode.Multiply) }
+    }
 
 /**
  * Render width for the page bitmaps, derived from how the pages are actually

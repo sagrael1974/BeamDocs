@@ -1,6 +1,17 @@
 package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.rafaelpaula.beamdocs.documents.ui.contract.NeverKeepScreenSize
+import com.rafaelpaula.beamdocs.documents.ui.contract.documentPageWindow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -91,6 +103,92 @@ internal fun PdfViewerErrorCard(
     }
 }
 
+/**
+ * The session that would not open, as [appearance] shows it. Detail's board draws it in the page's
+ * own window and insets, so the failed document reads as a page that could not be shown; there is
+ * nothing to retry, so no button (P5-AC4). Every other appearance keeps [PdfViewerErrorCard].
+ */
+@Composable
+internal fun PdfWorkspaceSessionError(error: PdfViewerSessionError, appearance: PdfWorkspaceAppearance) {
+    if (!appearance.showsBoardPageError) {
+        PdfViewerErrorCard(messageRes = error.toMessageRes())
+        return
+    }
+    Box(modifier = Modifier.fillMaxSize().padding(appearance.pagePadding()), contentAlignment = Alignment.Center) {
+        Box(modifier = Modifier.documentPageWindow(DefaultPdfPageAspectRatio, fillWhile = NeverKeepScreenSize)) {
+            PdfViewerBoardPageError(messageRes = error.toMessageRes(), onRetry = null)
+        }
+    }
+}
+
+/**
+ * The board's failed page (`B-Przegladarka-Blad`, podglad-b P5): the page slot in `surface` with a
+ * dashed outline, a 64 dp `error-container` square with the document icon, the typed message and,
+ * where the host can act on it, a tonal "Retry". Colours are `redesignB` roles, not the board's hex:
+ * the outline is `outline-strong` so it reaches 3:1 against the slot (the board's `#C3CCE0` does not).
+ */
+@Composable
+internal fun PdfViewerBoardPageError(messageRes: Int, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val palette = BeamColors.current
+    val shape = RoundedCornerShape(BeamRadius.md)
+    val outline = palette.outlineStrong
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(palette.surface, shape)
+            .drawWithCache {
+                val stroke = Stroke(
+                    width = BoardErrorOutlineWidth.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(BeamUi.space6.toPx(), BeamUi.space4.toPx()))
+                )
+                val outlineShape = shape.createOutline(size, layoutDirection, this)
+                onDrawBehind { drawOutline(outlineShape, outline, style = stroke) }
+            }
+            .padding(BeamUi.space32),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16, Alignment.CenterVertically)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(BoardErrorBadgeSize)
+                .background(palette.errorCont, RoundedCornerShape(BeamRadius.xl)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = BeamIcons.PdfDocument,
+                contentDescription = null,
+                tint = if (palette.isDark) palette.onErrorCont else palette.error,
+                modifier = Modifier.size(BoardErrorIconSize)
+            )
+        }
+        Text(
+            text = stringResource(messageRes),
+            modifier = Modifier.widthIn(max = PdfViewerErrorCardMaxWidth),
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = palette.text,
+            textAlign = TextAlign.Center
+        )
+        if (onRetry != null) {
+            Button(
+                onClick = onRetry,
+                modifier = Modifier.heightIn(min = BeamUi.buttonHeight),
+                shape = RoundedCornerShape(BeamRadius.pill),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.primaryCont, contentColor = palette.onPrimaryCont),
+                contentPadding = PaddingValues(horizontal = BeamUi.space24)
+            ) {
+                Text(
+                    text = stringResource(R.string.retry),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+    }
+}
+
+private val BoardErrorOutlineWidth = BeamUi.borderHairline * 2
+private val BoardErrorBadgeSize = BeamUi.space48 + BeamUi.space16
+private val BoardErrorIconSize = BeamUi.space24 + BeamUi.space6
+
 internal fun PdfViewerSessionError.toMessageRes(): Int =
     when (this) {
         PdfViewerSessionError.SOURCE_UNAVAILABLE -> R.string.pdf_preview_error_missing
@@ -131,10 +229,13 @@ fun PdfViewerPageIndicator(
     visiblePage: Int,
     pageCount: Int,
     modifier: Modifier = Modifier,
-    format: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words
+    format: PdfViewerPageIndicatorFormat = PdfViewerPageIndicatorFormat.Words,
+    /** Decides the pill's place and colours ([pageIndicatorPadding], [pdfPageCounterColors]). */
+    appearance: PdfWorkspaceAppearance = PdfWorkspaceAppearance.Standard
 ) {
     val safePageCount = pageCount.coerceAtLeast(1)
-    val palette = BeamColors.current
+    val colors = pdfPageCounterColors(appearance)
+    val board = appearance == PdfWorkspaceAppearance.DetailBoard
     val displayPage = visiblePage.coerceIn(0, safePageCount - 1) + 1
     val label = stringResource(format.labelRes(), displayPage, safePageCount)
     // The pill shows the short form because it is width-capped; a screen reader
@@ -143,25 +244,26 @@ fun PdfViewerPageIndicator(
 
     Surface(
         modifier = modifier
-            .padding(PdfWorkspaceMetrics.pageIndicatorPadding)
+            .padding(appearance.pageIndicatorPadding())
             .widthIn(max = PdfViewerPageIndicatorMaxWidth)
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel
                 traversalIndex = PdfViewerPageIndicatorTraversalIndex
             },
         shape = RoundedCornerShape(BeamRadius.pill),
-        color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-        contentColor = palette.text,
-        tonalElevation = BeamElevation.floating,
-        border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+        color = colors.container,
+        contentColor = colors.content,
+        tonalElevation = if (board) BeamElevation.none else BeamElevation.floating,
+        border = colors.border?.let { BorderStroke(BeamUi.borderHairline, it) }
     ) {
         Text(
             text = label,
             modifier = Modifier.padding(
-                horizontal = BeamUi.space10,
-                vertical = BeamUi.space4
+                horizontal = if (board) BeamUi.space12 else BeamUi.space10,
+                vertical = if (board) BeamUi.space8 else BeamUi.space4
             ),
-            style = MaterialTheme.typography.labelMedium,
+            // The board's pill: 13 sp bold on navy (B-Podglad).
+            style = if (board) MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold) else MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
