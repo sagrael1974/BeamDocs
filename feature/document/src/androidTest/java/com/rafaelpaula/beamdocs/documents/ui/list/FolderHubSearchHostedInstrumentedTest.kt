@@ -159,10 +159,8 @@ class FolderHubSearchHostedInstrumentedTest {
         assertEquals("opening the options writes nothing", emptyList<String>(), scene.library.writes)
         assertSheetFor(BETA_NAME)
         assertTrue("its count in the sheet", scene.count(hasText(scene.plural(R.plurals.folder_document_count, 2))) >= 1)
-        composeRule.onNodeWithText(scene.string(R.string.folder_pin)).performClick()
-        scene.settle()
-        assertEquals(listOf("pin:$BETA:true"), scene.library.writes)
-        assertEquals("only that folder is pinned", setOf(1L, BETA), scene.library.folders.value.filter { it.isPinned }.map { it.id }.toSet())
+        scene.dismissSheet()
+        assertEquals("a dismissed sheet leaves nothing pending", 0, sheetCount())
 
         scene.library.countFailure = IOException("synthetic count failure")
         optionsOf(BETA_NAME).performClick()
@@ -172,10 +170,6 @@ class FolderHubSearchHostedInstrumentedTest {
         scene.dismissSnackbar()
         scene.library.countFailure = null
 
-        optionsOf(BETA_NAME).performClick()
-        scene.settle()
-        scene.dismissSheet()
-        assertEquals("a dismissed sheet leaves nothing pending", 0, sheetCount())
         openSheetAction(BETA_NAME, R.string.rename)
         composeRule.onNodeWithText(scene.string(R.string.rename_folder_title)).assertExists()
         composeRule.onNodeWithText(scene.string(R.string.cancel)).performClick()
@@ -184,7 +178,7 @@ class FolderHubSearchHostedInstrumentedTest {
         composeRule.onNodeWithText(scene.string(R.string.delete_folder_title)).assertExists()
         composeRule.onNodeWithText(scene.string(R.string.cancel)).performClick()
         scene.settle()
-        assertEquals("dismissing the sheet or a dialog writes nothing", listOf("pin:$BETA:true"), scene.library.writes)
+        assertEquals("dismissing the sheet or a dialog writes nothing", emptyList<String>(), scene.library.writes)
 
         scene.library.deleteFailure = IOException("synthetic delete failure")
         confirmDelete(GAMMA_NAME)
@@ -195,11 +189,17 @@ class FolderHubSearchHostedInstrumentedTest {
         scene.library.deleteFailure = null
 
         confirmDelete(GAMMA_NAME)
-        assertEquals(listOf("pin:$BETA:true", "delete-keeping:$GAMMA", "delete-keeping:$GAMMA"), scene.library.writes)
+        assertEquals(listOf("delete-keeping:$GAMMA", "delete-keeping:$GAMMA"), scene.library.writes)
         assertFalse("the folder is gone", scene.library.folders.value.any { it.id == GAMMA })
         assertEquals("its document is kept, unfiled", listOf<Long?>(null), folderOf(GAMMA_DOCUMENT))
         assertEquals("the other folders keep theirs", listOf<Long?>(BETA, BETA), folderOf(3L, 4L))
         assertEquals(FOLDERS.size - 1, scene.library.folders.value.size)
+        scene.dismissSnackbar()
+
+        openSheetAction(BETA_NAME, R.string.folder_pin)
+        assertEquals(listOf("delete-keeping:$GAMMA", "delete-keeping:$GAMMA", "pin:$BETA:true"), scene.library.writes)
+        assertEquals("only that folder is pinned", setOf(1L, BETA), scene.library.folders.value.filter { it.isPinned }.map { it.id }.toSet())
+        scene.dismissSnackbar()
 
         openSheetAction(BETA_NAME, R.string.rename)
         val nameField = composeRule.onNode(hasSetTextAction() and !hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField)))
@@ -207,7 +207,7 @@ class FolderHubSearchHostedInstrumentedTest {
         nameField.performTextInput(RENAMED)
         composeRule.onNodeWithText(scene.string(R.string.confirm)).performClick()
         scene.settle()
-        assertEquals(listOf("pin:$BETA:true", "delete-keeping:$GAMMA", "delete-keeping:$GAMMA", "rename:$BETA"), scene.library.writes)
+        assertEquals(listOf("delete-keeping:$GAMMA", "delete-keeping:$GAMMA", "pin:$BETA:true", "rename:$BETA"), scene.library.writes)
         assertEquals("only that folder is renamed", FOLDERS.filter { it.id != GAMMA }.map { if (it.id == BETA) RENAMED else it.name },
             scene.library.folders.value.map { it.name })
     }
