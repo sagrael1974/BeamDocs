@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -51,7 +52,8 @@ internal fun FolderInteriorTopBar(
     actions: DocumentsListActions,
     onNavigateBack: () -> Unit,
     onSearchClick: (() -> Unit)?,
-    onClearSelection: () -> Unit
+    onClearSelection: () -> Unit,
+    searchFocusReturn: SearchFocusReturn
 ) {
     val selectionActive = selectionCount > 0
     BeamTopLevelHeaderFrame(modifier = Modifier.testTag(DocumentListTestTags.TopBar)) {
@@ -95,7 +97,12 @@ internal fun FolderInteriorTopBar(
             } else {
                 Spacer(Modifier.weight(1f))
             }
-            FolderInteriorBarActions(selectionActive = selectionActive, actions = actions, onSearchClick = onSearchClick)
+            FolderInteriorBarActions(
+                selectionActive = selectionActive,
+                actions = actions,
+                onSearchClick = onSearchClick,
+                searchFocusReturn = searchFocusReturn
+            )
         }
     }
 }
@@ -105,7 +112,8 @@ internal fun FolderInteriorTopBar(
 private fun FolderInteriorBarActions(
     selectionActive: Boolean,
     actions: DocumentsListActions,
-    onSearchClick: (() -> Unit)?
+    onSearchClick: (() -> Unit)?,
+    searchFocusReturn: SearchFocusReturn
 ) {
     var overflowExpanded by remember { mutableStateOf(false) }
     Row(
@@ -116,16 +124,19 @@ private fun FolderInteriorBarActions(
         horizontalArrangement = Arrangement.spacedBy(BeamRootControls.headerGap)
     ) {
         if (onSearchClick != null) {
-            TopActionPill(
-                actions = listOf(
-                    TopActionPillAction(
-                        icon = BeamIcons.Search,
-                        contentDescription = stringResource(R.string.search_documents_pro),
-                        enabled = !selectionActive,
-                        onClick = onSearchClick
+            val searchFocusRequester = rememberSearchOpenerFocusRequester(searchFocusReturn)
+            Box(modifier = Modifier.focusRequester(searchFocusRequester)) {
+                TopActionPill(
+                    actions = listOf(
+                        TopActionPillAction(
+                            icon = BeamIcons.Search,
+                            contentDescription = stringResource(R.string.search_documents_pro),
+                            enabled = !selectionActive,
+                            onClick = onSearchClick
+                        )
                     )
                 )
-            )
+            }
         }
         if (actions.overflowVisible) {
             Box {

@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchFocusReturn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -38,6 +39,9 @@ internal class DocumentsScreenState(
     var moveRequest by mutableStateOf<MoveRequest?>(null)
     var isSearchMode by searchStates.listSearchMode
     var folderFilterActionAvailable by mutableStateOf(false)
+
+    /** The focus hand-back after any of this screen's searches closes. */
+    val searchFocusReturn = SearchFocusReturn()
 
     /**
      * The page whose folder hero has scrolled off screen, or null (S3-B3c, P8). The one source of
@@ -120,6 +124,7 @@ internal class DocumentsScreenState(
     }
 
     fun openHomeSearch() {
+        searchFocusReturn.onOpened()
         homeSearch = homeSearch.opened()
     }
 
@@ -132,6 +137,7 @@ internal class DocumentsScreenState(
     }
 
     fun openFolderSearch() {
+        searchFocusReturn.onOpened()
         folderSearch = folderSearch.opened()
     }
 

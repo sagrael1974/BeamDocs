@@ -1,11 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
@@ -29,6 +32,7 @@ internal fun DocumentsTabRootTopBar(state: DocumentsScreenState) {
     BeamTopLevelHeaderFrame {
         DocumentsTabRootTopBarContent(
             onSearchClick = state::openFolderSearch,
+            searchFocusRequester = rememberSearchOpenerFocusRequester(state.searchFocusReturn),
             segmentAction = when (segment) {
                 DocumentsSegment.Folders -> if (state.folderFilterActionAvailable) {
                     val adjusted = isFolderViewAdjusted(state.folderSort, state.folderShowFilters)
@@ -55,6 +59,7 @@ internal fun DocumentsTabRootTopBar(state: DocumentsScreenState) {
 @Composable
 private fun DocumentsTabRootTopBarContent(
     onSearchClick: () -> Unit,
+    searchFocusRequester: FocusRequester,
     segmentAction: TopActionPillAction?
 ) {
     val searchLabel = stringResource(R.string.folder_search_placeholder)
@@ -66,18 +71,21 @@ private fun DocumentsTabRootTopBarContent(
                 end = BeamUi.space16
             ),
         action = {
-            TopActionPill(
-                actions = buildList {
-                    add(
-                        TopActionPillAction(
-                            icon = BeamIcons.Search,
-                            contentDescription = searchLabel,
-                            onClick = onSearchClick
+            // Search is the pill's first button, so the requester on the pill focuses it.
+            Box(modifier = Modifier.focusRequester(searchFocusRequester)) {
+                TopActionPill(
+                    actions = buildList {
+                        add(
+                            TopActionPillAction(
+                                icon = BeamIcons.Search,
+                                contentDescription = searchLabel,
+                                onClick = onSearchClick
+                            )
                         )
-                    )
-                    segmentAction?.let(::add)
-                }
-            )
+                        segmentAction?.let(::add)
+                    }
+                )
+            }
         }
     )
 }

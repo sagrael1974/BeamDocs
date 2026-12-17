@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlayField
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlaySelection
@@ -103,7 +104,7 @@ internal fun DocumentsSearchOverlayHost(
                 openRequestVersion = search.state.openRequestVersion,
                 onQueryChange = search.onQueryChange,
                 onFocusChanged = search.onFocusChanged,
-                onClose = search.onClose
+                onClose = { search.onClose(SearchClose.Return) }
             ),
             selection = selectedIds.takeIf { it.isNotEmpty() }?.let { ids ->
                 SearchOverlaySelection(
@@ -118,7 +119,7 @@ internal fun DocumentsSearchOverlayHost(
                 FoldersSearchResultsContent(
                     data = binding.foldersRootData(uiState),
                     search = binding.folderSearch,
-                    onSearchClose = search.onClose,
+                    onSearchClose = { search.onClose(SearchClose.Navigation) },
                     screenState = state,
                     callbacks = binding.callbacks,
                     layout = layout

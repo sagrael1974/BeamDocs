@@ -34,6 +34,7 @@ internal fun FolderInteriorTopBarHost(
         actions = binding.listActions(state = state, overflowVisible = modes.hasDocumentsForOverflow),
         onNavigateBack = binding.onNavigateBack,
         onSearchClick = { state.isSearchMode = true }.takeIf { modes.folderListOffersSearch },
-        onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) }
+        onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
+        searchFocusReturn = state.searchFocusReturn
     )
 }

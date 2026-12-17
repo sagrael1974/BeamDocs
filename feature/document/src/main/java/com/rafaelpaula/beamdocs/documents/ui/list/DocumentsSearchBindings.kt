@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
+
 internal fun DocumentsScreenBinding.homeSearchBinding(
     state: DocumentsScreenState
 ): InlineSearchBinding =
@@ -9,9 +11,10 @@ internal fun DocumentsScreenBinding.homeSearchBinding(
         onOpen = state::openHomeSearch,
         onQueryChange = { callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
         onFocusChanged = state::setHomeSearchFocused,
-        onClose = {
+        onClose = { close ->
             state.collapseHomeSearch()
             callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
+            state.searchFocusReturn.onClosed(close)
         }
     )
 
@@ -25,8 +28,20 @@ internal fun DocumentsScreenBinding.folderSearchBinding(
         onOpen = state::openFolderSearch,
         onQueryChange = folderSearch.onQueryChange,
         onFocusChanged = state::setFolderSearchFocused,
-        onClose = {
+        onClose = { close ->
             state.collapseFolderSearch()
             folderSearch.onQueryChange("")
+            state.searchFocusReturn.onClosed(close)
         }
     )
+
+/**
+ * The one close of a nested list's search bar (a folder interior, Wszystkie / Ostatnie): leaves
+ * search mode, clears the query and reports the close for the focus return. Arrow, Back and ESC
+ * run it.
+ */
+internal fun DocumentsScreenBinding.closeListSearch(state: DocumentsScreenState) {
+    state.isSearchMode = false
+    callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
+    state.searchFocusReturn.onClosed(SearchClose.Return)
+}

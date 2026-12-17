@@ -56,8 +56,9 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 /**
  * The one search field of the document and folder surfaces.
  *
- * The close arrow gives up focus, then collapses the field and clears the query -
- * the same close that Back runs on an unfocused field. The clear button only empties
+ * The close arrow gives up focus, then runs the host's one close (collapse, clear the query,
+ * focus back to the opener after a key close) - the same close Back and ESC run once the
+ * keyboard is down ([inlineSearchBackStep]). The clear button only empties
  * the text and keeps the field open and focused. The height is a minimum, not a fixed
  * value, so the text and its padding can grow at a large font scale.
  */

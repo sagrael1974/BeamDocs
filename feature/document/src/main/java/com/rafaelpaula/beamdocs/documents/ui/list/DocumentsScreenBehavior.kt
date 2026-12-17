@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineSearchBackHandler
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
+import com.rafaelpaula.beamdocs.documents.ui.list.components.inlineSearchBackStep
 
 /** Route-driven side effects of the documents screen: bulk move, filter entry and root reporting. */
 @Composable
@@ -33,9 +35,9 @@ internal fun DocumentsScreenEffects(
 }
 
 /**
- * Back behaviour of the documents screen, in the order the surfaces unwind: the inline search
- * field (its focus, then the field), search mode, selection, then the drill-down or the route
- * back target.
+ * Back behaviour of the documents screen, in the order the surfaces unwind (later registered wins):
+ * selection, then the open search ([inlineSearchBackStep]: keyboard, then close), then the
+ * drill-down or the route back target. ESC reaches the same handlers through the Back dispatcher.
  */
 @Composable
 internal fun DocumentsScreenBackHandlers(
@@ -43,34 +45,29 @@ internal fun DocumentsScreenBackHandlers(
     modes: DocumentsScreenModes,
     state: DocumentsScreenState
 ) {
-    val onAction = binding.callbacks.onAction
-
     val homeSearch = binding.homeSearchBinding(state)
     InlineSearchBackHandler(
         enabled = modes.isHomeRoot,
-        focused = homeSearch.state.focused,
-        expanded = homeSearch.state.expanded,
-        query = homeSearch.query,
-        onClose = homeSearch.onClose
+        open = isSearchOverlayVisible(homeSearch),
+        onClose = { homeSearch.onClose(SearchClose.Return) }
     )
 
     val folderSearch = binding.folderSearchBinding(state)
     InlineSearchBackHandler(
         enabled = modes.isFoldersRoot,
-        focused = folderSearch.state.focused,
-        expanded = folderSearch.state.expanded,
-        query = folderSearch.query,
-        onClose = folderSearch.onClose
+        open = isSearchOverlayVisible(folderSearch),
+        onClose = { folderSearch.onClose(SearchClose.Return) }
     )
 
-    BackHandler(enabled = state.isSearchMode) {
-        state.isSearchMode = false
-        onAction(DocumentsAction.SearchQueryChanged(""))
-    }
+    InlineSearchBackHandler(
+        enabled = true,
+        open = state.isSearchMode,
+        onClose = { binding.closeListSearch(state) }
+    )
 
     BackHandler(enabled = modes.isSelectionMode) {
         state.moveRequest = null
-        onAction(DocumentsAction.ClearSelection)
+        binding.callbacks.onAction(DocumentsAction.ClearSelection)
     }
 
     BackHandler(

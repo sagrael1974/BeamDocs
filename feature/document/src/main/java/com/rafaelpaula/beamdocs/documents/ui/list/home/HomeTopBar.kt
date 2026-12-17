@@ -36,6 +36,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTitleStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsImportAction
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchFocusReturn
 
 /**
  * The Start header: one opaque bar under the status bar, outside the list, so the BeamDocs mark, the
@@ -60,7 +61,9 @@ internal fun HomeTopBar(
      * Null on the empty Start, whose welcome hero offers import itself, and while Start loads,
      * also under the search overlay while a query loads.
      */
-    importAction: DocumentsImportAction?
+    importAction: DocumentsImportAction?,
+    /** Takes focus back after a key close of Start's search (App Flow, Search). */
+    focusReturn: SearchFocusReturn
 ) {
     val selectionActive = selectionCount > 0
     val insets = homeStartInsets(horizontalPadding)
@@ -100,6 +103,7 @@ internal fun HomeTopBar(
                 HomeSearchField(
                     enabled = !selectionActive,
                     onClick = onSearchClick,
+                    focusReturn = focusReturn,
                     modifier = Modifier.padding(
                         start = insets.content,
                         end = insets.content,
