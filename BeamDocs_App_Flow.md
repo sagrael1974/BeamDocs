@@ -542,7 +542,8 @@ Start is the scanner hub and first screen:
 - **2026-09-15 pending list-presentation contract:** Start, list/folder,
   Favorites, search and Reminders consume one saved-document card structure.
   Only added-date ordering receives ordinary day headings; search follows its
-  actual result order, while Reminders retain their due-status groups. These
+  actual result order (the search overlay draws no headings since `szukaj-b-screen`,
+  2026-12-17: see "Search in Redesign B" below), while Reminders retain their due-status groups. These
   headings are presentation after filtering and limits, not navigation or a
   changed sort policy. The nested/top-level shell continues to own selection,
   Scan visibility and origin; it provides measured lower clearance so content,
@@ -569,13 +570,37 @@ Start is the scanner hub and first screen:
   non-empty query that survives a rotation keeps the overlay open. The bottom
   navigation and Scan hide while it is open; document selection inside the
   results keeps the selection bar. Each tab keeps its search scope: Start all
-  saved documents, Ulubione favorites only, Foldery custom folders plus the
-  documents search and `Create folder` from an empty result, which closes the
+  saved documents; Dokumenty (both segments, since S4a, which removed Ulubione)
+  custom folders plus the documents search and `Create folder` from an empty result, which closes the
   overlay and scrolls the root to the new folder. A blank query shows no
   results. Nested document lists keep their search top bar; a folder list
   keeps its position after it (Folders -> Dokumenty -> "Folder interior
   (S3-B3c)", item 7). Delivery:
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+  - **Search in Redesign B (szukaj-b P2, Rafael 2026-12-17, "Buduj P2"; the
+    board wins).** *Purpose:* the overlay renders B: one field look, flat
+    results with their date, a count line and the board's no-results block.
+    *Invariants:* (i) the result set and order are unchanged: Start under
+    every sort, Dokumenty newest added first; the overlay only drops the day
+    and "undated" headings (supersedes the headings above for the overlay).
+    (ii) Each card shows the date the list is sorted by: the document date
+    under the two document-date sorts (its own calendar day, never shifted by
+    the zone; none without one), the date added in the local zone under every
+    other sort, under Recent and always in Dokumenty; decided once beside
+    `relativeDayOf` (`DocumentListItems.kt`). (iii) A count line ("3
+    dokumenty", `folder_document_count`, a heading) stands above the documents,
+    in Dokumenty after the folders instead of a "Dokumenty" heading; none at 0.
+    (iv) "Brak wyników dla: …" and, in Dokumenty, "Utwórz folder „…”" belong
+    to the query they were computed for: after a newer keystroke the old block
+    and button are gone until the new result; loading, error, one character and
+    searching never show them. The overlay has no "clear search" link (the X in
+    the field clears). (v) The create-folder chain is unchanged. (vi) Nested
+    search keeps its headings, its empty state with its link, and no date.
+    *Consumers:* `DocumentsSearchOverlayHost` (Start),
+    `FolderHubSearchRows.kt` (Dokumenty), the shared field
+    `TopLevelInlineSearchRow` (also nested search). *Tests:*
+    `SearchResultItemsTest`, `BeamScreenRegistryTest`,
+    `DocumentsStartBInstrumentedTest`, `DocumentsDokumentyBInstrumentedTest`.
   - **The tabs and Scan follow the current entry's search report (szukaj-b
     P1, Rafael 2026-12-17; restores "The bottom navigation and Scan hide while
     it is open" in Dokumenty, where the report was dropped).** *Purpose:* the
@@ -598,13 +623,15 @@ Start is the scanner hub and first screen:
     (`searchOverDokumentyKeepsTheSlotAndTheListEnd`).
   - **Closing the overlay keeps the covered list's position (decided in slice
     `start-search-close-offset`, Rafael 2026-11-30 and 2026-12-02).**
-    *Purpose:* the overlay is a layer over Start and Ulubione; what is typed in
-    it never moves the tab underneath. *Invariants:* (i) a result computed for
+    *Purpose:* the overlay is a layer over Start (and over Dokumenty, whose
+    list under it keeps its own state, item iv); what is typed in it never moves
+    the tab underneath. *Invariants:* (i) a result computed for
     a non-empty query (identity `Library` with `searchQuery != ""`, spaces
-    included, also with zero hits) is drawn on Start and Ulubione on a separate
-    throwaway scroll state, never on the page's saved one; the rule reads the
-    result's identity, not the live field, so Ulubione's late result of the
-    query after close is covered too. (ii) Closing with Back (after the first
+    included, also with zero hits) is drawn on Start on a separate throwaway
+    scroll state, never on the page's saved one; the rule reads the result's
+    identity, not the live field, so a late result of the query after close is
+    covered too. Dokumenty's temporary result list has its own throwaway state
+    in the overlay; nested search draws in its own list. (ii) Closing with Back (after the first
     Back releases the focus) or with the arrow, with or without a query,
     returns to the same card at the same offset, in the list and on the screen,
     while the list is the same and the offset reachable, also near the list
@@ -618,8 +645,7 @@ Start is the scanner hub and first screen:
     Back from Detail with the overlay open the same holds from the saved state;
     the memory is rebuilt from the presented query result. (iv) Foldery keep
     their own query holder and hub list state and are unchanged. *Consumers:*
-    `rememberContentListState` -> `layout.listState` -> `HomeRootContent` /
-    `FavoritesRootContent`; `rememberStartLibraryHasDocuments` and
+    `rememberContentListState` -> `layout.listState` -> `HomeRootContent`; `rememberStartLibraryHasDocuments` and
     `showsStartLoadingHeader` -> `DocumentsScreenTopBar` -> `HomeTopBar`; the
     header's scrolled state keeps reading the saved state. *Tests:* (i)
     `DocumentsContentListStateTest`, `SearchCloseOffsetInstrumentedTest` middle

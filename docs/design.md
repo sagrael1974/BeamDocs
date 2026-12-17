@@ -1120,10 +1120,10 @@ Invariants:
    slice (`terminy-b`, 2026-12-12) so is Terminy itself (`BeamScreen.Reminders`,
    `Routes.DUE_DATES`: header, group headings, loading, error and both empty
    states, cards, card menu and delete dialog). Dokumenty (`Routes.FOLDERS`, both segments, the
-   folder hub and a folder's documents) renders `BeamScreen.Folders`. A pinned overlay wraps itself in its own screen and keeps that
-   design over a screen in B: Search (`DocumentsSearchOverlayHost`) renders
-   `BeamScreen.Search`, Quiet Professional; its visibility report stays outside
-   the wrapper.
+   folder hub and a folder's documents) renders `BeamScreen.Folders`. An overlay wraps itself in its own screen: Search (`DocumentsSearchOverlayHost`)
+   renders `BeamScreen.Search`, Redesign B since `szukaj-b-screen` (2026-12-17); its
+   visibility report stays outside the wrapper. This supersedes the Quiet Professional
+   pin of Search (2026-12-17, Rafael: Szukaj in B table, "Buduj P2"; the board wins).
 3. `BeamScreenTheme` takes the mode from the surrounding scheme (the
    `BeamColors.current` rule) and provides `LocalBeamDesign`, the colour scheme,
    the typography and the shapes of the design and mode from
@@ -1162,9 +1162,10 @@ Invariants:
    in B (S3-B1) keep today's layout except the Dokumenty ROOT header (both
    segments, S3-B2a, Rafael 2026-12-08): that title reads `BeamType.screenTitle`.
    The choice is made inside `BeamTopLevelHeader` (`BeamRootHeader.kt`, `:core:ui`)
-   from the design provided, never by a parameter from a feature, so Opcje and
-   the Search overlay, which call the same composable under Quiet
-   Professional, keep `BeamScreenTitleStyle` bold and their row
+   from the design provided, never by a parameter from a feature, so Opcje, which calls the same composable under Quiet
+   Professional, keeps `BeamScreenTitleStyle` bold and its row (the Search overlay's
+   selection header reads B since `szukaj-b-screen`, 2026-12-17, superseding its
+   Quiet Professional clause)
    (`DocumentsRootBHeaderInstrumentedTest` asserts both). A header without an
    action in B (Terminy, since `terminy-b`) reads `screenTitle` and starts the
    title `BeamRootControls.pageTextInset` (4 dp) inside the content edge, as the
@@ -1208,7 +1209,7 @@ table below in both directions and has a row per `BeamScreen` value;
 one Folders wrapper inside `Routes.FOLDERS` and one DocumentList wrapper inside
 `Routes.DOCUMENT_LIST`, each around `DocumentsRoute`, and no `DocumentsRoute`
 outside the wrapper of its destination; one Search wrapper in the host around
-`SearchOverlay`; no other screen wrapped yet) and `RedesignBAdoptionGuardTest`; (2, 3)
+`SearchOverlay`, rendering B since `szukaj-b-screen`; no other screen wrapped yet) and `RedesignBAdoptionGuardTest`; (2, 3)
 `BeamScreenThemeInstrumentedTest` (B roles, typography, shapes and palette
 under Start, Folders and DocumentList; Quiet Professional roles for Search nested in Start; the parent's
 instances for an unregistered screen; a mode change with Search open) and
@@ -1328,7 +1329,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `DocumentList` | `RedesignB` | S3-B1 (`redesign-b-dokumenty-optin`): the nested list route `documents/list/*` (opened from Start, Dokumenty and Terminy; all three are B since `terminy-b`) |
 | `PostScan` | `RedesignB` | `postscan-b-screen` (P2, 2026-12-12): the finished review and the recovery screen of both PostScan destinations and the review handoff curtain, through `PostScanTheme` (`:app`) around `PostScanReviewRoute`, `PostScanReviewSessionRoute` and `PostScanReviewHandoffSurface`; the preview renders the board's container since P3 `postscan-b-preview`. Held by `BeamScreenThemeCallSiteTest` |
 | `Detail` | `RedesignB` | `podglad-b-screen` (P2, 2026-12-15): Document Detail (`Routes.DOCUMENT_DETAIL`) through `BeamScreenTheme(BeamScreen.Detail)` around `DocumentDetailRoute` in `DocumentWorkspaceDestinations.kt`; the hosted Fill-and-sign editor renders Detail's design (no theme switch inside the screen). Supersedes the Quiet Professional row; the board wins (Rafael 2026-12-12 for PostScan, extended to Podgląd 2026-12-14 „a, as default”: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”); look in `BeamDocs_UI_System.md` -> Document Detail. Held by `BeamScreenThemeCallSiteTest`, `BeamScreenRegistryTest`, `DetailRedesignBInstrumentedTest`, `DetailOcrRowInstrumentedTest` |
-| `Search` | `QuietProfessional` | pinned overlay, wrapped since 2.1 |
+| `Search` | `RedesignB` | `szukaj-b-screen` (P2, 2026-12-17): the Search overlay over Start and both Dokumenty segments, through its one wrapper in `DocumentsSearchOverlayHost.kt` (since 2.1). Supersedes the Quiet Professional pin (Rafael 2026-12-17, "Buduj P2"; the board wins). Field, results, count line and no-results block: `BeamDocs_UI_System.md` -> Search overlay in Redesign B. Held by `BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`, `SearchResultItemsTest` |
 | `Settings` | `QuietProfessional` | - |
 | `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state: `textSub` text and the filled `primary` button (minimum 48 dp, grows with its label), no motif. Cards, menu and delete dialog are the shared B ones. OPEN-1 (16 dp between groups, heading 12 dp above its first card, 16 dp sides) and OPEN-2 (empty state under the header, 32 dp padding) keep the app values (Rafael 2026-12-12, Terminy AC9: "niech zostanie terminy", "i wyglad"). Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
 | `FillSign` | `QuietProfessional` | Hosted in Detail, renders Detail's design (`RedesignB` colours since `podglad-b-screen`, 2026-12-15; its layout stays until its own slice from `B-Wypelnij`) |
@@ -1336,7 +1337,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 
 Document card (S3-B2b, 2026-12-08): every `HomeDocumentCard` list rendered under `RedesignB` (`Start`'s
 recent section and its loading skeleton, `Folders` incl. a folder's documents, `DocumentList`) draws the shared
-B card; a Quiet Professional surface (Search) keeps the row; Terminy draws the card since `terminy-b`. The look is decided in `:core:ui` by
+B card; Search draws it too since `szukaj-b-screen` (2026-12-17, supersedes "a Quiet Professional surface (Search) keeps the row"), flat with the date in the meta line; Terminy draws the card since `terminy-b`. The look is decided in `:core:ui` by
 `BeamDocumentRowStyle` (sizes in `BeamDocumentCard`), never at a call site: container `surface`, 1 dp
 `borderSoft` outline, radius 24 (`document-row`), 8 dp between cards of one group, padding 10 / 10 / 10 / 6,
 minimum height 78 dp (a card grows with its text); tray 48x58 with the page 40x52; star 22 dp and the 48 dp
@@ -1362,8 +1363,8 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
      route and the unfiled list reached through the Move snackbar's `Pokaż` after a move to no
      folder) draws no badge; the page count stands alone. Every other list keeps it, the `Bez folderu`
      chip of `Wszystkie` included. Decided from the kind of list, never from the documents.
-  5. Quiet Professional rows (Search) are unchanged: square thumbnail, neutral folder icon and
-     name.
+  5. Superseded 2026-12-17 (`szukaj-b-screen`, Rafael): Search draws the B card with its folder
+     badge; no Quiet Professional document row remains on a production surface.
   6. The glyph depends only on the folder name: the whole name, compared by
      `CategoryFolderAliases.matchKey`, is looked up first in the Smart alias table for the eleven
      category keys (`CategoryFolderAliases.matches`), then in the everyday table of the glyph rule; no

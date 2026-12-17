@@ -72,7 +72,7 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
         BeamSearchFieldStyle(
             colors = palette.searchFieldColors(strongRestBorder = true),
             geometry = BeamSearchFieldGeometry(
-                shape = RoundedCornerShape(RedesignBRadius.searchField),
+                shape = PillSearchFieldShape,
                 minHeight = BeamUi.searchFieldMinHeightB,
                 border = BeamUi.borderThin,
                 focusedBorder = BeamUi.searchFieldFocusedBorderB

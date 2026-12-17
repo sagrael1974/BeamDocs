@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -92,3 +94,9 @@ internal fun currentDocumentRowStyle(): BeamDocumentRowStyle = when (LocalBeamDe
 @Composable
 @ReadOnlyComposable
 internal fun isBDesignProvided(): Boolean = LocalBeamDesign.current == BeamDesign.RedesignB
+
+/**
+ * The corner of Redesign B's search field: its `search-field` radius, a pill (Szukaj in B). Read by
+ * [beamSearchFieldStyle] only, so the B shape stays inside the theme switch.
+ */
+internal val PillSearchFieldShape: Shape = RoundedCornerShape(RedesignBRadius.searchField)
