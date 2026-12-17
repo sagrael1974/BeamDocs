@@ -174,6 +174,25 @@ class BottomShellSlotInstrumentedTest {
         assertEquals(pill, pillBounds())
     }
 
+    /** szukaj-b P1-AC3: Search opening and closing over Dokumenty leaves the slot and the list in place. */
+    @Test
+    fun searchOverDokumentyKeepsTheSlotAndTheListEnd() {
+        scene.selected.value = BottomDestination.Folders
+        composeRule.setContent { ShellOverList(scene) }
+        composeRule.waitForIdle()
+        val pill = pillBounds()
+        val shell = shellBounds()
+        val list = listBounds()
+
+        listOf(false, true).forEach { shellVisible ->
+            composeRule.runOnIdle { scene.normalShellVisible.value = shellVisible }
+            composeRule.waitForIdle()
+            assertEquals("slot, tabs shown $shellVisible", shell, shellBounds())
+            assertEquals("list, tabs shown $shellVisible", list, listBounds())
+        }
+        assertEquals(pill, pillBounds())
+    }
+
     @Test
     fun selectionSwapKeepsTheSlotAndTheViewportStill() {
         composeRule.setContent { ShellOverList(scene) }

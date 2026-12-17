@@ -576,6 +576,25 @@ Start is the scanner hub and first screen:
   keeps its position after it (Folders -> Dokumenty -> "Folder interior
   (S3-B3c)", item 7). Delivery:
   `docs/codex/DOCUMENT_LIST_POLISH_AND_NAMING_PLAN.md`.
+  - **The tabs and Scan follow the current entry's search report (szukaj-b
+    P1, Rafael 2026-12-17; restores "The bottom navigation and Scan hide while
+    it is open" in Dokumenty, where the report was dropped).** *Purpose:* the
+    overlay hides the tabs and Scan on Start and in Dokumenty (`Wszystkie` and
+    `Foldery`) alike, and a screen that is leaving can neither hide nor show
+    them over the screen that replaced it. *Invariants:* (i) the hide report
+    belongs to the back stack entry that sends it (its `ChromeOwnerId`); (ii)
+    only the report of the committed current entry (`isCurrentEntry`) counts;
+    (iii) a leaving entry clears only its own report, so a late clear never
+    brings the tabs back over another entry's open search and a late open
+    report never hides them on the next tab; (iv) the report is not saved: a
+    recreated destination reports again from its restored query. Nested search
+    (a folder's documents) is an in-place field, not the overlay, and keeps the
+    tabs; its destination passes `NoSearchOverlay`. *Consumers:* the Start and
+    Dokumenty destinations (`DocumentListDestinations.kt`), the shell
+    (`AppShellUiState.SearchOverlayReports`, `deriveBottomShellState`).
+    *Tests:* `SearchOverlayReportsTest`, `SearchOverlayOwnershipInstrumentedTest`,
+    `DocumentsCurrentEntryWiringTest`, `BottomShellSlotInstrumentedTest`
+    (`searchOverDokumentyKeepsTheSlotAndTheListEnd`).
   - **Closing the overlay keeps the covered list's position (decided in slice
     `start-search-close-offset`, Rafael 2026-11-30 and 2026-12-02).**
     *Purpose:* the overlay is a layer over Start and Ulubione; what is typed in
