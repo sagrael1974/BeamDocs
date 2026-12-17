@@ -89,10 +89,7 @@ class FolderRowMetaLineInstrumentedTest {
                     isSystemFolder = false,
                     isPinned = false,
                     showPinnedIndicator = false,
-                    metaLabel = "$documentCount documents",
-                    selected = false,
-                    revealProgress = 0f,
-                    optionsAlpha = 1f
+                    metaLabel = "$documentCount documents"
                 ),
                 onOptionsClick = {}
             )

@@ -162,8 +162,8 @@ internal fun FolderHubNewFolderTile(
                     )
                 )
             }
-            .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
+            .noClickAfterLongPressOrDrag()
             .testTag(FolderHubTestTags.NewFolder)
             .padding(BeamUi.space12)
     ) {
@@ -204,8 +204,8 @@ private fun FolderHubTileFrame(
             .heightIn(min = FolderTileMinHeight)
             .clip(FolderTileShape)
             .background(tone.container)
-            .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
+            .noClickAfterLongPressOrDrag()
             .semantics { contentDescription = description }
     ) {
         // Sheet R8 b: the squircle at the top, name and count as one block at the bottom (the
@@ -285,15 +285,20 @@ private fun FolderHubTileCount(countText: String, tone: BeamFolderTone, isPinned
 /**
  * D5: a long press and a drag across a tile do nothing. `clickable` alone would still open the
  * folder when the finger lifts after a long hold or a sideways swipe inside the tile, so this
- * modifier, placed before it, consumes such an up in the initial pass and the click never fires.
- * A plain tap, the semantics click and the keyboard are untouched.
+ * modifier consumes such an up before `clickable` sees it and the click never fires. A plain tap,
+ * the semantics click and the keyboard are untouched. Search's folder rows use it too (szukaj-b P3,
+ * Rafael D3 2026-12-17), so a tile and a row answer a long press the same way.
+ *
+ * One placement for every caller: after `clickable`, in the Main pass. The Main pass reaches a child
+ * first, so a slow press on a tile's or a row's three dots still opens them (Rafael 2026-12-17,
+ * "Napraw kafle w tym PR"), and then this modifier, before the `clickable` placed ahead of it.
  */
-private fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
+internal fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
         var cancelled = false
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val event = awaitPointerEvent(PointerEventPass.Main)
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) cancelled = true
             if (change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) {

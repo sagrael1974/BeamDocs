@@ -22,35 +22,16 @@ import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 @Stable
 internal class FolderHubInteractionState(
     val showCreateFolderSheet: MutableState<Boolean>,
-    val selectedFolderIds: MutableState<Set<Long>>,
-    val openSwipeFolderId: MutableState<Long?>,
     val highlightedFolderId: MutableState<Long?>
-) {
-    /** Folder selection is entered by selecting, and left by clearing it. */
-    val isSelectionMode: Boolean
-        get() = selectedFolderIds.value.isNotEmpty()
-
-    fun toggleFolderSelection(folderId: Long) {
-        val current = selectedFolderIds.value
-        selectedFolderIds.value = if (folderId in current) {
-            current - folderId
-        } else {
-            current + folderId
-        }
-    }
-}
+)
 
 @Composable
 private fun rememberFolderHubInteractionState(): FolderHubInteractionState {
     val showCreateFolderSheet = remember { mutableStateOf(false) }
-    val selectedFolderIds = remember { mutableStateOf(emptySet<Long>()) }
-    val openSwipeFolderId = remember { mutableStateOf<Long?>(null) }
     val highlightedFolderId = remember { mutableStateOf<Long?>(null) }
     return remember {
         FolderHubInteractionState(
             showCreateFolderSheet = showCreateFolderSheet,
-            selectedFolderIds = selectedFolderIds,
-            openSwipeFolderId = openSwipeFolderId,
             highlightedFolderId = highlightedFolderId
         )
     }
@@ -71,7 +52,6 @@ internal data class FolderHubContentState(
     val visibleDocumentItems: List<DocumentUiModel>,
     val visibleDocumentListItems: List<DocumentListItem>,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    val selectableFolderIds: Set<Long>,
     val showSearchGlobalEmpty: Boolean,
     val isFilterActionAvailable: Boolean
 )
@@ -115,9 +95,6 @@ internal fun rememberFolderHubContentState(
     )
     val visibleDocumentItems = if (isSearchActive) search.uiState.documentResults else emptyList()
     val visibleDocumentListItems = if (isSearchActive) search.uiState.documentResultItems else emptyList()
-    val selectableFolderIds = remember(visibleFolderItems) {
-        visibleFolderItems.mapNotNull { it.folder?.id }.toSet()
-    }
     return FolderHubContentState(
         interaction = interaction,
         query = query,
@@ -129,7 +106,6 @@ internal fun rememberFolderHubContentState(
         visibleDocumentItems = visibleDocumentItems,
         visibleDocumentListItems = visibleDocumentListItems,
         remindersByDocumentId = remindersByDocumentId,
-        selectableFolderIds = selectableFolderIds,
         showSearchGlobalEmpty = isSearchActive &&
             folderSearchShowsNoResults(uiState = search.uiState, query = search.query) &&
             visibleFolderItems.isEmpty() &&

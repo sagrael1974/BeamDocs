@@ -1714,22 +1714,21 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
 - Folder search on the root searches custom folders. Hide quick shortcuts while
   searching, and keep search no-results visually distinct from the empty
   custom-folder state.
-- Swipe reveal on custom folder rows exposes one action only: `Options`. The
-  folder row content stays pinned in place while only the right-side action
-  surface reveals. Partially open and snapped-open states must use the same
-  visual language with no tonal jump at snap. Snap-open requires at least 60%
-  reveal; shorter drags close. Tap on `Options` opens the folder options sheet,
-  and tap on row content, reverse swipe, scroll or search closes the reveal.
-  Do not add swipe delete, full-swipe auto-open or multiple revealed actions.
-  The in-row kebab must fade, disable or otherwise stop competing while reveal
-  is open.
+- **Supersedes, 2026-12-17 (Rafael D3, szukaj-b P3):** folder rows have no
+  swipe reveal and no selection. Search's folder rows open the folder on tap;
+  the row's three dots are the only way to the folder options; a long press
+  or a sideways drag on the row ends without a click (the hub tile's
+  `noClickAfterLongPressOrDrag`, in the same Main pass placement after
+  `clickable`), while
+  a press on the three dots held past the long-press timeout still opens the
+  options.
 - **Folder hub tile grid (S3-B3b, 2026-12-10; sheet R8 b, Rafael D2/D5)
   supersedes, for the Redesign B `Foldery` hub,** the shortcut row, the
   `Przypięte` section, "Custom folder row cards are the production Foldery
   library layout ... do not reintroduce the two-column grid", "Avoid colorful
   user-folder identities" and the swipe reveal and selection on the root above.
-  `BeamFolderRow`, the swipe rule and the selection bar now describe the
-  Search overlay's folder rows only. Grid: one lazy item per line, gap 10, the
+  `BeamFolderRow` now describes the Search overlay's folder rows only (no
+  swipe, no selection since 2026-12-17, Rafael D3). Grid: one lazy item per line, gap 10, the
   hub's page margin; 2 columns below 600 dp, 3 from 600 dp, 4 from 840 dp
   (`BeamUi.WidthClass` of the hub's width), from font scale 1.5: 1, 2, 2; tiles
   of one line share one height. Tile: min height 104 (never fixed), radius
@@ -1755,8 +1754,13 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   visible options button is a node of its own with the same label. Gestures
   (app rule, stated for the hub): three dots = the actions of one item; long
   press = multi-select only where bulk actions exist, so the hub tile has no
-  long press and no swipe; Search's folder selection is the existing exception
-  until its follow-up is decided (P7). Radius 24, squircle 36, glyph 18, pin
+  long press and no swipe; Search's folder rows follow the same rule since
+  2026-12-17 (Rafael D3, supersedes the P7 exception). A long hold or a
+  sideways drag on a tile, `Bez folderu` and `Nowy folder` included, ends
+  without a click (`noClickAfterLongPressOrDrag`, one placement for tile and
+  row: Main pass, after `clickable`), while a press on a tile's three dots held
+  past the long-press timeout still opens its options (defect fix, 2026-12-17,
+  Rafael "Napraw kafle w tym PR"). Radius 24, squircle 36, glyph 18, pin
   14 and the dash have no `docs/design.md` token (local constants in
   `FolderHubTile.kt`; difference list of S3-B3b).
 - **Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, Q-c1, P8,

@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -12,7 +14,6 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
@@ -25,13 +26,16 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.components.FolderHubTestTags
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import org.junit.After
+import java.io.IOException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +44,8 @@ import org.junit.runner.RunWith
 /**
  * Search and the hub in the hosted Dokumenty tab ([DocumentsHostedRouteScene]): a folder created
  * from Search is scrolled to by id and outlined for 1.2 s on the test clock, nothing replays (B13);
- * Search's folder rows keep swipe, selection and the options button (B15). Synthetic names only.
+ * Search's folder rows have no swipe and no selection, a tap opens the folder and the row's three dots
+ * are the only way to its options (P3, Rafael D3 2026-12-17). Synthetic names only.
  */
 @RunWith(AndroidJUnit4::class)
 class FolderHubSearchHostedInstrumentedTest {
@@ -113,46 +118,164 @@ class FolderHubSearchHostedInstrumentedTest {
         assertEquals("no late scroll", 0f, hubOffset())
     }
 
+    /** P3-AC1: long press and swipe change nothing; a tap closes Search and opens the folder. */
     @Test
-    fun b15SearchRowsKeepSwipeSelectionAndTheOptionsButton() {
-        show()
-        openSearch("Synthetic")
-        row(ALPHA_NAME).performTouchInput { swipeLeft() }
-        scene.settle()
-        composeRule.onNode(hasText(scene.string(R.string.folder_swipe_options)) and isEnabled() and hasClickAction()).performClick()
-        scene.settle()
-        assertSheetFor(ALPHA_NAME)
-        scene.dismissSheet()
+    fun p3Ac1LongPressAndSwipeOnASearchRowChangeNothingAndATapOpensTheFolder() {
+        show(documents = AC_DOCUMENTS)
+        openSearch(QUERY)
+        val node = row(GAMMA_NAME).fetchSemanticsNode()
+        assertFalse("the row exposes no long-click action", node.config.contains(SemanticsActions.OnLongClick))
+        val resting = node.boundsInRoot
 
-        row(ALPHA_NAME).performTouchInput { longClick() }
+        row(GAMMA_NAME).performTouchInput { longClick() }
         scene.settle()
-        assertTrue("the long press selected the row", rowDescription(ALPHA_NAME).contains(scene.string(R.string.cd_document_selected)))
-        // Observed, unchanged Search code: the bar is the results list's first item and appears
-        // above the row the list keeps in view, so it is reached by scrolling the results up.
-        resultsList().performScrollToIndex(0)
+        assertNothingChanged("long press", resting)
+        row(GAMMA_NAME).performTouchInput { swipeLeft() }
         scene.settle()
-        composeRule.onNode(selectionBar()).performClick()
+        assertNothingChanged("swipe left", resting)
+        row(GAMMA_NAME).performTouchInput { swipeRight() }
         scene.settle()
-        composeRule.onNode(selectionOptions() and hasClickAction()).performClick()
-        scene.settle()
-        assertSheetFor(ALPHA_NAME)
-        scene.dismissSheet()
+        assertNothingChanged("swipe right", resting)
 
-        row(ALPHA_NAME).performTouchInput { longClick() }
+        row(GAMMA_NAME).performClick()
         scene.settle()
-        resultsList().performScrollToIndex(0)
-        scene.settle()
-        assertEquals("the selection bar is shown", 1, scene.count(selectionBar()))
-        searchField().performTextClearance()
-        searchField().performTextInput(BETA_NAME)
-        scene.settle()
-        assertEquals("a folder no longer listed is no longer selected", 0,
-            scene.count(selectionBar()))
+        assertEquals("the tap closes Search", 0, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
+        assertEquals("the hub is not drawn in the folder", 0, scene.count(hasTestTag(FolderHubTestTags.Grid)))
+        composeRule.onNodeWithTag(DocumentListTestTags.card(GAMMA_DOCUMENT)).assertExists()
+        scene.back()
+        segmentFolders().assertIsSelected()
+        composeRule.onNodeWithTag(FolderHubTestTags.Grid).assertExists()
+        assertEquals("Back does not reopen Search", 0, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
+        assertEquals(emptyList<String>(), scene.library.writes)
     }
 
-    private fun show() {
-        scene.start(folders = FOLDERS, documents = DOCUMENTS, folderSearch = true)
+    /** P3-AC2: the row's three dots run the one options chain, for that folder only. */
+    @Test
+    fun p3Ac2TheRowsOptionsButtonRunsTheOneChainForThatFolderOnly() {
+        show(documents = AC_DOCUMENTS)
+        openSearch(QUERY)
+        optionsOf(BETA_NAME).performClick()
+        scene.settle()
+        assertEquals("opening the options writes nothing", emptyList<String>(), scene.library.writes)
+        scene.assertSheetFor(BETA_NAME, documents = 2)
+        scene.dismissSheet()
+        assertEquals("a dismissed sheet leaves nothing pending", 0, sheetCount())
+
+        scene.library.countFailure = IOException("synthetic count failure")
+        optionsOf(BETA_NAME).performClick()
+        scene.settle()
+        assertTrue(scene.shownMessages.contains(scene.string(R.string.error_load_failed)))
+        assertEquals("a failed count opens no sheet", 0, sheetCount())
+        scene.dismissSnackbar()
+        scene.library.countFailure = null
+
+        openSheetAction(BETA_NAME, R.string.rename)
+        composeRule.onNodeWithText(scene.string(R.string.rename_folder_title)).assertExists()
+        composeRule.onNodeWithText(scene.string(R.string.cancel)).performClick()
+        scene.settle()
+        openSheetAction(GAMMA_NAME, R.string.delete)
+        composeRule.onNodeWithText(scene.string(R.string.delete_folder_title)).assertExists()
+        composeRule.onNodeWithText(scene.string(R.string.cancel)).performClick()
+        scene.settle()
+        assertEquals("dismissing the sheet or a dialog writes nothing", emptyList<String>(), scene.library.writes)
+
+        scene.library.deleteFailure = IOException("synthetic delete failure")
+        confirmDelete(GAMMA_NAME)
+        assertTrue(scene.shownMessages.contains(scene.string(R.string.error_delete_failed)))
+        assertTrue("the folder stays", scene.library.folders.value.any { it.id == GAMMA })
+        assertEquals("its documents stay in it", listOf<Long?>(GAMMA), folderOf(GAMMA_DOCUMENT))
+        scene.dismissSnackbar()
+        scene.library.deleteFailure = null
+
+        confirmDelete(GAMMA_NAME)
+        assertEquals(listOf("delete-keeping:$GAMMA", "delete-keeping:$GAMMA"), scene.library.writes)
+        assertFalse("the folder is gone", scene.library.folders.value.any { it.id == GAMMA })
+        assertEquals("its document is kept, unfiled", listOf<Long?>(null), folderOf(GAMMA_DOCUMENT))
+        assertEquals("the other folders keep theirs", listOf<Long?>(BETA, BETA), folderOf(3L, 4L))
+        assertEquals(FOLDERS.size - 1, scene.library.folders.value.size)
+        scene.dismissSnackbar()
+
+        openSheetAction(BETA_NAME, R.string.folder_pin)
+        assertEquals(listOf("delete-keeping:$GAMMA", "delete-keeping:$GAMMA", "pin:$BETA:true"), scene.library.writes)
+        assertEquals("only that folder is pinned", setOf(1L, BETA), scene.library.folders.value.filter { it.isPinned }.map { it.id }.toSet())
+        scene.dismissSnackbar()
+
+        openSheetAction(BETA_NAME, R.string.rename)
+        val nameField = composeRule.onNode(hasSetTextAction() and !hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField)))
+        nameField.performTextClearance()
+        nameField.performTextInput(RENAMED)
+        composeRule.onNodeWithText(scene.string(R.string.confirm)).performClick()
+        scene.settle()
+        assertEquals(listOf("delete-keeping:$GAMMA", "delete-keeping:$GAMMA", "pin:$BETA:true", "rename:$BETA"), scene.library.writes)
+        assertEquals("only that folder is renamed", FOLDERS.filter { it.id != GAMMA }.map { if (it.id == BETA) RENAMED else it.name },
+            scene.library.folders.value.map { it.name })
     }
+
+    /**
+     * P3-AC2: a press on the row's three dots held past the long-press timeout still opens that
+     * folder's options; only the row's own long press does nothing (D3).
+     */
+    @Test
+    fun p3Ac2ASlowPressOnTheRowsThreeDotsOpensItsOptions() {
+        show(documents = AC_DOCUMENTS)
+        openSearch(QUERY)
+        optionsOf(BETA_NAME).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + SLOW_PRESS_EXTRA_MILLIS)
+            up()
+        }
+        scene.settle()
+        scene.assertSheetFor(BETA_NAME, documents = 2)
+        assertEquals("opening the options writes nothing", emptyList<String>(), scene.library.writes)
+        assertEquals("Search stays under the sheet", 1, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
+    }
+
+    private fun show(documents: List<DocumentItem> = DOCUMENTS) {
+        scene.start(folders = FOLDERS, documents = documents, folderSearch = true)
+    }
+
+    private fun assertNothingChanged(phase: String, resting: Rect) {
+        assertEquals("$phase: no sheet", 0, sheetCount())
+        assertEquals("$phase: no write", emptyList<String>(), scene.library.writes)
+        assertEquals("$phase: Search stays", 1, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
+        assertEquals("$phase: the query stays", 1, scene.count(hasSetTextAction() and hasText(QUERY) and
+            hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField))))
+        val config = row(GAMMA_NAME).fetchSemanticsNode().config
+        assertTrue("$phase: not selected", config.getOrNull(SemanticsProperties.Selected) != true)
+        assertFalse("$phase: no long-click action", config.contains(SemanticsActions.OnLongClick))
+        assertEquals("$phase: no selection count", 0, scene.count(hasText(composeRule.activity.getString(R.string.selection_count, 1))))
+        assertEquals("$phase: the row did not move", resting, row(GAMMA_NAME).fetchSemanticsNode().boundsInRoot)
+    }
+
+    /** The three dots of the Search row named [name]: the options button whose centre lies in that row. */
+    private fun optionsOf(name: String): SemanticsNodeInteraction {
+        val rowBounds = row(name).fetchSemanticsNode().boundsInRoot
+        val buttons = composeRule.onAllNodes(
+            hasContentDescription(scene.string(R.string.cd_folder_options)) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay))
+        )
+        val index = buttons.fetchSemanticsNodes().indexOfFirst { it.boundsInRoot.center.y in rowBounds.top..rowBounds.bottom }
+        assertTrue("the options button of $name", index >= 0)
+        return buttons[index]
+    }
+
+    private fun openSheetAction(name: String, label: Int) {
+        optionsOf(name).performClick()
+        scene.settle()
+        composeRule.onNodeWithText(scene.string(label)).performClick()
+        scene.settle()
+    }
+
+    private fun confirmDelete(name: String) {
+        openSheetAction(name, R.string.delete)
+        composeRule.onNodeWithText(scene.string(R.string.delete_folder_action)).performClick()
+        scene.settle()
+    }
+
+    private fun sheetCount(): Int = scene.count(hasText(scene.string(R.string.rename)))
+
+    private fun folderOf(vararg ids: Long): List<Long?> =
+        ids.map { id -> scene.library.documents.documents.value.first { it.id == id }.folderId }
 
     private fun openSearch(query: String) {
         composeRule.onNodeWithContentDescription(scene.string(R.string.folder_search_placeholder)).performClick()
@@ -225,14 +348,6 @@ class FolderHubSearchHostedInstrumentedTest {
     private fun outlineOf(folderId: Long) =
         hasTestTag(FolderHubTestTags.Outline) and hasAnyAncestor(hasTestTag(FolderHubTestTags.tile(folderId)))
 
-    /** The selection bar's options action; the closed swipe surfaces share its label but are disabled. */
-    private fun selectionOptions() =
-        (hasContentDescription(scene.string(R.string.folder_selection_options)) or
-            hasText(scene.string(R.string.folder_selection_options))) and isEnabled()
-
-    /** The selection bar's overflow, which holds older_selection_options for one selected folder. */
-    private fun selectionBar() = hasContentDescription(scene.string(R.string.folder_selection_more))
-
     private fun outlines(): Int = scene.count(hasTestTag(FolderHubTestTags.Outline))
 
     private fun hubOffset(): Float =
@@ -240,18 +355,12 @@ class FolderHubSearchHostedInstrumentedTest {
             .config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)!!.value()
 
     private fun row(name: String): SemanticsNodeInteraction =
-        composeRule.onAllNodes(hasClickAction() and hasText(name, substring = true)).onFirst()
+        composeRule.onAllNodes(
+            hasClickAction() and hasText(name, substring = true) and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay))
+        ).onFirst()
 
     private fun resultsList(): SemanticsNodeInteraction =
         composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay)))
-
-    private fun rowDescription(name: String): String =
-        row(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
-
-    private fun assertSheetFor(name: String) {
-        composeRule.onNodeWithText(scene.string(R.string.rename)).assertExists()
-        assertTrue("$name in the sheet", scene.count(hasText(name)) >= 2)
-    }
 
     private fun segmentFolders(): SemanticsNodeInteraction = composeRule.onNodeWithTag(DocumentListTestTags.SegmentFolders)
 
@@ -260,6 +369,7 @@ class FolderHubSearchHostedInstrumentedTest {
     private companion object {
         /** Three 16 ms frames: the test clock rounds every advance up to whole frames. */
         const val FRAME = 48L
+        const val SLOW_PRESS_EXTRA_MILLIS = 300L
         const val LATE_MILLIS = 600L
         const val WAIT_MILLIS = 1_500L
         const val HIGHLIGHT_MILLIS = 1_200L
@@ -277,6 +387,17 @@ class FolderHubSearchHostedInstrumentedTest {
         }
         val DOCUMENTS: List<DocumentItem> = listOf(1L, 2L).map { id ->
             viewModelTestDocument(id = id, thumbnailRef = null)
+        }
+
+        /** P3: the query lists folders 01-09; 3 and 4 are in folder 02 (Beta), 5 in folder 03 (Gamma). */
+        const val QUERY = "Synthetic Folder 0"
+        const val BETA = 2L
+        const val GAMMA = 3L
+        const val GAMMA_NAME = "Synthetic Folder 03"
+        const val GAMMA_DOCUMENT = 5L
+        const val RENAMED = "Synthetic Folder 0b"
+        val AC_DOCUMENTS: List<DocumentItem> = DOCUMENTS + listOf(3L to BETA, 4L to BETA, 5L to GAMMA).map { (id, folder) ->
+            viewModelTestDocument(id = id, thumbnailRef = null, folderId = folder)
         }
     }
 }

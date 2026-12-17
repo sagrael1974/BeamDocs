@@ -1190,9 +1190,8 @@ Invariants:
    (Move sheet, dialogs, section header) stay unchanged on Favorites
    and every other Quiet Professional screen. Since S3-B1 the Dokumenty sweep
    covers the text buttons (default Material content colour is `colorScheme.primary`)
-   of the folder hub header, the folder selection bar and the create-folder sheet
-   and the filtered-empty "show all", the selection count chip and the swipe
-   "options" action of a folder row, the section header title default and the
+   of the folder hub header and the create-folder sheet
+   and the filtered-empty "show all", the section header title default and the
    rename dialog's focused label; fills, spinners, radio and check controls and
    the decorative folder hint icon keep `primary`.
 
