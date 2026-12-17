@@ -1717,8 +1717,10 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
 - **Supersedes, 2026-12-17 (Rafael D3, szukaj-b P3):** folder rows have no
   swipe reveal and no selection. Search's folder rows open the folder on tap;
   the row's three dots are the only way to the folder options; a long press
-  or a sideways drag ends without a click (the hub tile's
-  `noClickAfterLongPressOrDrag`).
+  or a sideways drag on the row ends without a click (the hub tile's
+  `noClickAfterLongPressOrDrag`, run in the Main pass after `clickable`), while
+  a press on the three dots held past the long-press timeout still opens the
+  options.
 - **Folder hub tile grid (S3-B3b, 2026-12-10; sheet R8 b, Rafael D2/D5)
   supersedes, for the Redesign B `Foldery` hub,** the shortcut row, the
   `Przypięte` section, "Custom folder row cards are the production Foldery
