@@ -146,7 +146,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
         assertSearchClosed()
     }
 
-    /** The first Back only releases the field's focus: the overlay, the query and the field stay. */
     /**
      * Back as the dispatcher sends it, by the rule of szukaj-b P4: with the keyboard up the first
      * press only hides it and the query stays, focused; without it the first press closes.

@@ -3,147 +3,131 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.documents.ui.list.SearchBackKeySteps.Companion.FOLDER_NAME
+import com.rafaelpaula.beamdocs.documents.ui.list.SearchBackKeySteps.Companion.LOG_TAG
+import com.rafaelpaula.beamdocs.documents.ui.list.SearchBackKeySteps.Companion.QUERY
+import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderInteriorTestTags
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * szukaj-b P4 smoke proof, hosted over the production route pieces and [DocumentsViewModel]
- * ([DocumentsHostedRouteScene]) with the device's REAL soft keyboard: Back is a key event through
- * the IME (Espresso), ESC a hardware key event. After every press the keyboard (window insets), the
- * query and Search are asserted. P4-AC2 (Start, nested list), P4-AC3 (keyboard, selection, close on
- * Start and a nested list, Back and ESC), one P4-AC5 ESC
- * case and one P4-AC6 focus return. The full matrix is part B's. Synthetic documents only.
+ * szukaj-b P4 hosted proofs on one host each ([SearchBackKeySteps] holds the shared steps; the
+ * per-host matrix is [SearchBackKeyHostsInstrumentedTest]): P4-AC2 (Start, nested list), P4-AC3
+ * (keyboard, selection, close on Start and a nested list, Back and ESC), P4-AC5 (held ESC, a menu,
+ * a sheet and a dialog above Search, ESC with nothing focused) and P4-AC6 (a key close returns focus,
+ * a folder hit and a folder created from Search do not). Synthetic documents only.
  */
 @RunWith(AndroidJUnit4::class)
 class SearchBackKeyHostedInstrumentedTest {
     @get:Rule val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val scene = DocumentsHostedRouteScene(composeRule)
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val steps = SearchBackKeySteps(composeRule)
+    private val scene = steps.scene
+    private val instrumentation = steps.instrumentation
 
     @After
-    fun tearDown() {
-        instrumentation.setInTouchMode(true)
-        scene.tearDown()
-    }
+    fun tearDown() = steps.tearDown()
 
     @Test
     fun p4Ac2StartKeyboardUpClosesInTwoBacksAndTheNextBackPassesThrough() {
-        openStartSearchAndType()
-        backKey()
-        assertStep("Start Back 1 hides the keyboard", keyboard = false, open = true, query = QUERY)
-        backKey()
-        assertStep("Start Back 2 closes", keyboard = false, open = false, query = "")
+        openAndType(SearchHost.Start)
+        steps.backKey()
+        steps.assertStep(SearchHost.Start, "Back 1 hides the keyboard", keyboard = false, open = true, query = QUERY)
+        steps.backKey()
+        steps.assertStep(SearchHost.Start, "Back 2 closes", keyboard = false, open = false, query = "")
         assertEquals("Start stays the destination after the close", START, scene.currentRoute())
     }
 
     @Test
     fun p4Ac2NestedListKeyboardUpClosesInTwoBacksThenBackReturnsToStart() {
-        val listRoute = openNestedSearchAndType()
-        backKey()
-        assertStep("nested Back 1 hides the keyboard", keyboard = false, open = true, query = QUERY, nested = true)
-        backKey()
-        assertStep("nested Back 2 closes", keyboard = false, open = false, query = "", nested = true)
+        openAndType(SearchHost.NestedList)
+        val listRoute = scene.currentRoute()
+        assertTrue("a nested list is open: $listRoute", listRoute != START)
+        steps.backKey()
+        steps.assertStep(SearchHost.NestedList, "Back 1 hides the keyboard", keyboard = false, open = true, query = QUERY)
+        steps.backKey()
+        steps.assertStep(SearchHost.NestedList, "Back 2 closes", keyboard = false, open = false, query = "")
         assertEquals("the list stays until the next Back", listRoute, scene.currentRoute())
-        backKey()
+        steps.backKey()
         assertEquals("the next Back returns to the list's origin", START, scene.currentRoute())
     }
 
     @Test
-    fun p4Ac3M5KeyboardThenSelectionThenCloseOnStartWithBack() {
-        openStartSearchAndType()
-        keyboardSelectionClose(nested = false, press = ::backKey)
-    }
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnStartWithBack() = keyboardSelectionClose(SearchHost.Start, steps::backKey)
 
     @Test
-    fun p4Ac3M5KeyboardThenSelectionThenCloseOnStartWithEsc() {
-        openStartSearchAndType()
-        keyboardSelectionClose(nested = false, press = ::escKey)
-    }
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnStartWithEsc() = keyboardSelectionClose(SearchHost.Start, steps::escKey)
 
     @Test
-    fun p4Ac3M5KeyboardThenSelectionThenCloseOnANestedListWithBack() {
-        openNestedSearchAndType()
-        keyboardSelectionClose(nested = true, press = ::backKey)
-    }
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnANestedListWithBack() =
+        keyboardSelectionClose(SearchHost.NestedList, steps::backKey)
 
     @Test
-    fun p4Ac3M5KeyboardThenSelectionThenCloseOnANestedListWithEsc() {
-        openNestedSearchAndType()
-        keyboardSelectionClose(nested = true, press = ::escKey)
-    }
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnANestedListWithEsc() =
+        keyboardSelectionClose(SearchHost.NestedList, steps::escKey)
 
     /**
      * Rafael 2026-12-17 ("Klawiatura wszędzie"): with a selection and the keyboard up, press 1 hides
      * the keyboard and keeps the selection, press 2 clears the selection, press 3 closes.
      */
-    private fun keyboardSelectionClose(nested: Boolean, press: () -> Unit) {
-        composeRule.onNode(hit(2L, nested)).performTouchInput { longClick() }
+    private fun keyboardSelectionClose(host: SearchHost, press: () -> Unit) {
+        openAndType(host)
+        composeRule.onNode(steps.hit(2L, host.overlay)).performTouchInput { longClick() }
         scene.settle()
-        if (!imeVisible()) {
-            field().performClick()
-            scene.settle()
-        }
-        assertEquals("one hit selected", setOf(2L), selectedHits(nested))
-        awaitKeyboard(true)
+        if (!steps.imeVisible()) steps.clickAndSettle(steps.field())
+        assertEquals("one hit selected", setOf(2L), steps.selectedHits(host.overlay))
+        steps.awaitKeyboard(true)
         press()
-        assertStep("press 1 hides the keyboard", keyboard = false, open = true, query = QUERY, nested = nested)
-        assertEquals("press 1 keeps the selection", setOf(2L), selectedHits(nested))
+        steps.assertStep(host, "press 1 hides the keyboard", keyboard = false, open = true, query = QUERY)
+        assertEquals("press 1 keeps the selection", setOf(2L), steps.selectedHits(host.overlay))
         press()
-        assertEquals("press 2 clears the selection", emptySet<Long>(), selectedHits(nested))
-        assertStep("press 2 keeps Search", keyboard = false, open = true, query = QUERY, nested = nested)
+        assertEquals("press 2 clears the selection", emptySet<Long>(), steps.selectedHits(host.overlay))
+        steps.assertStep(host, "press 2 keeps Search", keyboard = false, open = true, query = QUERY)
         press()
-        assertStep("press 3 closes", keyboard = false, open = false, query = "", nested = nested)
+        steps.assertStep(host, "press 3 closes", keyboard = false, open = false, query = "")
     }
 
     @Test
     fun p4Ac5Ac6EscIsOneStepAndAKeyCloseReturnsFocusToStartsField() {
-        openStartSearchAndType()
-        escKey()
-        assertStep("ESC 1 hides the keyboard", keyboard = false, open = true, query = QUERY)
+        openAndType(SearchHost.Start)
+        steps.escKey()
+        steps.assertStep(SearchHost.Start, "ESC 1 hides the keyboard", keyboard = false, open = true, query = QUERY)
         instrumentation.setInTouchMode(false)
         scene.settle()
-        escKey()
-        assertStep("ESC 2 closes", keyboard = false, open = false, query = "")
-        composeRule.onNode(startField(), useUnmergedTree = false).assertIsFocused()
-        escKey()
+        steps.escKey()
+        steps.assertStep(SearchHost.Start, "ESC 2 closes", keyboard = false, open = false, query = "")
+        composeRule.onNode(steps.opener(SearchHost.Start), useUnmergedTree = false).assertIsFocused()
+        steps.escKey()
         assertEquals("ESC with Search closed adds nothing", START, scene.currentRoute())
         assertEquals("no Search", 0, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
     }
 
     @Test
     fun p4Ac5HeldEscAndItsKeyUpAddNoStep() {
-        openStartSearchAndType()
-        composeRule.onNode(hit(2L, nested = false)).performTouchInput { longClick() }
+        openAndType(SearchHost.Start)
+        composeRule.onNode(steps.hit(2L, overlay = true)).performTouchInput { longClick() }
         scene.settle()
-        escKey()
-        assertStep("ESC hides the keyboard", keyboard = false, open = true, query = QUERY)
-        assertEquals("the selection stays", setOf(2L), selectedHits(nested = false))
+        steps.escKey()
+        steps.assertStep(SearchHost.Start, "ESC hides the keyboard", keyboard = false, open = true, query = QUERY)
+        assertEquals("the selection stays", setOf(2L), steps.selectedHits(overlay = true))
         val downTime = android.os.SystemClock.uptimeMillis()
         (0..HELD_REPEATS).forEach { repeat ->
             instrumentation.sendKeySync(
@@ -157,100 +141,123 @@ class SearchBackKeyHostedInstrumentedTest {
             KeyEvent(downTime, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0)
         )
         scene.settle()
-        assertEquals("the held ESC cleared the selection once", emptySet<Long>(), selectedHits(nested = false))
-        assertStep("repeats and the key-up did not close Search", keyboard = false, open = true, query = QUERY)
+        assertEquals("the held ESC cleared the selection once", emptySet<Long>(), steps.selectedHits(overlay = true))
+        steps.assertStep(SearchHost.Start, "repeats and the key-up did not close Search", keyboard = false, open = true, query = QUERY)
     }
 
-    private fun openStartSearchAndType() {
-        scene.start(folders = emptyList(), documents = DOCUMENTS, startOnHome = true)
-        composeRule.onNode(startField(), useUnmergedTree = true).performClick()
-        scene.settle()
-        field().performTextInput(QUERY)
-        scene.settle()
-        awaitKeyboard(true)
-    }
-
-    private fun openNestedSearchAndType(): String? {
-        scene.start(folders = emptyList(), documents = DOCUMENTS, startOnHome = true)
-        scene.openList(DocumentListFilter.ALL)
-        val listRoute = scene.currentRoute()
-        assertTrue("a nested list is open: $listRoute", listRoute != START)
-        composeRule.onNode(
-            hasContentDescription(scene.string(R.string.search_documents_pro)) and
-                hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
-        ).performClick()
-        scene.settle()
-        field().performTextInput(QUERY)
-        scene.settle()
-        awaitKeyboard(true)
-        return listRoute
-    }
-
-    private fun startField(): SemanticsMatcher =
-        hasTestTag(DocumentListTestTags.HomeSearchField) and hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
-
-    private fun field() =
-        composeRule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField)))
-
-    private fun backKey() {
-        Espresso.pressBackUnconditionally()
-        scene.settle()
-    }
-
-    private fun escKey() {
-        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
-        scene.settle()
-    }
-
-    private fun assertStep(step: String, keyboard: Boolean, open: Boolean, query: String, nested: Boolean = false) {
-        if (!keyboard) awaitKeyboard(false)
-        val fieldCount = scene.count(hasSetTextAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField)))
-        val searchOpen = if (nested) fieldCount > 0 else scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)) > 0
-        val seen = "keyboard=${imeVisible()} open=$searchOpen query='${scene.viewModel.searchQuery.value}'"
-        Log.i(LOG_TAG, "$step: $seen")
-        assertEquals("$step: keyboard ($seen)", keyboard, imeVisible())
-        assertEquals("$step: Search open ($seen)", open, searchOpen)
-        assertEquals("$step: query ($seen)", query, scene.viewModel.searchQuery.value)
-        if (open) assertEquals("$step: the field keeps the query", 1, scene.count(hasSetTextAction() and hasText(query)))
-    }
-
-    private fun awaitKeyboard(visible: Boolean) {
-        val reached = runCatching { composeRule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) { imeVisible() == visible } }.isSuccess
-        assertTrue("the soft keyboard never became visible=$visible; the window needs focus", reached)
-    }
-
-    private fun imeVisible(): Boolean {
-        var visible = false
-        composeRule.activityRule.scenario.onActivity { activity ->
-            visible = ViewCompat.getRootWindowInsets(activity.window.decorView)
-                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+    /** P4-AC5: the card menu above Start's Search takes ESC and Back; Search, its query and hits stay. */
+    @Test
+    fun p4Ac5TheCardMenuAboveSearchTakesEscAndBack() {
+        openAndType(SearchHost.Start)
+        steps.escKey()
+        listOf<Pair<String, () -> Unit>>("ESC" to { steps.escKey() }, "Back" to { Espresso.pressBack(); scene.settle() }).forEach { (key, press) ->
+            composeRule.onAllNodes(
+                hasContentDescription(scene.string(R.string.cd_document_options)) and hasClickAction() and steps.inOverlay()
+            ).onFirst().performClick()
+            scene.settle()
+            assertTrue("$key: the menu is open", scene.count(hasText(scene.string(R.string.action_share))) > 0)
+            press()
+            assertEquals("$key closes the menu", 0, scene.count(hasText(scene.string(R.string.action_share))))
+            steps.assertStep(SearchHost.Start, "$key under the menu", keyboard = false, open = true, query = QUERY)
         }
-        return visible
     }
 
-    private fun inOverlay(): SemanticsMatcher = hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay))
+    /** P4-AC5: the folder options sheet and its rename dialog above Dokumenty's Search take ESC and Back. */
+    @Test
+    fun p4Ac5ASheetAndADialogAboveSearchTakeEscAndBack() {
+        val host = SearchHost.DokumentyFolders
+        steps.start(host)
+        steps.openSearch(host, host.hitQuery)
+        steps.escKey()
+        // ESC goes to the sheet's or the dialog's window: Search under it stays; whether the window
+        // closes is recorded. Back then closes the window and Search still stays.
+        openFolderOptions()
+        steps.escKey()
+        Log.i(LOG_TAG, "RECORD ESC on the sheet: sheet open=${scene.count(hasText(scene.string(R.string.rename))) > 0}")
+        steps.assertStep(host, "ESC under the sheet", keyboard = false, open = true, query = host.hitQuery)
+        if (scene.count(hasText(scene.string(R.string.rename))) == 0) openFolderOptions()
+        composeRule.onNode(hasText(scene.string(R.string.rename))).performClick()
+        scene.settle()
+        assertEquals("the dialog is open", 1, scene.count(hasText(scene.string(R.string.rename_folder_title))))
+        steps.escKey()
+        Log.i(LOG_TAG, "RECORD ESC on the dialog: open=${scene.count(hasText(scene.string(R.string.rename_folder_title))) > 0}")
+        assertTrue("ESC leaves Search under the dialog", steps.isOpen(host))
+        repeat(2) { if (scene.count(hasText(scene.string(R.string.rename_folder_title))) > 0) { Espresso.pressBack(); scene.settle() } }
+        assertEquals("Back closes the dialog", 0, scene.count(hasText(scene.string(R.string.rename_folder_title))))
+        steps.assertStep(host, "Back under the dialog", keyboard = false, open = true, query = host.hitQuery)
+        openFolderOptions()
+        Espresso.pressBack()
+        scene.settle()
+        assertEquals("Back closes the sheet", 0, scene.count(hasText(scene.string(R.string.rename))))
+        steps.assertStep(host, "Back under the sheet", keyboard = false, open = true, query = host.hitQuery)
+        assertEquals("nothing was written", emptyList<String>(), scene.library.writes)
+    }
 
-    private fun hit(id: Long, nested: Boolean): SemanticsMatcher =
-        if (nested) {
-            hasTestTag(DocumentListTestTags.card(id))
-        } else {
-            inOverlay() and (hasTestTag(DocumentListTestTags.card(id)) or
-                (hasTestTag(DocumentListTestTags.HomeRecentCard) and hasAnyDescendant(hasText("Document $id", substring = true))))
-        }
+    private fun openFolderOptions() {
+        composeRule.onAllNodes(
+            hasContentDescription(scene.string(R.string.cd_folder_options)) and hasClickAction() and steps.inOverlay()
+        ).onFirst().performClick()
+        scene.settle()
+        assertTrue("the sheet is open", scene.count(hasText(scene.string(R.string.rename))) > 0)
+    }
 
-    private fun selectedHits(nested: Boolean): Set<Long> = IDS.filter { id ->
-        scene.count(isSelected() and (hit(id, nested) or hasAnyAncestor(hit(id, nested)))) > 0
-    }.toSet()
+    /** P4-AC5, recorded only: ESC with Search open and nothing focused. */
+    @Test
+    fun p4Ac5EscWithNothingFocusedIsRecorded() {
+        openAndType(SearchHost.Start)
+        steps.escKey()
+        composeRule.runOnUiThread { composeRule.activity.window.decorView.findFocus()?.clearFocus() }
+        scene.settle()
+        steps.escKey()
+        Log.i(
+            LOG_TAG,
+            "RECORD ESC with nothing focused: open=${steps.isOpen(SearchHost.Start)} " +
+                "query='${steps.query(SearchHost.Start)}' keyboard=${steps.imeVisible()} route=${scene.currentRoute()}"
+        )
+    }
+
+    /** P4-AC6: a folder hit opened by keyboard is a navigation: the folder bar's Search is not focused. */
+    @Test
+    fun p4Ac6AFolderHitOpenedByKeyIsANavigationAndFocusesNoOpener() {
+        val host = SearchHost.DokumentyFolders
+        steps.start(host)
+        steps.openSearch(host, FOLDER_NAME)
+        steps.escKey()
+        steps.focusByKeyboard(
+            composeRule.onAllNodes(hasClickAction() and hasText(FOLDER_NAME, substring = true) and steps.inOverlay()).onFirst()
+        )
+        steps.enterKey()
+        assertFalse("Search is closed", steps.isOpen(host))
+        assertEquals("the folder is open", 1, scene.count(hasTestTag(FolderInteriorTestTags.Bar)))
+        assertFalse("the folder bar's Search is not focused", steps.openerIsFocused(SearchHost.FolderInterior))
+    }
+
+    /** P4-AC6: a folder created from Search by keyboard is a navigation: Dokumenty's Search is not focused. */
+    @Test
+    fun p4Ac6AFolderCreatedFromSearchByKeyFocusesNoOpener() {
+        val host = SearchHost.DokumentyFolders
+        steps.start(host)
+        steps.openSearch(host, NEW_FOLDER)
+        steps.escKey()
+        steps.focusByKeyboard(
+            composeRule.onNode(
+                hasText(composeRule.activity.getString(R.string.folders_search_create_folder_from_query, NEW_FOLDER), substring = true)
+            )
+        )
+        steps.enterKey()
+        assertFalse("Search is closed", steps.isOpen(host))
+        assertTrue("the folder exists", scene.library.folders.value.any { it.name == NEW_FOLDER })
+        assertFalse("Dokumenty's Search is not focused", steps.openerIsFocused(host))
+    }
+
+    private fun openAndType(host: SearchHost) {
+        steps.start(host)
+        steps.openSearch(host, QUERY)
+    }
 
     private companion object {
-        const val QUERY = "Document"
         const val START = "start"
-        const val LOG_TAG = "SearchBackKeyHosted"
-        const val KEYBOARD_TIMEOUT_MILLIS = 5_000L
         const val HELD_REPEATS = 3
-        val IDS = setOf(1L, 2L, 3L)
-
-        /** Newest first, as the recent query returns them; synthetic, without thumbnails. */
-        val DOCUMENTS = listOf(3L, 2L, 1L).map { id -> viewModelTestDocument(id = id, thumbnailRef = null) }
+        const val NEW_FOLDER = "Synthetic New"
     }
 }
