@@ -136,6 +136,28 @@ class SearchBackKeyHostedInstrumentedTest {
         assertEquals("no Search", 0, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
     }
 
+    @Test
+    fun p4Ac5HeldEscAndItsKeyUpAddNoStep() {
+        openStartSearchAndType()
+        composeRule.onNode(hit(2L, nested = false)).performTouchInput { longClick() }
+        scene.settle()
+        escKey()
+        assertStep("ESC hides the keyboard", keyboard = false, open = true, query = QUERY)
+        assertEquals("the selection stays", setOf(2L), selectedHits(nested = false))
+        val downTime = android.os.SystemClock.uptimeMillis()
+        (0..HELD_REPEATS).forEach { repeat ->
+            instrumentation.sendKeySync(
+                KeyEvent(downTime, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, repeat)
+            )
+        }
+        instrumentation.sendKeySync(
+            KeyEvent(downTime, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0)
+        )
+        scene.settle()
+        assertEquals("the held ESC cleared the selection once", emptySet<Long>(), selectedHits(nested = false))
+        assertStep("repeats and the key-up did not close Search", keyboard = false, open = true, query = QUERY)
+    }
+
     private fun openStartSearchAndType() {
         scene.start(folders = emptyList(), documents = DOCUMENTS, startOnHome = true)
         composeRule.onNode(startField(), useUnmergedTree = true).performClick()
@@ -222,6 +244,7 @@ class SearchBackKeyHostedInstrumentedTest {
         const val START = "start"
         const val LOG_TAG = "SearchBackKeyHosted"
         const val KEYBOARD_TIMEOUT_MILLIS = 5_000L
+        const val HELD_REPEATS = 3
         val IDS = setOf(1L, 2L, 3L)
 
         /** Newest first, as the recent query returns them; synthetic, without thumbnails. */
