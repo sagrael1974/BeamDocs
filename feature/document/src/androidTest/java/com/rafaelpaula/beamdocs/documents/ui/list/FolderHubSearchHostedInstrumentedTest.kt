@@ -362,10 +362,6 @@ class FolderHubSearchHostedInstrumentedTest {
     private fun resultsList(): SemanticsNodeInteraction =
         composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay)))
 
-    /**
-     * The options sheet is open for [name] with its [documents] count: the header lines are siblings of
-     * the sheet's Rename action, so the Search row and the hub tile underneath never count.
-     */
     private fun segmentFolders(): SemanticsNodeInteraction = composeRule.onNodeWithTag(DocumentListTestTags.SegmentFolders)
 
     private fun tile(id: Long): SemanticsNodeInteraction = composeRule.onNodeWithTag(FolderHubTestTags.tile(id))

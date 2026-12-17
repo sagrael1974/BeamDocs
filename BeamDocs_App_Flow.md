@@ -921,7 +921,8 @@ to custom folders only. With no custom folder and no filter the empty hub
    action of the same label (`cd_folder_options`); a tap opens the folder, a
    long press and a horizontal swipe on a tile do nothing, and the hub shows no
    selection bar; a press on the options button held past the long-press
-   timeout still opens that folder's options (defect fix, 2026-12-17, Rafael
+   timeout still opens that folder's options, as a drag that starts and ends
+   on the button does, like the Search row's (defect fix, 2026-12-17, Rafael
    "Napraw kafle w tym PR"). In the Search overlay the row's options button is the only
    trigger: a tap closes Search and opens the folder, a long press and a
    horizontal swipe on a row do nothing (a slow press on its options button

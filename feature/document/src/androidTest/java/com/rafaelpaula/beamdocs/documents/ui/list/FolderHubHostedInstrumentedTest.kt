@@ -114,7 +114,7 @@ class FolderHubHostedInstrumentedTest {
     }
 
     /**
-     * B6 (szukaj-b P3, Rafael 2026-12-17 "Napraw kafle w tym PR"): a press on a tile's three dots held
+     * B6A (szukaj-b P3, Rafael 2026-12-17 "Napraw kafle w tym PR"): a press on a tile's three dots held
      * past the long-press timeout still opens that folder's options; only the tile's own long press
      * does nothing (D5).
      */
@@ -329,8 +329,7 @@ class FolderHubHostedInstrumentedTest {
         assertEquals(1, sheetCount())
         composeRule.onNodeWithText(scene.string(pinLabel)).assertExists()
         composeRule.onNodeWithText(scene.string(R.string.delete)).assertExists()
-        assertTrue("$name in the sheet", scene.count(hasText(name)) >= 2)
-        assertTrue("its count in the sheet", scene.count(hasText(scene.plural(R.plurals.folder_document_count, count))) >= 2)
+        scene.assertSheetFor(name, documents = count)
     }
 
     private fun sheetCount(): Int = scene.count(hasText(scene.string(R.string.rename)))

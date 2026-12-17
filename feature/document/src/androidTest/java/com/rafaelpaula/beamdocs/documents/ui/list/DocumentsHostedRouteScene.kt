@@ -203,7 +203,10 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
 
     fun plural(id: Int, count: Int): String = composeRule.activity.resources.getQuantityString(id, count, count)
 
-    /** The open folder options sheet is [name]'s, with its [documents] count: both read inside the sheet. */
+    /**
+     * The options sheet is open for [name] with its [documents] count: the header lines are siblings of
+     * the sheet's Rename action, so the Search row and the hub tile underneath never count.
+     */
     fun assertSheetFor(name: String, documents: Int) {
         val rename = string(R.string.rename)
         val inSheet = hasAnySibling(hasText(rename) or hasAnyDescendant(hasText(rename)))
