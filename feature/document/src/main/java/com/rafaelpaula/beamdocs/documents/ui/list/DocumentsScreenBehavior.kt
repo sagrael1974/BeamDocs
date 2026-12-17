@@ -6,9 +6,10 @@ import androidx.compose.runtime.LaunchedEffect
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.components.InlineSearchBackHandler
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchFocusReturnExpiry
 import com.rafaelpaula.beamdocs.documents.ui.list.components.inlineSearchBackStep
 
-/** Route-driven side effects of the documents screen: bulk move, filter entry and root reporting. */
+/** Route-driven side effects of the documents screen: bulk move, filter entry, root reporting and the end of a search's focus return. */
 @Composable
 internal fun DocumentsScreenEffects(
     binding: DocumentsScreenBinding,
@@ -23,6 +24,8 @@ internal fun DocumentsScreenEffects(
         }
     }
 
+    SearchFocusReturnExpiry(state.searchFocusReturn)
+
     LaunchedEffect(modes.showHomeEmptyWelcome) {
         onHomeEmptyChanged(modes.showHomeEmptyWelcome)
     }
@@ -35,9 +38,11 @@ internal fun DocumentsScreenEffects(
 }
 
 /**
- * Back behaviour of the documents screen, in the order the surfaces unwind (later registered wins):
- * selection, then the open search ([inlineSearchBackStep]: keyboard, then close), then the
- * drill-down or the route back target. ESC reaches the same handlers through the Back dispatcher.
+ * Back behaviour of the documents screen. Every step of an open search or a selection comes from
+ * [inlineSearchBackStep]: keyboard, then selection, then close (Rafael, 2026-12-17). The selection
+ * handler is registered last and wins while documents are selected, so it asks the same rule with
+ * the open search as input; then the drill-down or the route back target. ESC reaches the same
+ * handlers through the Back dispatcher.
  */
 @Composable
 internal fun DocumentsScreenBackHandlers(
@@ -65,10 +70,16 @@ internal fun DocumentsScreenBackHandlers(
         onClose = { binding.closeListSearch(state) }
     )
 
-    BackHandler(enabled = modes.isSelectionMode) {
-        state.moveRequest = null
-        binding.callbacks.onAction(DocumentsAction.ClearSelection)
-    }
+    InlineSearchBackHandler(
+        enabled = modes.isSelectionMode,
+        open = isSearchOverlayVisible(homeSearch) || isSearchOverlayVisible(folderSearch) || state.isSearchMode,
+        onClose = {},
+        selected = true,
+        onClearSelection = {
+            state.moveRequest = null
+            binding.callbacks.onAction(DocumentsAction.ClearSelection)
+        }
+    )
 
     BackHandler(
         enabled = !state.isSearchMode &&

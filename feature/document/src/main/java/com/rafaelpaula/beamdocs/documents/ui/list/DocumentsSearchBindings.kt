@@ -35,6 +35,12 @@ internal fun DocumentsScreenBinding.folderSearchBinding(
         }
     )
 
+/** The one open of a nested list's search bar: enters search mode and drops an old focus return. */
+internal fun DocumentsScreenState.openListSearch() {
+    searchFocusReturn.onOpened()
+    isSearchMode = true
+}
+
 /**
  * The one close of a nested list's search bar (a folder interior, Wszystkie / Ostatnie): leaves
  * search mode, clears the query and reports the close for the focus return. Arrow, Back and ESC

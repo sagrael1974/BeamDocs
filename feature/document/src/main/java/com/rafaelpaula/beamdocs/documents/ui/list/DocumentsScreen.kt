@@ -343,7 +343,7 @@ private fun DocumentsScreenTopBar(
                 overflowVisible = binding.forceDocumentList && modes.hasDocumentsForOverflow
             ),
             onNavigateBack = binding.onNavigateBack,
-            onSearchClick = { state.isSearchMode = true },
+            onSearchClick = state::openListSearch,
             onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
             searchFocusReturn = state.searchFocusReturn
         )

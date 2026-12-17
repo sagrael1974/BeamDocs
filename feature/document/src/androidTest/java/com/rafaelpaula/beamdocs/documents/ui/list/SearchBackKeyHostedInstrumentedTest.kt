@@ -22,6 +22,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -34,7 +35,8 @@ import org.junit.runner.RunWith
  * szukaj-b P4 smoke proof, hosted over the production route pieces and [DocumentsViewModel]
  * ([DocumentsHostedRouteScene]) with the device's REAL soft keyboard: Back is a key event through
  * the IME (Espresso), ESC a hardware key event. After every press the keyboard (window insets), the
- * query and Search are asserted. P4-AC2 (Start, nested list), P4-AC3 (M5 on Start), one P4-AC5 ESC
+ * query and Search are asserted. P4-AC2 (Start, nested list), P4-AC3 (keyboard, selection, close on
+ * Start and a nested list, Back and ESC), one P4-AC5 ESC
  * case and one P4-AC6 focus return. The full matrix is part B's. Synthetic documents only.
  */
 @RunWith(AndroidJUnit4::class)
@@ -62,19 +64,7 @@ class SearchBackKeyHostedInstrumentedTest {
 
     @Test
     fun p4Ac2NestedListKeyboardUpClosesInTwoBacksThenBackReturnsToStart() {
-        scene.start(folders = emptyList(), documents = DOCUMENTS, startOnHome = true)
-        composeRule.onNode(hasText(scene.string(R.string.home_view_all_short)), useUnmergedTree = true).performClick()
-        scene.settle()
-        val listRoute = scene.currentRoute()
-        assertTrue("a nested list is open: $listRoute", listRoute != START)
-        composeRule.onNode(
-            hasContentDescription(scene.string(R.string.search_documents_pro)) and
-                hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
-        ).performClick()
-        scene.settle()
-        field().performTextInput(QUERY)
-        scene.settle()
-        awaitKeyboard(true)
+        val listRoute = openNestedSearchAndType()
         backKey()
         assertStep("nested Back 1 hides the keyboard", keyboard = false, open = true, query = QUERY, nested = true)
         backKey()
@@ -85,19 +75,50 @@ class SearchBackKeyHostedInstrumentedTest {
     }
 
     @Test
-    fun p4Ac3M5SelectionThenKeyboardThenCloseOnStart() {
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnStartWithBack() {
         openStartSearchAndType()
-        composeRule.onNode(hit(2L)).performTouchInput { longClick() }
+        keyboardSelectionClose(nested = false, press = ::backKey)
+    }
+
+    @Test
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnStartWithEsc() {
+        openStartSearchAndType()
+        keyboardSelectionClose(nested = false, press = ::escKey)
+    }
+
+    @Test
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnANestedListWithBack() {
+        openNestedSearchAndType()
+        keyboardSelectionClose(nested = true, press = ::backKey)
+    }
+
+    @Test
+    fun p4Ac3M5KeyboardThenSelectionThenCloseOnANestedListWithEsc() {
+        openNestedSearchAndType()
+        keyboardSelectionClose(nested = true, press = ::escKey)
+    }
+
+    /**
+     * Rafael 2026-12-17 ("Klawiatura wszędzie"): with a selection and the keyboard up, press 1 hides
+     * the keyboard and keeps the selection, press 2 clears the selection, press 3 closes.
+     */
+    private fun keyboardSelectionClose(nested: Boolean, press: () -> Unit) {
+        composeRule.onNode(hit(2L, nested)).performTouchInput { longClick() }
         scene.settle()
-        assertEquals("one hit selected", setOf(2L), selectedHits())
-        assertTrue("M5 needs the keyboard up with the selection", imeVisible())
-        backKey()
-        assertEquals("Back 1 clears the selection", emptySet<Long>(), selectedHits())
-        assertStep("Back 1 keeps the keyboard and Search", keyboard = true, open = true, query = QUERY)
-        backKey()
-        assertStep("Back 2 hides the keyboard, Search stays", keyboard = false, open = true, query = QUERY)
-        backKey()
-        assertStep("Back 3 closes", keyboard = false, open = false, query = "")
+        if (!imeVisible()) {
+            field().performClick()
+            scene.settle()
+        }
+        assertEquals("one hit selected", setOf(2L), selectedHits(nested))
+        awaitKeyboard(true)
+        press()
+        assertStep("press 1 hides the keyboard", keyboard = false, open = true, query = QUERY, nested = nested)
+        assertEquals("press 1 keeps the selection", setOf(2L), selectedHits(nested))
+        press()
+        assertEquals("press 2 clears the selection", emptySet<Long>(), selectedHits(nested))
+        assertStep("press 2 keeps Search", keyboard = false, open = true, query = QUERY, nested = nested)
+        press()
+        assertStep("press 3 closes", keyboard = false, open = false, query = "", nested = nested)
     }
 
     @Test
@@ -122,6 +143,22 @@ class SearchBackKeyHostedInstrumentedTest {
         field().performTextInput(QUERY)
         scene.settle()
         awaitKeyboard(true)
+    }
+
+    private fun openNestedSearchAndType(): String? {
+        scene.start(folders = emptyList(), documents = DOCUMENTS, startOnHome = true)
+        scene.openList(DocumentListFilter.ALL)
+        val listRoute = scene.currentRoute()
+        assertTrue("a nested list is open: $listRoute", listRoute != START)
+        composeRule.onNode(
+            hasContentDescription(scene.string(R.string.search_documents_pro)) and
+                hasAnyAncestor(hasTestTag(DocumentListTestTags.TopBar))
+        ).performClick()
+        scene.settle()
+        field().performTextInput(QUERY)
+        scene.settle()
+        awaitKeyboard(true)
+        return listRoute
     }
 
     private fun startField(): SemanticsMatcher =
@@ -168,11 +205,16 @@ class SearchBackKeyHostedInstrumentedTest {
 
     private fun inOverlay(): SemanticsMatcher = hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay))
 
-    private fun hit(id: Long): SemanticsMatcher = inOverlay() and (hasTestTag(DocumentListTestTags.card(id)) or
-        (hasTestTag(DocumentListTestTags.HomeRecentCard) and hasAnyDescendant(hasText("Document $id", substring = true))))
+    private fun hit(id: Long, nested: Boolean): SemanticsMatcher =
+        if (nested) {
+            hasTestTag(DocumentListTestTags.card(id))
+        } else {
+            inOverlay() and (hasTestTag(DocumentListTestTags.card(id)) or
+                (hasTestTag(DocumentListTestTags.HomeRecentCard) and hasAnyDescendant(hasText("Document $id", substring = true))))
+        }
 
-    private fun selectedHits(): Set<Long> = IDS.filter { id ->
-        scene.count(isSelected() and (hit(id) or hasAnyAncestor(hit(id)))) > 0
+    private fun selectedHits(nested: Boolean): Set<Long> = IDS.filter { id ->
+        scene.count(isSelected() and (hit(id, nested) or hasAnyAncestor(hit(id, nested)))) > 0
     }.toSet()
 
     private companion object {
