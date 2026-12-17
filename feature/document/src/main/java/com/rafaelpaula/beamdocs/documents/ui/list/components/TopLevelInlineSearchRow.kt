@@ -199,7 +199,8 @@ private fun SearchFieldIconButton(
         onClick = onClick,
         modifier = Modifier.size(BeamUi.minTouchTarget)
     ) {
-        // The clear X: 14 dp inside a visible 28 dp circle in both modes (Szukaj in B); its target stays 48 dp.
+        // Redesign B only: the clear X is 14 dp inside a visible 28 dp circle, light and dark (Szukaj in B); QP passes no
+        // circle and draws the bare X. The target stays 48 dp.
         if (circle != null) {
             Box(
                 modifier = Modifier
