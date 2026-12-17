@@ -68,7 +68,7 @@ data class DocumentsRouteChrome(
     val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None
 )
 
-/** The search report of a destination that has no full-screen search, such as a folder's list. */
+/** The search report of a destination without the full-screen search: the nested document list. */
 val NoSearchOverlay: (Boolean) -> Unit = {}
 
 /** Everywhere this route can send the user. */

@@ -588,8 +588,9 @@ Start is the scanner hub and first screen:
     brings the tabs back over another entry's open search and a late open
     report never hides them on the next tab; (iv) the report is not saved: a
     recreated destination reports again from its restored query. Nested search
-    (a folder's documents) is an in-place field, not the overlay, and keeps the
-    tabs; its destination passes `NoSearchOverlay`. *Consumers:* the Start and
+    (the `DOCUMENT_LIST` destination: a folder's documents or a filtered list)
+    is an in-place field, not the overlay, and keeps the tabs; that destination
+    passes `NoSearchOverlay`. *Consumers:* the Start and
     Dokumenty destinations (`DocumentListDestinations.kt`), the shell
     (`AppShellUiState.SearchOverlayReports`, `deriveBottomShellState`).
     *Tests:* `SearchOverlayReportsTest`, `SearchOverlayOwnershipInstrumentedTest`,

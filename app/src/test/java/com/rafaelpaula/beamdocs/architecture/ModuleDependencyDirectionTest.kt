@@ -1156,6 +1156,7 @@ class ModuleDependencyDirectionTest {
             "$DOCUMENT_LIST_PACKAGE.DocumentsCurrentEntry",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRoute",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRouteChrome",
+            "$DOCUMENT_LIST_PACKAGE.NoSearchOverlay",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRouteEntry",
             "$DOCUMENT_LIST_PACKAGE.DocumentsRouteNavigation",
             "$DOCUMENT_LIST_PACKAGE.DocumentsTopLevelMode",

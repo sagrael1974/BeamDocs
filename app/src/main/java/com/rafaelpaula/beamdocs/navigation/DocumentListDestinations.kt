@@ -164,7 +164,7 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                         currentEntry = navController.documentsCurrentEntry(backStackEntry),
                         importPdfEnabled = chrome.importPdfEnabled,
                         onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
-                        // Nested search is an in-place field, not the overlay: the tabs stay.
+                        // The nested list (a folder's documents or a filter) searches in place: the tabs stay.
                         onSearchOverlayChanged = NoSearchOverlay,
                         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                     ),
