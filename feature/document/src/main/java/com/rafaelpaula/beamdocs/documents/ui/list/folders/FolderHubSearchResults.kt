@@ -12,8 +12,8 @@ import com.rafaelpaula.beamdocs.documents.ui.list.folders.content.folderHubSearc
 
 /**
  * Folder search results as the search overlay shows them. The overlay owns the field and Back,
- * and the root hub underneath keeps reporting its own state, so this list only renders results
- (its folder rows have no selection and no swipe since Rafael D3, 2026-12-17).
+ * and the root hub underneath keeps reporting its own state, so this list only renders results;
+ * its folder rows have no selection and no swipe (Rafael D3, 2026-12-17).
  */
 @Composable
 internal fun FolderHubSearchResults(

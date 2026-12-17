@@ -1191,7 +1191,7 @@ Invariants:
    and every other Quiet Professional screen. Since S3-B1 the Dokumenty sweep
    covers the text buttons (default Material content colour is `colorScheme.primary`)
    of the folder hub header and the create-folder sheet
-   and the filtered-empty "show all", the selection count chip, the section header title default and the
+   and the filtered-empty "show all", the section header title default and the
    rename dialog's focused label; fills, spinners, radio and check controls and
    the decorative folder hint icon keep `primary`.
 

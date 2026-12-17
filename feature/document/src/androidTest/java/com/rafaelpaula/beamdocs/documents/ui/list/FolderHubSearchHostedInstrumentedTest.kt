@@ -242,9 +242,10 @@ class FolderHubSearchHostedInstrumentedTest {
         assertEquals("$phase: Search stays", 1, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
         assertEquals("$phase: the query stays", 1, scene.count(hasSetTextAction() and hasText(QUERY) and
             hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField))))
-        assertFalse("$phase: not selected", rowDescription(GAMMA_NAME).contains(scene.string(R.string.cd_document_selected)))
-        assertEquals("$phase: no selection bar", 0, scene.count(hasContentDescription(scene.string(R.string.folder_selection_more))))
-        assertEquals("$phase: no swipe action", 0, scene.count(hasText(scene.string(R.string.folder_swipe_options))))
+        val config = row(GAMMA_NAME).fetchSemanticsNode().config
+        assertTrue("$phase: not selected", config.getOrNull(SemanticsProperties.Selected) != true)
+        assertFalse("$phase: no long-click action", config.contains(SemanticsActions.OnLongClick))
+        assertEquals("$phase: no selection count", 0, scene.count(hasText(composeRule.activity.getString(R.string.selection_count, 1))))
         assertEquals("$phase: the row did not move", resting, row(GAMMA_NAME).fetchSemanticsNode().boundsInRoot)
     }
 
@@ -362,9 +363,6 @@ class FolderHubSearchHostedInstrumentedTest {
 
     private fun resultsList(): SemanticsNodeInteraction =
         composeRule.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchOverlay)))
-
-    private fun rowDescription(name: String): String =
-        row(name).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString()
 
     /**
      * The options sheet is open for [name] with its [documents] count: the header lines are siblings of
