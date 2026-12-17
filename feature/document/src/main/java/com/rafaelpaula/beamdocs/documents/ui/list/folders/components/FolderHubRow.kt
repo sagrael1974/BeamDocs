@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -169,7 +168,7 @@ private fun FolderHubItemSurface(
             )
             // A long press or a sideways drag ends without a click: no selection, no swipe (D3).
             // Main pass, after `clickable`: the three dots, a child, still answer a slow press.
-            .noClickAfterLongPressOrDrag(PointerEventPass.Main)
+            .noClickAfterLongPressOrDrag()
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = cardDescription

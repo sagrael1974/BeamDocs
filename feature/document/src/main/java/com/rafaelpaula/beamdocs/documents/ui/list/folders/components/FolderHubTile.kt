@@ -162,8 +162,8 @@ internal fun FolderHubNewFolderTile(
                     )
                 )
             }
-            .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
+            .noClickAfterLongPressOrDrag()
             .testTag(FolderHubTestTags.NewFolder)
             .padding(BeamUi.space12)
     ) {
@@ -204,8 +204,8 @@ private fun FolderHubTileFrame(
             .heightIn(min = FolderTileMinHeight)
             .clip(FolderTileShape)
             .background(tone.container)
-            .noClickAfterLongPressOrDrag()
             .clickable(role = Role.Button, onClick = onClick)
+            .noClickAfterLongPressOrDrag()
             .semantics { contentDescription = description }
     ) {
         // Sheet R8 b: the squircle at the top, name and count as one block at the bottom (the
@@ -289,19 +289,16 @@ private fun FolderHubTileCount(countText: String, tone: BeamFolderTone, isPinned
  * the semantics click and the keyboard are untouched. Search's folder rows use it too (szukaj-b P3,
  * Rafael D3 2026-12-17), so a tile and a row answer a long press the same way.
  *
- * With [pass] [PointerEventPass.Initial] (the tile) it is placed before `clickable` and consumes the
- * up before any child sees it, a child button included. With [PointerEventPass.Main] (Search's row)
- * it is placed after `clickable`: the Main pass reaches a child button first, so a slow press on the
- * row's three dots still opens them, and then this modifier before `clickable`.
+ * One placement for every caller: after `clickable`, in the Main pass. The Main pass reaches a child
+ * first, so a slow press on a tile's or a row's three dots still opens them (Rafael 2026-12-17,
+ * "Napraw kafle w tym PR"), and then this modifier, before the `clickable` placed ahead of it.
  */
-internal fun Modifier.noClickAfterLongPressOrDrag(
-    pass: PointerEventPass = PointerEventPass.Initial
-): Modifier = pointerInput(pass) {
+internal fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
         var cancelled = false
         while (true) {
-            val event = awaitPointerEvent(pass)
+            val event = awaitPointerEvent(PointerEventPass.Main)
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) cancelled = true
             if (change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) {
