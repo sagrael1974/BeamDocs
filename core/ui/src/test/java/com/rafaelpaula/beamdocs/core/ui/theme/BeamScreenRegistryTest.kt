@@ -45,7 +45,8 @@ class BeamScreenRegistryTest {
         assertTrue("Dokumenty and its nested list route are registered since S3-B1", BeamScreen.Folders in RedesignBScreens)
         assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Folders))
         assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.DocumentList))
-        assertEquals(BeamDesign.QuietProfessional, beamDesignFor(BeamScreen.Search))
+        // Search is B since `szukaj-b-screen` (2026-12-17); its overlay keeps its one wrapper.
+        assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Search))
         // Detail is B since `podglad-b-screen`; the editor it hosts renders Detail's design, so FillSign stays unregistered.
         assertEquals(BeamDesign.RedesignB, beamDesignFor(BeamScreen.Detail))
         assertEquals(BeamDesign.QuietProfessional, beamDesignFor(BeamScreen.FillSign))

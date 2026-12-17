@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * The local calendar day a document list is presented against.
@@ -72,7 +73,14 @@ sealed interface DocumentListItem {
 
     sealed interface Header : DocumentListItem
 
-    data class Document(val document: DocumentUiModel) : DocumentListItem {
+    /**
+     * [cardDate] is the date a flat search result shows on its card (Szukaj in B); null on every
+     * list that groups under headings.
+     */
+    data class Document(
+        val document: DocumentUiModel,
+        val cardDate: DocumentCardDate? = null
+    ) : DocumentListItem {
         override val key: String get() = "$DOCUMENT_KEY_PREFIX${document.id}"
     }
 
@@ -181,6 +189,66 @@ internal fun documentListGapBefore(previous: DocumentListItem?, current: Documen
         previous is DocumentListItem.Header -> DocumentListGap.HeaderToCard
         else -> DocumentListGap.BetweenRows
     }
+
+/**
+ * The date on a search result's card: a day and how it reads relative to today. Like a heading it
+ * carries no words; they are resolved at render time.
+ */
+data class DocumentCardDate(
+    val day: LocalDate,
+    val relativeDay: DocumentListRelativeDay
+)
+
+/** Which date a flat search result shows: the one its list is sorted by. */
+internal enum class DocumentCardDateSource {
+    DateAdded,
+    DocumentDate
+}
+
+/**
+ * The one owner of the card-date rule (Szukaj in B, 2026-12-17): the document date under the two
+ * document-date sorts, the date added under every other sort and under the Recent quick filter,
+ * which re-sorts by date added. Dokumenty always sorts by date added and asks for [DateAdded].
+ */
+internal fun documentCardDateSource(sortOrder: SortOrder, quickFilter: QuickFilter?): DocumentCardDateSource =
+    if (documentListGrouping(sortOrder, quickFilter) == DocumentListGrouping.UndatedDocumentDate) {
+        DocumentCardDateSource.DocumentDate
+    } else {
+        DocumentCardDateSource.DateAdded
+    }
+
+/**
+ * The date added is read in the list's local zone; a document date is its own calendar day and is
+ * never shifted by a zone. A document without a document date under [DocumentCardDateSource.DocumentDate]
+ * shows no date.
+ */
+internal fun documentCardDateOf(
+    document: DocumentUiModel,
+    source: DocumentCardDateSource,
+    dateContext: DocumentListDateContext
+): DocumentCardDate? {
+    val day = when (source) {
+        DocumentCardDateSource.DateAdded -> dateContext.localDayOf(document.createdAtMillis)
+        // The stored value is the start of the document's own day in UTC; a local zone west of UTC
+        // would read it as the day before.
+        DocumentCardDateSource.DocumentDate -> document.documentDateMillis?.let {
+            Instant.ofEpochMilli(it).atOffset(ZoneOffset.UTC).toLocalDate()
+        }
+    } ?: return null
+    return DocumentCardDate(day = day, relativeDay = relativeDayOf(day, dateContext.today))
+}
+
+/**
+ * The rows of the search overlay: flat, in the order given, each card with its date. It never
+ * reorders, drops or adds a document and adds no heading.
+ */
+internal fun buildSearchResultItems(
+    documents: List<DocumentUiModel>,
+    source: DocumentCardDateSource,
+    dateContext: DocumentListDateContext
+): List<DocumentListItem> = documents.map { document ->
+    DocumentListItem.Document(document, cardDate = documentCardDateOf(document, source, dateContext))
+}
 
 /** Documents plus their prepared rows, so Compose never re-derives the grouping rule. */
 internal data class DocumentListData(

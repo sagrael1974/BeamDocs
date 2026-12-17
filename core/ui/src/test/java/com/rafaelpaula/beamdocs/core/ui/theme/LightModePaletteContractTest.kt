@@ -360,6 +360,30 @@ class LightModePaletteContractTest {
         assertTrue("Expected contrast >= $minimum but was $actual", actual >= minimum)
     }
 
+    /**
+     * Redesign B's search field (Szukaj in B, P2-AC2, SR-10): both outlines reach 3:1 against the
+     * page and the field, and the clear X reaches 3:1 on its visible circle, light and dark.
+     */
+    @Test
+    fun redesignBSearchFieldOutlinesAndClearXReachThreeToOne() {
+        listOf("light" to RedesignBPaletteLight, "dark" to RedesignBPaletteDark).forEach { (mode, palette) ->
+            val colors = palette.searchFieldColors(strongRestBorder = true, clearCircle = true)
+            val circle = requireNotNull(colors.clearCircle)
+            listOf("rest" to colors.border, "focused" to colors.focusedBorder).forEach { (state, border) ->
+                listOf("page" to palette.bg, "field" to colors.container).forEach { (against, color) ->
+                    val ratio = contrastRatio(color, border.compositeOver(color))
+                    assertTrue("B $state outline vs $against in $mode must reach 3:1, was $ratio", ratio >= 3.0)
+                }
+            }
+            val xRatio = contrastRatio(circle, colors.icon.compositeOver(circle))
+            assertTrue("B clear X on its circle in $mode must reach 3:1, was $xRatio", xRatio >= 3.0)
+            listOf("text" to colors.text, "placeholder" to colors.placeholder).forEach { (role, color) ->
+                val ratio = contrastRatio(colors.container, color.compositeOver(colors.container))
+                assertTrue("B search $role in $mode must reach 4.5:1, was $ratio", ratio >= 4.5)
+            }
+        }
+    }
+
     private fun contrastRatio(first: Color, second: Color): Double {
         val lighter = maxOf(first.luminance(), second.luminance()).toDouble()
         val darker = minOf(first.luminance(), second.luminance()).toDouble()

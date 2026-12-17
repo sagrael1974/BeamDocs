@@ -57,14 +57,14 @@ import org.junit.runner.RunWith
  * `DocumentsRoute` binding of the Dokumenty entry inside its `BeamScreenTheme(BeamScreen.Folders)`
  * under a root theme in the Quiet Professional default, over the in-memory fakes. Emulator
  * `BeamDocs_D1` only, synthetic documents and folders. Every expected colour is a hex literal from
- * `docs/design.md` (`redesignB`, and Quiet Professional `colors` for Search), never read from the
+ * `docs/design.md` (`redesignB`, the page under Search included), never read from the
  * registry or a palette.
  *
  * Points, light and dark: the page background below the content in each state (both segments, the
  * folder hub, a folder's documents, loading, the empty states, the filtered-empty state and the
  * error state); the fill of a selected row; the on-surface ink of a document title and a folder
  * name; the text button that reads `primary-label` (filtered-empty "show all"); the error state's
- * retry button; and the Search overlay over Dokumenty, which stays Quiet Professional. The overlay's
+ * retry button; and the Search overlay over Dokumenty, which renders Redesign B since `szukaj-b-screen`. The overlay's
  * visibility report (`onSearchOverlayChanged`) is not wired by this scene: the app's Dokumenty
  * destination wires it (`DocumentListDestinations.kt`, szukaj-b P1) and Start's report test covers the
  * host file `DocumentsSearchOverlayHost.kt`.
@@ -182,7 +182,7 @@ class DocumentsDokumentyBInstrumentedTest {
     }
 
     @Test
-    fun searchOverDokumentyStaysQuietProfessional() {
+    fun searchOverDokumentyRendersRedesignB() {
         show(folderSearch = true)
         composeRule.onNodeWithTag(DocumentListTestTags.SegmentFolders).performClick()
         scene.settle()
@@ -194,7 +194,8 @@ class DocumentsDokumentyBInstrumentedTest {
             composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
             scene.settle()
             val overlay = composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).fetchSemanticsNode().boundsInRoot
-            val expected = if (dark) QP_BACKGROUND_DARK else QP_BACKGROUND_LIGHT
+            // Search renders Redesign B since `szukaj-b-screen` (2026-12-17).
+            val expected = if (dark) B_PAGE_DARK else B_PAGE_LIGHT
             assertPixel("$chosen overlay background", expected, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
             composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
             scene.settle()
@@ -299,9 +300,10 @@ class DocumentsDokumentyBInstrumentedTest {
             onSurface = Color(0xFFE8EBF2), primary = Color(0xFF3D6BF0), primaryLabel = Color(0xFF9DB8FF)
         )
 
-        /** Quiet Professional `colors.background` (light and dark) in `docs/design.md`. */
-        val QP_BACKGROUND_LIGHT = Color(0xFFF5F7FA)
-        val QP_BACKGROUND_DARK = Color(0xFF090D12)
+        /** Redesign B `background` (light and dark) in `docs/design.md`, the page under Search. */
+        val B_PAGE_LIGHT = Color(0xFFF2F5FC)
+        val B_PAGE_DARK = Color(0xFF0C0F17)
+
 
         /** 1 and 3 unfiled, 1 and 2 important; 2, 4 and 5 in Alpha. */
         fun seed(): List<DocumentItem> = listOf(

@@ -304,6 +304,8 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
         fun result(documents: List<DocumentUiModel>, query: String, allInLibrary: Int = this.documents.size): DocumentsUiState =
             DocumentsUiState.Success(
                 documents = documents,
+                // As the library stream fills it: the overlay draws a query's results from here (Szukaj in B).
+                searchResultItems = if (query.isNotBlank()) documents.map { DocumentListItem.Document(it) } else emptyList(),
                 homeViewCounts = HomeViewCounts(all = allInLibrary),
                 identity = requestedIdentityOf(entry, filters(query))
             )

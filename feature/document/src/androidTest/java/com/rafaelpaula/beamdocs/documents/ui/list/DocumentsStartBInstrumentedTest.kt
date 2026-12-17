@@ -53,7 +53,7 @@ import org.junit.runner.RunWith
  * Start in Redesign B (step 2 slice 2.1): the production `DocumentsScreen` of Start inside its
  * `BeamScreenTheme(BeamScreen.Start)` under the default root theme, with a controlled state.
  * Emulator `BeamDocs_D1` only, synthetic documents. Every expected colour is a hex literal from
- * `docs/design.md` (`redesignB`, and the Quiet Professional `colors` for Search), never read from
+ * `docs/design.md` (`redesignB`, the page under Search included), never read from
  * the registry or a palette, so a wrong pick cannot move the expectation.
  *
  * Points per AC1, light and dark: the page background beside a card, the card's `surface`, its
@@ -61,7 +61,7 @@ import org.junit.runner.RunWith
  * a selected card (`BeamStateLayer.selectedContainerSoft`: `surface` blended halfway to
  * `selected-container`) and the due-date tile (2.2); the card-shaped skeleton (`groupInset` with its
  * alpha on the page), the empty state and the error state with exactly one `RetryClick`; the Search
- * overlay over Start in Quiet Professional, its visibility report, and no "no results" message
+ * overlay over Start in Redesign B, its visibility report, and no "no results" message
  * while the query result is loading or failed. Text and links read `primary-label` (D4d), not the
  * `primary` fill: the "view all" link of the recent section and the empty Start's Import PDF label.
  */
@@ -208,7 +208,7 @@ class DocumentsStartBInstrumentedTest {
     }
 
     @Test
-    fun searchOverStartStaysQuietProfessionalAndReportsItsVisibility() {
+    fun searchOverStartRendersRedesignBAndReportsItsVisibility() {
         setScene()
         MODES.forEach { (chosen, dark) ->
             update { mode = chosen; hosted = true; query = "" }
@@ -222,7 +222,8 @@ class DocumentsStartBInstrumentedTest {
             composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
             assertEquals("$chosen report with the field released", true, overlayReports.last())
             val overlay = bounds(composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay))
-            val expected = if (dark) QP_BACKGROUND_DARK else QP_BACKGROUND_LIGHT
+            // Search renders Redesign B since `szukaj-b-screen` (2026-12-17).
+            val expected = (if (dark) B_DARK else B_LIGHT).background
             assertPixel("$chosen overlay background", expected, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
 
             update { hosted = false }
@@ -245,7 +246,7 @@ class DocumentsStartBInstrumentedTest {
             }
             assertEquals("$state report", true, overlayReports.last())
             val overlay = bounds(composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay))
-            assertPixel("$state overlay background", QP_BACKGROUND_LIGHT, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
+            assertPixel("$state overlay background", B_LIGHT.background, capture(), overlay.center.x, overlay.bottom - 24.dp.px)
         }
     }
 
@@ -414,9 +415,6 @@ class DocumentsStartBInstrumentedTest {
             unfiledCircle = Color(0xFF262B38)
         )
 
-        /** Quiet Professional `colors.background` (light and dark) in `docs/design.md`. */
-        val QP_BACKGROUND_LIGHT = Color(0xFFF5F7FA)
-        val QP_BACKGROUND_DARK = Color(0xFF090D12)
 
         /** [total] above the three rows makes the recent section offer "view all". */
         fun success(total: Int = Documents.size) = DocumentsUiState.Success(

@@ -38,6 +38,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamDocumentRowStyle
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.DocumentMarkerPosition
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardDate
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 
@@ -54,6 +55,30 @@ internal fun HomeDocumentCard(
     metrics: DocumentCardMetrics = DocumentCardMetrics(),
     selection: DocumentCardSelection = DocumentCardSelection(),
     reminder: DocumentReminderUiModel? = null,
+    presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
+    showSeparatorAbove: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    HomeDocumentCard(
+        document = document,
+        callbacks = callbacks,
+        status = DocumentCardStatus(reminder = reminder),
+        metrics = metrics,
+        selection = selection,
+        presentation = presentation,
+        showSeparatorAbove = showSeparatorAbove,
+        modifier = modifier
+    )
+}
+
+/** As above, with the card's [status]: a flat search result forwards its date here. */
+@Composable
+internal fun HomeDocumentCard(
+    document: DocumentUiModel,
+    callbacks: DocumentCardCallbacks,
+    status: DocumentCardStatus,
+    metrics: DocumentCardMetrics = DocumentCardMetrics(),
+    selection: DocumentCardSelection = DocumentCardSelection(),
     presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
     showSeparatorAbove: Boolean = false,
     modifier: Modifier = Modifier
@@ -103,8 +128,9 @@ internal fun HomeDocumentCard(
                     callbacks = callbacks,
                     metrics = metrics,
                     selection = selection,
-                    reminder = reminder,
-                    presentation = presentation
+                    reminder = status.reminder,
+                    presentation = presentation,
+                    date = status.date
                 )
             }
         }
@@ -131,7 +157,8 @@ internal fun HomeDocumentRow(
     metrics: DocumentCardMetrics = DocumentCardMetrics(),
     selection: DocumentCardSelection = DocumentCardSelection(),
     reminder: DocumentReminderUiModel? = null,
-    presentation: DocumentCardPresentation = DocumentCardPresentation.Standard
+    presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
+    date: DocumentCardDate? = null
 ) {
     val style = BeamDocumentRowStyle.current()
     val isCard = style.isCard
@@ -195,6 +222,7 @@ internal fun HomeDocumentRow(
             reminder = reminder,
             showFavoriteMarker = showStar && !starAtEnd,
             presentation = presentation,
+            date = date,
             modifier = Modifier.weight(1f)
         )
         if (starAtEnd) {

@@ -31,9 +31,9 @@ import org.junit.runner.RunWith
  * Emulator `BeamDocs_D1` (API 34) only, no text or data. The root is the production default,
  * `ScannerAppTheme` without a design (Quiet Professional).
  *
- * - [startRendersRedesignBAndNestedSearchQuietProfessional]: under Start, Dokumenty (`Folders`) and the
+ * - [startAndTheSearchNestedInItRenderRedesignB]: under Start, Dokumenty (`Folders`) and the
  *   nested document list (`DocumentList`) and Terminy (`Reminders`) the scheme roles, typography,
- *   shapes and `BeamColors.current` are Redesign B; Search nested in Start is Quiet Professional again
+ *   shapes and `BeamColors.current` are Redesign B; Search nested in Start is Redesign B too since `szukaj-b-screen`
  *   (roles compared, a nested `MaterialTheme` copies the scheme), in light and dark, and the content
  *   colour is each design's `onBackground`.
  * - [anUnregisteredScreenReadsTheParentInstances]: a screen outside the registry (`Favorites`), and Start inside
@@ -110,13 +110,14 @@ class BeamScreenThemeInstrumentedTest {
     }
 
     @Test
-    fun startRendersRedesignBAndNestedSearchQuietProfessional() {
+    fun startAndTheSearchNestedInItRenderRedesignB() {
         setStartWithSearch()
         listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true).forEach { (chosen, dark) ->
             update { mode.value = chosen }
             assertDesign("root $chosen", quietProfessional(dark), ROOT)
             assertDesign("Start $chosen", redesignB(dark), START)
-            assertDesign("Search in Start $chosen", quietProfessional(dark), SEARCH)
+            // Search is Redesign B since `szukaj-b-screen` (2026-12-17).
+            assertDesign("Search in Start $chosen", redesignB(dark), SEARCH)
             assertDesign("Dokumenty (Folders) $chosen", redesignB(dark), FOLDERS)
             assertDesign("Document list $chosen", redesignB(dark), DOCUMENT_LIST)
             assertDesign("Terminy (Reminders) $chosen", redesignB(dark), REMINDERS)
@@ -124,7 +125,7 @@ class BeamScreenThemeInstrumentedTest {
             assertEquals("Dokumenty content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Dokumenty", FOLDERS).content)
             assertEquals("Document list content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Document list", DOCUMENT_LIST).content)
             assertEquals("Start content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Start", START).content)
-            assertEquals("Search content colour $chosen", quietProfessional(dark).scheme.onBackground, snapshot("Search", SEARCH).content)
+            assertEquals("Search content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Search", SEARCH).content)
         }
     }
 
@@ -143,7 +144,9 @@ class BeamScreenThemeInstrumentedTest {
         }
         listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { chosen ->
             update { mode.value = chosen }
-            listOf(UNREGISTERED, SEARCH_AT_ROOT).forEach { key -> assertSameInstances("$chosen $key", ROOT, key) }
+            assertSameInstances("$chosen $UNREGISTERED", ROOT, UNREGISTERED)
+            // Search is registered since `szukaj-b-screen`: at the root it provides Redesign B.
+            assertDesign("$chosen $SEARCH_AT_ROOT", redesignB(chosen == ThemeMode.DARK), SEARCH_AT_ROOT)
             assertSameInstances("$chosen $START_IN_START", START, START_IN_START)
         }
     }
@@ -212,7 +215,7 @@ class BeamScreenThemeInstrumentedTest {
         listOf(ThemeMode.DARK to true, ThemeMode.LIGHT to false, ThemeMode.DARK to true).forEach { (chosen, dark) ->
             update { mode.value = chosen }
             assertDesign("Start after switch to $chosen", redesignB(dark), START)
-            assertDesign("Search after switch to $chosen", quietProfessional(dark), SEARCH)
+            assertDesign("Search after switch to $chosen", redesignB(dark), SEARCH)
         }
     }
 

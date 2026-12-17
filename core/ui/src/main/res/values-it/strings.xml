@@ -642,13 +642,10 @@
     <string name="folders_empty_body_with_documents">Crea una cartella per raggruppare i documenti.</string>
     <string name="folders_empty_create_first_folder">Crea cartella</string>
     <string name="folder_search_placeholder">Cerca cartelle e documenti</string>
-    <string name="folders_search_empty_title">Nessun risultato</string>
-    <string name="folders_search_empty_body">Nessuna cartella o documento corrisponde a "%1$s".</string>
     <string name="folders_search_create_folder_from_query">Crea cartella "%1$s"</string>
     <string name="folder_created_announcement">Cartella %1$s creata</string>
     <string name="error_folder_create_from_search_invalid">Usa un nome cartella con lettere o numeri.</string>
     <string name="folders_search_folders_section">Cartelle</string>
-    <string name="folders_search_documents_section">Documenti</string>
     <string name="folders_search_documents_min_length_hint">Digita un altro carattere per cercare documenti.</string>
     <string name="folders_search_documents_searching">Ricerca documenti…</string>
     <string name="folders_section_pinned">Fissate</string>

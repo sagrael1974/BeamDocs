@@ -1582,6 +1582,21 @@ Start / Home:
   button only empties the text and keeps the field open. System Back on a
   focused field releases focus first and on an unfocused open field closes it;
   while the soft keyboard is visible, the IME takes the first Back.
+- **2026-12-17, Search overlay in Redesign B (`szukaj-b-screen`, Rafael; supersedes
+  the 52 dp hairline look above for B hosts):** under Redesign B the field is a
+  pill of at least 60 dp on `surface`, outlined 1 dp `outline-strong` at rest and
+  2 dp `focused-border` when focused (both 3:1), its text and placeholder in
+  `search-field-text` (17 / 24 / 600), the back arrow 22 dp and the X in `text`
+  ink; the clear X, 14 dp, sits in a visible
+  28 dp `surface-variant` circle in both modes inside its 48 dp target. One
+  owner: `beamSearchFieldStyle()` (`:core:ui`); Quiet Professional keeps the old
+  look (`labelLarge` text, 20 dp X). The nested search bar shares the field.
+  Results: count line (`labelLarge`, 14 / 20 / 600, `text-sub`, heading; 18 dp
+  under the field, 20 dp in, 10 dp above the first card, as the board), B cards
+  8 dp apart with the date after the page count (`4 str. · dzisiaj`; only such a
+  dated meta line may wrap to two lines, an ordinary card keeps one); no-results block: its tile 118 dp under the field, a 72 dp `surface-variant` tile
+  radius 22 with a 32 dp magnifier, the headline `search_empty_for_query`
+  (`headlineLarge`, Bricolage 26 / 32 / 800, wraps), and in Dokumenty the `Utwórz folder „…”` button.
 - Populated Start's header actions: left `Importuj PDF` using
   `BeamIcons.Import`, right Search using `BeamIcons.Search`, drawn on the header
   background through `TopActionPill` (no capsule; 24dp `textPrimary` icons, both

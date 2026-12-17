@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,17 +41,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSearchFieldColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.searchFieldColors
+import com.rafaelpaula.beamdocs.core.ui.theme.beamSearchFieldStyle
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 
 /**
@@ -72,7 +71,9 @@ internal fun TopLevelInlineSearchRow(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = BeamColors.current.searchFieldColors()
+    val style = beamSearchFieldStyle()
+    val colors = style.colors
+    val geometry = style.geometry
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -83,15 +84,15 @@ internal fun TopLevelInlineSearchRow(
             focusRequester.requestFocus()
         }
     }
-    val shape = RoundedCornerShape(BeamRadius.lg)
+    val shape = geometry.shape
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = BeamUi.searchFieldMinHeight)
+            .heightIn(min = geometry.minHeight)
             .clip(shape)
             .background(colors.container)
             .border(
-                width = BeamUi.borderHairline,
+                width = if (focused) geometry.focusedBorder else geometry.border,
                 color = if (focused) colors.focusedBorder else colors.border,
                 shape = shape
             )
@@ -101,13 +102,14 @@ internal fun TopLevelInlineSearchRow(
                 onClick = { focusRequester.requestFocus() }
             )
             .testTag(DocumentListTestTags.SearchField)
-            .padding(end = BeamUi.space4),
+            .padding(start = geometry.startPadding, end = geometry.endPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SearchFieldIconButton(
             icon = BeamIcons.Back,
             contentDescription = stringResource(R.string.cd_search_close),
             tint = colors.icon,
+            iconSize = geometry.backIcon,
             onClick = {
                 focusManager.clearFocus()
                 onClose()
@@ -128,7 +130,7 @@ internal fun TopLevelInlineSearchRow(
                     contentDescription = placeholder
                 },
             singleLine = true,
-            textStyle = BeamType.buttonLabel.copy(color = colors.text),
+            textStyle = style.text.copy(color = colors.text),
             cursorBrush = SolidColor(colors.cursor),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -137,6 +139,7 @@ internal fun TopLevelInlineSearchRow(
                     query = query,
                     placeholder = placeholder,
                     colors = colors,
+                    textStyle = style.text,
                     innerTextField = innerTextField
                 )
             }
@@ -150,6 +153,7 @@ internal fun TopLevelInlineSearchRow(
                 icon = BeamIcons.Close,
                 contentDescription = stringResource(R.string.cd_search_clear),
                 tint = colors.icon,
+                circle = colors.clearCircle,
                 onClick = {
                     onQueryChange("")
                     focusRequester.requestFocus()
@@ -164,6 +168,7 @@ private fun SearchFieldDecoration(
     query: String,
     placeholder: String,
     colors: BeamSearchFieldColors,
+    textStyle: TextStyle,
     innerTextField: @Composable () -> Unit
 ) {
     Box(contentAlignment = Alignment.CenterStart) {
@@ -171,7 +176,7 @@ private fun SearchFieldDecoration(
             // Two lines, so a long placeholder wraps at a large font scale instead of losing its end.
             Text(
                 text = placeholder,
-                style = BeamType.buttonLabel,
+                style = textStyle,
                 color = colors.placeholder,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -186,17 +191,37 @@ private fun SearchFieldIconButton(
     icon: ImageVector,
     contentDescription: String,
     tint: Color,
+    circle: Color? = null,
+    iconSize: Dp = BeamUi.iconMd,
     onClick: () -> Unit
 ) {
     IconButton(
         onClick = onClick,
         modifier = Modifier.size(BeamUi.minTouchTarget)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(BeamUi.iconMd)
-        )
+        // Redesign B only: the clear X is 14 dp inside a visible 28 dp circle, light and dark (Szukaj in B); QP passes no
+        // circle and draws the bare X. The target stays 48 dp.
+        if (circle != null) {
+            Box(
+                modifier = Modifier
+                    .size(BeamUi.searchClearCircle)
+                    .background(circle, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(BeamUi.searchClearIcon)
+                )
+            }
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(iconSize)
+            )
+        }
     }
 }

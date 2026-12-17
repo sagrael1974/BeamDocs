@@ -12,6 +12,11 @@ sealed class DocumentsUiState {
     data class Success(
         val documents: List<DocumentUiModel>,
         val listItems: List<DocumentListItem> = documents.map(DocumentListItem::Document),
+        /**
+         * [documents] as the search overlay shows them while a query applies: flat, each card with
+         * its date (Szukaj in B). Empty without a query; a nested list keeps [listItems].
+         */
+        val searchResultItems: List<DocumentListItem> = emptyList(),
         val homeViewCounts: HomeViewCounts = HomeViewCounts(),
         val reminderSummary: ReminderSummary? = null,
         val allReminders: List<DocumentReminderUiModel> = emptyList(),

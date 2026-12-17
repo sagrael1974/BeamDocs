@@ -38,6 +38,9 @@ internal object RedesignBType {
     /** The label inside an input card, PostScan's name field (`field-label`), not a Material 3 slot. */
     val fieldLabel: TextStyle = roboto(size = 13, lineHeight = 18, weight = 700)
 
+    /** The text typed into the search field (`search-field-text`, Szukaj in B), not a Material 3 slot. */
+    val searchFieldText: TextStyle = roboto(size = 17, lineHeight = 24, weight = 600)
+
     val typography: Typography = Typography(
         displayLarge = bricolage(40, 44, 800),
         displayMedium = bricolage(34, 40, 800),

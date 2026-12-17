@@ -131,7 +131,7 @@ internal fun rememberFolderHubContentState(
         remindersByDocumentId = remindersByDocumentId,
         selectableFolderIds = selectableFolderIds,
         showSearchGlobalEmpty = isSearchActive &&
-            search.uiState.documentSearchStatus == DocumentSearchStatus.Completed &&
+            folderSearchShowsNoResults(uiState = search.uiState, query = search.query) &&
             visibleFolderItems.isEmpty() &&
             visibleDocumentItems.isEmpty(),
         isFilterActionAvailable = shouldShowFolderFilterAction(
@@ -205,3 +205,10 @@ private fun rememberVisibleFolderItems(
         }
     }
 }
+
+/**
+ * "Brak wyników" and "Utwórz folder" belong to the query they were computed for (Szukaj in B,
+ * 2026-12-17): a completed result of an older query shows neither, until the new result arrives.
+ */
+internal fun folderSearchShowsNoResults(uiState: FolderHubSearchUiState, query: String): Boolean =
+    uiState.documentSearchStatus == DocumentSearchStatus.Completed && uiState.rawQuery == query
