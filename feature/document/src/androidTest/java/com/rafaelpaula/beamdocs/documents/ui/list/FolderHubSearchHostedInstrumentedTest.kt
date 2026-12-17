@@ -8,8 +8,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasAnySibling
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -159,7 +157,7 @@ class FolderHubSearchHostedInstrumentedTest {
         optionsOf(BETA_NAME).performClick()
         scene.settle()
         assertEquals("opening the options writes nothing", emptyList<String>(), scene.library.writes)
-        assertSheetFor(BETA_NAME, documents = 2)
+        scene.assertSheetFor(BETA_NAME, documents = 2)
         scene.dismissSheet()
         assertEquals("a dismissed sheet leaves nothing pending", 0, sheetCount())
 
@@ -227,7 +225,7 @@ class FolderHubSearchHostedInstrumentedTest {
             up()
         }
         scene.settle()
-        assertSheetFor(BETA_NAME, documents = 2)
+        scene.assertSheetFor(BETA_NAME, documents = 2)
         assertEquals("opening the options writes nothing", emptyList<String>(), scene.library.writes)
         assertEquals("Search stays under the sheet", 1, scene.count(hasTestTag(DocumentListTestTags.SearchOverlay)))
     }
@@ -368,14 +366,6 @@ class FolderHubSearchHostedInstrumentedTest {
      * The options sheet is open for [name] with its [documents] count: the header lines are siblings of
      * the sheet's Rename action, so the Search row and the hub tile underneath never count.
      */
-    private fun assertSheetFor(name: String, documents: Int) {
-        val rename = scene.string(R.string.rename)
-        val inSheet = hasAnySibling(hasText(rename) or hasAnyDescendant(hasText(rename)))
-        assertEquals("the sheet is for $name", 1, scene.count(hasText(name) and inSheet))
-        assertEquals("the sheet counts $documents documents", 1,
-            scene.count(hasText(scene.plural(R.plurals.folder_document_count, documents)) and inSheet))
-    }
-
     private fun segmentFolders(): SemanticsNodeInteraction = composeRule.onNodeWithTag(DocumentListTestTags.SegmentFolders)
 
     private fun tile(id: Long): SemanticsNodeInteraction = composeRule.onNodeWithTag(FolderHubTestTags.tile(id))

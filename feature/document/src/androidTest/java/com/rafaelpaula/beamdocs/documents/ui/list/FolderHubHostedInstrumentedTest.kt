@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -110,6 +111,25 @@ class FolderHubHostedInstrumentedTest {
         composeRule.onNodeWithTag(FolderHubTestTags.Grid).assertExists()
         assertEquals(listOf("create", "create", "create"), scene.library.writes)
         assertEquals(FOLDERS.size + 1, scene.library.folders.value.size)
+    }
+
+    /**
+     * B6 (szukaj-b P3, Rafael 2026-12-17 "Napraw kafle w tym PR"): a press on a tile's three dots held
+     * past the long-press timeout still opens that folder's options; only the tile's own long press
+     * does nothing (D5).
+     */
+    @Test
+    fun b6ASlowPressOnATilesThreeDotsOpensThatFoldersOptions() {
+        showFoldery()
+        options(ALPHA).performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + SLOW_PRESS_EXTRA_MILLIS)
+            up()
+        }
+        scene.settle()
+        scene.assertSheetFor(ALPHA_NAME, documents = 3)
+        assertEquals("opening the options writes nothing", emptyList<String>(), scene.library.writes)
+        assertEquals("the hub stays under the sheet", DocumentsHostedRouteScene.FOLDERS, scene.currentRoute())
     }
 
     @Test
@@ -365,6 +385,7 @@ class FolderHubHostedInstrumentedTest {
         const val BETA = 8L
         const val ALPHA_NAME = "Synthetic Alpha"
         const val BETA_NAME = "Synthetic Beta"
+        const val SLOW_PRESS_EXTRA_MILLIS = 300L
         const val GAMMA = "Synthetic Gamma"
         const val GAMMA_ID = 9L
         const val SCROLL_LINE = 8

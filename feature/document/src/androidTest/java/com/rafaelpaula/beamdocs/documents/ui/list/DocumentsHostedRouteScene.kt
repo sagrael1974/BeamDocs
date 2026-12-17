@@ -15,6 +15,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -29,6 +32,7 @@ import com.rafaelpaula.beamdocs.core.file.DocumentEnvelopeCipher
 import com.rafaelpaula.beamdocs.core.file.ShareManager
 import com.rafaelpaula.beamdocs.core.privacy.PrivacyLogger
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -50,6 +54,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import org.junit.Assert.assertEquals
 
 /**
  * The Dokumenty tab hosted as the app hosts it, for the folder hub and folder interior tests
@@ -197,6 +202,15 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
     fun string(id: Int): String = composeRule.activity.getString(id)
 
     fun plural(id: Int, count: Int): String = composeRule.activity.resources.getQuantityString(id, count, count)
+
+    /** The open folder options sheet is [name]'s, with its [documents] count: both read inside the sheet. */
+    fun assertSheetFor(name: String, documents: Int) {
+        val rename = string(R.string.rename)
+        val inSheet = hasAnySibling(hasText(rename) or hasAnyDescendant(hasText(rename)))
+        assertEquals("the sheet is for $name", 1, count(hasText(name) and inSheet))
+        assertEquals("the sheet counts $documents documents", 1,
+            count(hasText(plural(R.plurals.folder_document_count, documents)) and inSheet))
+    }
 
     @Composable
     private fun Host() {

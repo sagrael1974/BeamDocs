@@ -201,16 +201,23 @@ class FolderHubGridInstrumentedTest {
             "a tile has no long click",
             SemanticsActions.OnLongClick in composeRule.onNodeWithTag(tag).fetchSemanticsNode().config
         )
-        composeRule.onNodeWithTag(tag).performTouchInput { longClick() }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(tag).performTouchInput { swipeLeft() }
-        composeRule.waitForIdle()
-        composeRule.onNodeWithTag(tag).performTouchInput { swipeRight() }
-        composeRule.waitForIdle()
+        // The folder tile, `Bez folderu` and `Nowy folder` (szukaj-b P3, 2026-12-17): all three ignore
+        // a long hold and a sideways drag, so a guard moved behind `clickable` misses none of them.
+        val tags = listOf(tag, FolderHubTestTags.Unfiled, FolderHubTestTags.NewFolder)
+        val restingBounds = tags.associateWith(::bounds)
+        tags.forEach { target ->
+            composeRule.onNodeWithTag(target).performTouchInput { longClick() }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(target).performTouchInput { swipeLeft() }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag(target).performTouchInput { swipeRight() }
+            composeRule.waitForIdle()
+        }
         assertEquals(emptyList<Long>(), folderClicks)
         assertEquals(emptyList<Long>(), optionClicks)
         assertEquals(emptyList<String>(), otherActions)
         assertEquals("the tile stays in place", before, bounds(tag))
+        assertEquals("no tile moves", restingBounds, tags.associateWith(::bounds))
         assertEquals(
             "no selection bar and no reveal appear",
             nodesBefore,
