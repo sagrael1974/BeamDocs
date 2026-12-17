@@ -212,7 +212,7 @@ private fun AppShellContent(
                     onHomeEmptyChanged = { isEmptyWelcomeVisible ->
                         shell.homeEmptyWelcomeVisible = isEmptyWelcomeVisible
                     },
-                    onSearchOverlayChanged = { isVisible -> shell.searchOverlayVisible = isVisible },
+                    onSearchOverlayChanged = shell.onSearchOverlayChanged,
                     onDocumentSelectionChromeChanged = shell.onSelectionChromeChanged,
                     foldersTabReselectionVersion = shell.foldersTabReselectionVersion
                 ),

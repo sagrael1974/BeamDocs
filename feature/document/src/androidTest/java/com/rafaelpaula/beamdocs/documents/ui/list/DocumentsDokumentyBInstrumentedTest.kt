@@ -65,8 +65,9 @@ import org.junit.runner.RunWith
  * error state); the fill of a selected row; the on-surface ink of a document title and a folder
  * name; the text button that reads `primary-label` (filtered-empty "show all"); the error state's
  * retry button; and the Search overlay over Dokumenty, which stays Quiet Professional. The overlay's
- * visibility report (`onSearchOverlayChanged`) is not wired by this scene; the host file
- * `DocumentsSearchOverlayHost.kt` is untouched by S3-B1 and Start's report test keeps covering it.
+ * visibility report (`onSearchOverlayChanged`) is not wired by this scene: the app's Dokumenty
+ * destination wires it (`DocumentListDestinations.kt`, szukaj-b P1) and Start's report test covers the
+ * host file `DocumentsSearchOverlayHost.kt`.
  */
 @RunWith(AndroidJUnit4::class)
 class DocumentsDokumentyBInstrumentedTest {

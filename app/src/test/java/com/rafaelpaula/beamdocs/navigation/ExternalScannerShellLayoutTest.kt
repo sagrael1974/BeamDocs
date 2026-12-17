@@ -69,11 +69,12 @@ class ExternalScannerShellLayoutTest {
             startupState = StartupState.Documents,
             shell = AppShellUiState(
                 mutableStateOf(0), mutableStateOf(false),
-                mutableStateOf(false), mutableStateOf(false), DocumentSelectionChromeHost()
+                mutableStateOf(false), SearchOverlayReports(), DocumentSelectionChromeHost()
             ),
             scanFlow = flow,
             documentAcquisitionInProgress = flow.active,
-            listChrome = ListChrome.settled(true)
+            listChrome = ListChrome.settled(true),
+            isCurrentEntry = { false }
         )
     }
 }

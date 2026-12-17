@@ -91,7 +91,8 @@ internal fun NavGraph(
             documentTransitionCoordinator = documentTransitionCoordinator,
             currentRoute = currentRoute,
             currentDocumentId = backStackEntry?.arguments?.getLong("id")
-        )
+        ),
+        isCurrentEntry = navController::isCurrentEntry
     )
     val launchers = rememberWiredScanFlowLaunchers(
         scanFlow = scanFlow,

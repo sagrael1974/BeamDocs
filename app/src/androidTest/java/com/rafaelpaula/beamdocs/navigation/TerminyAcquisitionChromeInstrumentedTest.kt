@@ -61,7 +61,7 @@ class TerminyAcquisitionChromeInstrumentedTest {
             foldersTabReselectionVersionState = mutableStateOf(0),
             homeEmptyWelcomeVisibleState = mutableStateOf(false),
             documentMenuScrimVisibleState = mutableStateOf(false),
-            searchOverlayVisibleState = mutableStateOf(false),
+            searchOverlayReports = SearchOverlayReports(),
             selectionChromeHost = DocumentSelectionChromeHost()
         )
         composeRule.setContent {

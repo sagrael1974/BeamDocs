@@ -58,12 +58,18 @@ data class DocumentsRouteChrome(
     val isSaving: Boolean = false,
     val importPdfEnabled: Boolean = true,
     val onHomeEmptyChanged: (Boolean) -> Unit = noOp1(),
-    /** Whether the full-screen search covers the tab; the shell hides its navigation meanwhile. */
-    val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
+    /**
+     * Whether the full-screen search covers the tab; the shell hides its navigation meanwhile. No
+     * default: a destination without the overlay passes [NoSearchOverlay].
+     */
+    val onSearchOverlayChanged: (Boolean) -> Unit,
     val onFirstFrame: () -> Unit = noOp(),
     val onDocumentMenuExpandedChange: (Boolean) -> Unit = noOp1(),
     val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None
 )
+
+/** The search report of a destination that has no full-screen search, such as a folder's list. */
+val NoSearchOverlay: (Boolean) -> Unit = {}
 
 /** Everywhere this route can send the user. */
 data class DocumentsRouteNavigation(

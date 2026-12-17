@@ -28,6 +28,7 @@ class DocumentsRouteParamsEqualityInstrumentedTest {
 
     private fun chrome() = DocumentsRouteChrome(
         snackbarHostState = snackbarHostState,
+        onSearchOverlayChanged = NoSearchOverlay,
         selectionChromeOwnerId = ownerId,
         onSelectionChromeChanged = onSelectionChromeChanged,
         onScanClick = onClick,

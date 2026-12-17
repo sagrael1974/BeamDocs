@@ -234,6 +234,7 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
         }
         val chrome = DocumentsRouteChrome(
             snackbarHostState = snackbar,
+            onSearchOverlayChanged = NoSearchOverlay,
             selectionChromeOwnerId = ChromeOwnerId("hosted-${backStackEntry.id}"),
             onSelectionChromeChanged = { _, published -> selectionChrome = published },
             onScanClick = {},

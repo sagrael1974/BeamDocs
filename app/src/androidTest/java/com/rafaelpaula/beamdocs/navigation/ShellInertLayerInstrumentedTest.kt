@@ -103,12 +103,13 @@ class ShellInertLayerInstrumentedTest {
                 shell = remember {
                     AppShellUiState(
                         mutableStateOf(0), mutableStateOf(false),
-                        mutableStateOf(false), mutableStateOf(false), DocumentSelectionChromeHost()
+                        mutableStateOf(false), SearchOverlayReports(), DocumentSelectionChromeHost()
                     )
                 },
                 scanFlow = scanFlow,
                 documentAcquisitionInProgress = scanFlow.active,
-                listChrome = ListChrome.settled(true)
+                listChrome = ListChrome.settled(true),
+                isCurrentEntry = { false }
             )
             ShellBackHandlers(
                 scanFlow = scanFlow,

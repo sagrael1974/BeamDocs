@@ -45,10 +45,11 @@ class DetailBottomSlotLayoutTest {
             startupState = StartupState.Documents,
             shell = AppShellUiState(
                 mutableStateOf(0), mutableStateOf(false),
-                mutableStateOf(false), mutableStateOf(false), DocumentSelectionChromeHost()
+                mutableStateOf(false), SearchOverlayReports(), DocumentSelectionChromeHost()
             ),
             scanFlow = testScanFlowUiState(),
             documentAcquisitionInProgress = false,
-            listChrome = ListChrome.settled(listChromeVisible)
+            listChrome = ListChrome.settled(listChromeVisible),
+            isCurrentEntry = { false }
         )
 }

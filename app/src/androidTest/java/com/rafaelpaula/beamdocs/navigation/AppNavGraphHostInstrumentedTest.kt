@@ -154,7 +154,7 @@ private fun Host(shell: ShellInputs, probe: DestinationProbe) {
             onImportPdfClick = { calls += "import-$generation" },
             importPdfEnabled = shell.importPdfEnabled,
             onHomeEmptyChanged = { calls += "homeEmpty-$generation" },
-            onSearchOverlayChanged = { calls += "searchOverlay-$generation" },
+            onSearchOverlayChanged = { _, _ -> calls += "searchOverlay-$generation" },
             onDocumentSelectionChromeChanged = { _, _ -> calls += "selection-$generation" },
             foldersTabReselectionVersion = shell.foldersTabReselectionVersion
         ),
@@ -193,7 +193,7 @@ private fun Host(shell: ShellInputs, probe: DestinationProbe) {
                     chrome.onScanClick()
                     chrome.onImportPdfClick()
                     chrome.onHomeEmptyChanged(true)
-                    chrome.onSearchOverlayChanged(true)
+                    chrome.onSearchOverlayChanged(ChromeOwnerIdForTest, true)
                     chrome.onDocumentSelectionChromeChanged(ChromeOwnerIdForTest, null)
                     graph.callbacks.onAppLockConfirmed()
                     graph.callbacks.onTrustedExternalActivityStarted()

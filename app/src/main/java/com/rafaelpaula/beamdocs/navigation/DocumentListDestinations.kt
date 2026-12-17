@@ -18,6 +18,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteEntry
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsRouteNavigation
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
+import com.rafaelpaula.beamdocs.documents.ui.list.NoSearchOverlay
 import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentRemindersRoute
 
 /**
@@ -58,7 +59,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                         currentEntry = navController.documentsCurrentEntry(backStackEntry),
                         importPdfEnabled = chrome.importPdfEnabled,
                         onHomeEmptyChanged = chrome.onHomeEmptyChanged,
-                        onSearchOverlayChanged = chrome.onSearchOverlayChanged,
+                        onSearchOverlayChanged = rememberSearchOverlayReport(
+                            selectionChromeOwnerId,
+                            chrome.onSearchOverlayChanged
+                        ),
                         onFirstFrame = onDocumentsFirstFrame,
                         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                         startupReveal = graph.documentsStartupReveal(backStackEntry)
@@ -160,6 +164,8 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                         currentEntry = navController.documentsCurrentEntry(backStackEntry),
                         importPdfEnabled = chrome.importPdfEnabled,
                         onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
+                        // Nested search is an in-place field, not the overlay: the tabs stay.
+                        onSearchOverlayChanged = NoSearchOverlay,
                         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange
                     ),
                     navigation = DocumentsRouteNavigation(
@@ -234,6 +240,10 @@ internal fun NavGraphBuilder.documentListDestinations(graph: AppNavGraphContext)
                         currentEntry = navController.documentsCurrentEntry(backStackEntry),
                         importPdfEnabled = chrome.importPdfEnabled,
                         onHomeEmptyChanged = { chrome.onHomeEmptyChanged(false) },
+                        onSearchOverlayChanged = rememberSearchOverlayReport(
+                            selectionChromeOwnerId,
+                            chrome.onSearchOverlayChanged
+                        ),
                         onDocumentMenuExpandedChange = onDocumentMenuExpandedChange,
                         startupReveal = graph.documentsStartupReveal(backStackEntry)
                     ),
