@@ -1,8 +1,11 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -56,15 +59,32 @@ internal fun InlineSearchBackHandler(
 ) {
     val view = LocalView.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val hide = remember { KeyboardHideRequest() }
+    DisposableEffect(view) {
+        // The window's insets still show the keyboard until the IME has gone; a second press in that
+        // time must not hide it again. The request ends at the first layout without the keyboard.
+        val listener = ViewTreeObserver.OnGlobalLayoutListener { if (!view.isImeVisible()) hide.pending = false }
+        view.viewTreeObserver.addOnGlobalLayoutListener(listener)
+        onDispose { view.viewTreeObserver.removeOnGlobalLayoutListener(listener) }
+    }
     BackHandler(enabled = enabled && (open || selected)) {
-        when (inlineSearchBackStep(keyboardVisible = view.isImeVisible(), selected = selected, open = open)) {
+        val keyboardVisible = view.isImeVisible() && !hide.pending
+        when (inlineSearchBackStep(keyboardVisible = keyboardVisible, selected = selected, open = open)) {
             // Hiding keeps the field focused, so the next press clears or closes, never releases focus.
-            InlineSearchBackStep.HideKeyboard -> keyboard?.hide()
+            InlineSearchBackStep.HideKeyboard -> {
+                hide.pending = true
+                keyboard?.hide()
+            }
             InlineSearchBackStep.ClearSelection -> onClearSelection()
             InlineSearchBackStep.Close -> onClose()
             InlineSearchBackStep.PassThrough -> Unit
         }
     }
+}
+
+/** A hide this handler asked for that the window's insets do not show yet. */
+private class KeyboardHideRequest {
+    var pending = false
 }
 
 private fun View.isImeVisible(): Boolean =
