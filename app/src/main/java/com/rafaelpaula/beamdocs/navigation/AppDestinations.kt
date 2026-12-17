@@ -45,7 +45,8 @@ internal data class AppNavHostChrome(
     val onImportPdfClick: () -> Unit,
     val importPdfEnabled: Boolean,
     val onHomeEmptyChanged: (Boolean) -> Unit,
-    val onSearchOverlayChanged: (Boolean) -> Unit = noOp1(),
+    /** An entry's full-screen search report, under the entry's own owner id. */
+    val onSearchOverlayChanged: (ChromeOwnerId, Boolean) -> Unit,
     val onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit,
     val foldersTabReselectionVersion: Int = 0
 )
@@ -294,6 +295,13 @@ internal fun DocumentListOrigin.toTopLevelDestinationKey(): TopLevelDestinationK
 @Composable
 internal fun rememberSelectionChromeOwnerId(backStackEntry: NavBackStackEntry): ChromeOwnerId =
     remember(backStackEntry) { ChromeOwnerId(backStackEntry.id) }
+
+/** The entry's search report for `DocumentsRouteChrome`: [report] under [ownerId], one stable lambda. */
+@Composable
+internal fun rememberSearchOverlayReport(
+    ownerId: ChromeOwnerId,
+    report: (ChromeOwnerId, Boolean) -> Unit
+): (Boolean) -> Unit = remember(ownerId, report) { { visible -> report(ownerId, visible) } }
 
 // Temporary, targeted exception: T5b is a dependency bump and keeps the existing owner
 // selection unchanged. Follow-up "T5b follow-up: shared DocumentsViewModel owner" in the

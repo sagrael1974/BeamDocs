@@ -292,6 +292,7 @@ internal class StartReturnScene(private val composeRule: StartReturnRule) {
         val snackbar = remember { SnackbarHostState() }
         val chrome = DocumentsRouteChrome(
             snackbarHostState = snackbar,
+            onSearchOverlayChanged = NoSearchOverlay,
             selectionChromeOwnerId = ChromeOwnerId("start-return-test"),
             onSelectionChromeChanged = { _, _ -> },
             onScanClick = {},

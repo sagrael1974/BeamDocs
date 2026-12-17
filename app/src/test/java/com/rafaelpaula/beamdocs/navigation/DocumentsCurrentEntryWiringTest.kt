@@ -31,6 +31,24 @@ class DocumentsCurrentEntryWiringTest {
         }
     }
 
+    /**
+     * App Flow Search, report ownership: Start and Dokumenty (both segments) report their search under their
+     * own entry's owner id; the nested document list (`DOCUMENT_LIST`: a folder's documents or a
+     * filtered list, in-place search, the tabs stay) says it has no overlay.
+     */
+    @Test
+    fun everyTopLevelDocumentsRouteReportsItsSearchUnderItsOwnEntry() {
+        val chromes = File(DESTINATIONS).readText().split("DocumentsRouteChrome(").drop(1)
+            .map { it.substringBefore("navigation =") }
+        val ownReport = Regex("""onSearchOverlayChanged = rememberSearchOverlayReport\(\s*selectionChromeOwnerId,""")
+        val owned = chromes.count { ownReport.containsMatchIn(it) }
+        val none = chromes.count { it.contains("onSearchOverlayChanged = NoSearchOverlay") }
+
+        assertEquals("Start and Dokumenty (both segments) report under their own entry", 2, owned)
+        assertEquals("the nested document list has no overlay", 1, none)
+        assertEquals("every chrome decides", chromes.size, owned + none)
+    }
+
     private companion object {
         const val DESTINATIONS = "src/main/java/com/rafaelpaula/beamdocs/navigation/DocumentListDestinations.kt"
     }

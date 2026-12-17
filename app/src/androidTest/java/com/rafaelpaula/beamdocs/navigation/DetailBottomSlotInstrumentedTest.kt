@@ -77,7 +77,7 @@ class DetailBottomSlotInstrumentedTest {
                 val shell = remember {
                     AppShellUiState(
                         mutableStateOf(0), mutableStateOf(false),
-                        mutableStateOf(false), mutableStateOf(false), DocumentSelectionChromeHost()
+                        mutableStateOf(false), SearchOverlayReports(), DocumentSelectionChromeHost()
                     )
                 }
                 val scanFlow = rememberScanFlowUiState()
@@ -89,7 +89,8 @@ class DetailBottomSlotInstrumentedTest {
                     shell = shell,
                     scanFlow = scanFlow,
                     documentAcquisitionInProgress = false,
-                    listChrome = ListChrome.settled(onList)
+                    listChrome = ListChrome.settled(onList),
+                    isCurrentEntry = { false }
                 )
                 Scaffold(
                     bottomBar = {

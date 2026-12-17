@@ -94,11 +94,12 @@ class DetailListChromeTest {
             startupState = StartupState.Documents,
             shell = AppShellUiState(
                 mutableStateOf(0), mutableStateOf(false),
-                mutableStateOf(false), mutableStateOf(false), DocumentSelectionChromeHost()
+                mutableStateOf(false), SearchOverlayReports(), DocumentSelectionChromeHost()
             ),
             scanFlow = testScanFlowUiState(),
             documentAcquisitionInProgress = false,
-            listChrome = listChrome
+            listChrome = listChrome,
+            isCurrentEntry = { false }
         )
 
     private fun openedDetail(): DocumentTransitionCoordinator =

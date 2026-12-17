@@ -78,7 +78,7 @@ internal fun chromeCallbackForwarders(latest: () -> AppNavHostChrome) = ChromeCa
     onScanClick = { latest().onScanClick() },
     onImportPdfClick = { latest().onImportPdfClick() },
     onHomeEmptyChanged = { latest().onHomeEmptyChanged(it) },
-    onSearchOverlayChanged = { latest().onSearchOverlayChanged(it) },
+    onSearchOverlayChanged = { owner, visible -> latest().onSearchOverlayChanged(owner, visible) },
     onDocumentSelectionChromeChanged = { owner, selection ->
         latest().onDocumentSelectionChromeChanged(owner, selection)
     }
@@ -143,6 +143,6 @@ internal class ChromeCallbackForwarders(
     val onScanClick: () -> Unit,
     val onImportPdfClick: () -> Unit,
     val onHomeEmptyChanged: (Boolean) -> Unit,
-    val onSearchOverlayChanged: (Boolean) -> Unit,
+    val onSearchOverlayChanged: (ChromeOwnerId, Boolean) -> Unit,
     val onDocumentSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit
 )

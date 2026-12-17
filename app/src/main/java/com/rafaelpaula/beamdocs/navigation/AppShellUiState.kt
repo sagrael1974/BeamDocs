@@ -17,8 +17,8 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentSelectionChrome
  * What the shell knows about its own chrome, as opposed to what a destination
  * knows: whether the empty-home welcome or the folders-root empty state is
  * showing, whether a document menu has dimmed the app, how many times the
- * folders tab was reselected, whether a destination's full-screen search covers
- * it, and which destination currently owns selection.
+ * folders tab was reselected, which entries report a full-screen search over
+ * themselves, and which destination currently owns selection.
  *
  * Like [ScanFlowUiState] this is a holder over states created with their
  * original remember keys, not a ViewModel.
@@ -28,13 +28,12 @@ internal class AppShellUiState(
     foldersTabReselectionVersionState: MutableState<Int>,
     homeEmptyWelcomeVisibleState: MutableState<Boolean>,
     documentMenuScrimVisibleState: MutableState<Boolean>,
-    searchOverlayVisibleState: MutableState<Boolean>,
+    private val searchOverlayReports: SearchOverlayReports,
     private val selectionChromeHost: DocumentSelectionChromeHost
 ) {
     var foldersTabReselectionVersion by foldersTabReselectionVersionState
     var homeEmptyWelcomeVisible by homeEmptyWelcomeVisibleState
     var documentMenuScrimVisible by documentMenuScrimVisibleState
-    var searchOverlayVisible by searchOverlayVisibleState
 
     val selectionChrome: DocumentSelectionChrome?
         get() = selectionChromeHost.chrome
@@ -48,6 +47,34 @@ internal class AppShellUiState(
      */
     val onSelectionChromeChanged: (ChromeOwnerId, DocumentSelectionChrome?) -> Unit =
         { ownerId, chrome -> selectionChromeHost.publish(ownerId, chrome) }
+
+    /** Stable for the same reason as [onSelectionChromeChanged]; see [SearchOverlayReports]. */
+    val onSearchOverlayChanged: (ChromeOwnerId, Boolean) -> Unit =
+        { ownerId, visible -> searchOverlayReports.publish(ownerId, visible) }
+
+    /** Whether the committed current entry, by [isCurrentEntry], reports its search open. */
+    fun searchOverlayCoversCurrentEntry(isCurrentEntry: (String) -> Boolean): Boolean =
+        searchOverlayReports.coversCurrentEntry(isCurrentEntry)
+}
+
+/**
+ * The full-screen search reports of the back stack entries, each under its own [ChromeOwnerId].
+ * Only the committed current entry's report hides the tabs and Scan, so a late report from an
+ * entry that is leaving - an open search or its clear on dispose - neither hides nor shows them
+ * over the entry that is now current. An entry clears only its own report.
+ * BeamDocs_App_Flow.md -> Search -> report ownership.
+ */
+internal class SearchOverlayReports {
+    var openOwners by mutableStateOf(emptySet<ChromeOwnerId>())
+        private set
+
+    fun publish(ownerId: ChromeOwnerId, visible: Boolean) {
+        val updated = if (visible) openOwners + ownerId else openOwners - ownerId
+        if (updated != openOwners) openOwners = updated
+    }
+
+    fun coversCurrentEntry(isCurrentEntry: (String) -> Boolean): Boolean =
+        openOwners.any { isCurrentEntry(it.value) }
 }
 
 @Composable
@@ -56,14 +83,14 @@ internal fun rememberAppShellUiState(): AppShellUiState {
     val homeEmptyWelcomeVisible = rememberSaveable { mutableStateOf(false) }
     val documentMenuScrimVisible = remember { mutableStateOf(false) }
     // Not saved: the destination reports it again from its own restored query.
-    val searchOverlayVisible = remember { mutableStateOf(false) }
+    val searchOverlayReports = remember { SearchOverlayReports() }
     val selectionChromeHost = remember { DocumentSelectionChromeHost() }
     return remember {
         AppShellUiState(
             foldersTabReselectionVersionState = foldersTabReselectionVersion,
             homeEmptyWelcomeVisibleState = homeEmptyWelcomeVisible,
             documentMenuScrimVisibleState = documentMenuScrimVisible,
-            searchOverlayVisibleState = searchOverlayVisible,
+            searchOverlayReports = searchOverlayReports,
             selectionChromeHost = selectionChromeHost
         )
     }
@@ -93,7 +120,9 @@ internal fun deriveAppShellLayout(
     shell: AppShellUiState,
     scanFlow: ScanFlowUiState,
     documentAcquisitionInProgress: Boolean,
-    listChrome: ListChrome
+    listChrome: ListChrome,
+    /** The shell navigation's `isCurrentEntry`, the one committed-current-entry rule. */
+    isCurrentEntry: (String) -> Boolean
 ): AppShellLayout {
     val presentation = shellPresentationForRoute(currentRoute)
     val bottomShellState = deriveBottomShellState(
@@ -107,7 +136,7 @@ internal fun deriveAppShellLayout(
         appLocked = startupState == StartupState.Locked,
         selectionModeActive = shell.selectionModeActive,
         listChromeVisible = listChrome.shown,
-        searchOverlayActive = shell.searchOverlayVisible
+        searchOverlayActive = shell.searchOverlayCoversCurrentEntry(isCurrentEntry)
     )
     val onPostScanRoute = currentRoute == Routes.POST_SCAN_REVIEW ||
         currentRoute == Routes.POST_SCAN_REVIEW_SESSION
