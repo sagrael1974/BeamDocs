@@ -1718,7 +1718,8 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   swipe reveal and no selection. Search's folder rows open the folder on tap;
   the row's three dots are the only way to the folder options; a long press
   or a sideways drag on the row ends without a click (the hub tile's
-  `noClickAfterLongPressOrDrag`, run in the Main pass after `clickable`), while
+  `noClickAfterLongPressOrDrag`, in the same Main pass placement after
+  `clickable`), while
   a press on the three dots held past the long-press timeout still opens the
   options.
 - **Folder hub tile grid (S3-B3b, 2026-12-10; sheet R8 b, Rafael D2/D5)
@@ -1754,7 +1755,12 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
   (app rule, stated for the hub): three dots = the actions of one item; long
   press = multi-select only where bulk actions exist, so the hub tile has no
   long press and no swipe; Search's folder rows follow the same rule since
-  2026-12-17 (Rafael D3, supersedes the P7 exception). Radius 24, squircle 36, glyph 18, pin
+  2026-12-17 (Rafael D3, supersedes the P7 exception). A long hold or a
+  sideways drag on a tile, `Bez folderu` and `Nowy folder` included, ends
+  without a click (`noClickAfterLongPressOrDrag`, one placement for tile and
+  row: Main pass, after `clickable`), while a press on a tile's three dots held
+  past the long-press timeout still opens its options (defect fix, 2026-12-17,
+  Rafael "Napraw kafle w tym PR"). Radius 24, squircle 36, glyph 18, pin
   14 and the dash have no `docs/design.md` token (local constants in
   `FolderHubTile.kt`; difference list of S3-B3b).
 - **Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, Q-c1, P8,
