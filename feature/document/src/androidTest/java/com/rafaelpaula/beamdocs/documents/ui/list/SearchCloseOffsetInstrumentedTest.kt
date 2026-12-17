@@ -37,16 +37,16 @@ class SearchCloseOffsetInstrumentedTest {
         startTrial(nearEnd = false) { it.closeWithArrow() }
 
     @Test
-    fun startDoubleBackCloseInTheMiddleReturnsToTheSameDocument() =
-        startTrial(nearEnd = false) { it.closeWithTwoBacks() }
+    fun startBackCloseInTheMiddleReturnsToTheSameDocument() =
+        startTrial(nearEnd = false) { it.closeWithBack() }
 
     @Test
     fun startArrowCloseNearTheEndReturnsToTheSameDocument() =
         startTrial(nearEnd = true) { it.closeWithArrow() }
 
     @Test
-    fun startDoubleBackCloseNearTheEndReturnsToTheSameDocument() =
-        startTrial(nearEnd = true) { it.closeWithTwoBacks() }
+    fun startBackCloseNearTheEndReturnsToTheSameDocument() =
+        startTrial(nearEnd = true) { it.closeWithBack() }
 
     /** Zero hits: the stream still answers with the library's count, not with the empty result. */
     @Test

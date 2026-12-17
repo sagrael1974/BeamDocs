@@ -16,6 +16,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.TopActionPillAction
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderInteriorTopBar
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchFocusReturn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -86,7 +87,8 @@ class HeaderActionCallbacksInstrumentedTest {
                 ),
                 onNavigateBack = { events += "back" },
                 onSearchClick = if (search) ({ events += "search" }) else null,
-                onClearSelection = { events += "clear" }
+                onClearSelection = { events += "clear" },
+                searchFocusReturn = SearchFocusReturn()
             )
         }
     }

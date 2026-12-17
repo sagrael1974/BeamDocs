@@ -31,6 +31,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -145,13 +147,29 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     }
 
     /** The first Back only releases the field's focus: the overlay, the query and the field stay. */
-    fun closeWithTwoBacks() {
-        pressBack()
-        rule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
-        queryField().assert(hasText(Query))
-        queryField().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+    /**
+     * Back as the dispatcher sends it, by the rule of szukaj-b P4: with the keyboard up the first
+     * press only hides it and the query stays, focused; without it the first press closes.
+     */
+    fun closeWithBack() {
+        if (keyboardVisible()) {
+            pressBack()
+            rule.waitUntil(KeyboardTimeoutMillis) { !keyboardVisible() }
+            rule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
+            queryField().assert(hasText(Query))
+            queryField().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+        }
         pressBack()
         assertSearchClosed()
+    }
+
+    private fun keyboardVisible(): Boolean {
+        var visible = false
+        rule.activityRule.scenario.onActivity { activity ->
+            visible = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        return visible
     }
 
     private fun pressBack() {
@@ -365,3 +383,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
         val MatchingOutsideTheView = document(id = 200L, name = "Plain note $Query")
     }
 }
+
+/** How long a Back that hides the soft keyboard may take to show it gone. */
+private const val KeyboardTimeoutMillis = 5_000L
