@@ -41,13 +41,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSearchFieldColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.beamSearchFieldStyle
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
@@ -128,7 +128,7 @@ internal fun TopLevelInlineSearchRow(
                     contentDescription = placeholder
                 },
             singleLine = true,
-            textStyle = BeamType.buttonLabel.copy(color = colors.text),
+            textStyle = style.text.copy(color = colors.text),
             cursorBrush = SolidColor(colors.cursor),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -137,6 +137,7 @@ internal fun TopLevelInlineSearchRow(
                     query = query,
                     placeholder = placeholder,
                     colors = colors,
+                    textStyle = style.text,
                     innerTextField = innerTextField
                 )
             }
@@ -165,6 +166,7 @@ private fun SearchFieldDecoration(
     query: String,
     placeholder: String,
     colors: BeamSearchFieldColors,
+    textStyle: TextStyle,
     innerTextField: @Composable () -> Unit
 ) {
     Box(contentAlignment = Alignment.CenterStart) {
@@ -172,7 +174,7 @@ private fun SearchFieldDecoration(
             // Two lines, so a long placeholder wraps at a large font scale instead of losing its end.
             Text(
                 text = placeholder,
-                style = BeamType.buttonLabel,
+                style = textStyle,
                 color = colors.placeholder,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -194,20 +196,28 @@ private fun SearchFieldIconButton(
         onClick = onClick,
         modifier = Modifier.size(BeamUi.minTouchTarget)
     ) {
-        // The clear X sits in a visible circle in both modes (Szukaj in B); its target stays 48 dp.
-        val iconModifier = if (circle != null) {
-            Modifier
-                .size(BeamUi.searchClearCircle)
-                .background(circle, CircleShape)
-                .padding(BeamUi.space4)
+        // The clear X: 14 dp inside a visible 28 dp circle in both modes (Szukaj in B); its target stays 48 dp.
+        if (circle != null) {
+            Box(
+                modifier = Modifier
+                    .size(BeamUi.searchClearCircle)
+                    .background(circle, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = tint,
+                    modifier = Modifier.size(BeamUi.searchClearIcon)
+                )
+            }
         } else {
-            Modifier.size(BeamUi.iconMd)
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = tint,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
         }
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = iconModifier
-        )
     }
 }

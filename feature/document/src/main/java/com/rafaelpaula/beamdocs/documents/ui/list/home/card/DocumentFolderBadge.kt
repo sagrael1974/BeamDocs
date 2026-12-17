@@ -51,7 +51,7 @@ internal fun DocumentFolderBadgeAndPages(
 ) {
     val pageText = documentPagesAndDate(pluralStringResource(R.plurals.page_count, pageCount, pageCount), dateText)
     if (folderName == null) {
-        DocumentPageCount(text = pageText, showStar = showStar)
+        DocumentPageCount(text = pageText, showStar = showStar, maxLines = documentMetaMaxLines(dateText))
         return
     }
     val badgeStyle = BeamType.documentFolderBadge
@@ -74,13 +74,13 @@ internal fun DocumentFolderBadgeAndPages(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DocumentFolderBadge(folderName = folderName, tone = tone)
                 Spacer(Modifier.width(BeamDocumentCard.badgeGap))
-                DocumentPageCount(text = pageText, showStar = showStar)
+                DocumentPageCount(text = pageText, showStar = showStar, maxLines = documentMetaMaxLines(dateText))
             }
             return@BoxWithConstraints
         }
         Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
             DocumentFolderBadge(folderName = folderName, tone = tone)
-            DocumentPageCount(text = pageText, showStar = showStar)
+            DocumentPageCount(text = pageText, showStar = showStar, maxLines = documentMetaMaxLines(dateText))
         }
     }
 }
@@ -115,13 +115,13 @@ private fun DocumentFolderBadge(folderName: String, tone: BeamFolderTone) {
 
 /** The page count in the meta role, then the star when the surface draws a favorite here. */
 @Composable
-private fun DocumentPageCount(text: String, showStar: Boolean) {
+private fun DocumentPageCount(text: String, showStar: Boolean, maxLines: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text,
             style = BeamType.documentCardMeta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis
         )
         if (showStar) {

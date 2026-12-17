@@ -1585,14 +1585,16 @@ Start / Home:
 - **2026-12-17, Search overlay in Redesign B (`szukaj-b-screen`, Rafael; supersedes
   the 52 dp hairline look above for B hosts):** under Redesign B the field is a
   pill of at least 60 dp on `surface`, outlined 1 dp `outline-strong` at rest and
-  2 dp `focused-border` when focused (both 3:1); the clear X sits in a visible
+  2 dp `focused-border` when focused (both 3:1), its text and placeholder in
+  `search-field-text` (17 / 24 / 600); the clear X, 14 dp, sits in a visible
   28 dp `surface-variant` circle in both modes inside its 48 dp target. One
   owner: `beamSearchFieldStyle()` (`:core:ui`); Quiet Professional keeps the old
-  look. The nested search bar shares the field. Results: count line
-  (`titleSmall`, `text-sub`, heading), B cards 8 dp apart with the date after the
-  page count (`4 str. · dzisiaj`); no-results block: 72 dp `surface-variant` tile
+  look (`labelLarge` text, 20 dp X). The nested search bar shares the field.
+  Results: count line (`labelLarge`, 14 / 20 / 600, `text-sub`, heading), B cards
+  8 dp apart with the date after the page count (`4 str. · dzisiaj`; only such a
+  dated meta line may wrap to two lines, an ordinary card keeps one); no-results block: 72 dp `surface-variant` tile
   radius 22 with a 32 dp magnifier, the headline `search_empty_for_query`
-  (`headlineSmall`, wraps), and in Dokumenty the `Utwórz folder „…”` button.
+  (`headlineLarge`, Bricolage 26 / 32 / 800, wraps), and in Dokumenty the `Utwórz folder „…”` button.
 - Populated Start's header actions: left `Importuj PDF` using
   `BeamIcons.Import`, right Search using `BeamIcons.Search`, drawn on the header
   background through `TopActionPill` (no capsule; 24dp `textPrimary` icons, both

@@ -56,7 +56,7 @@ internal fun LazyListScope.searchResultDocuments(
 internal fun SearchResultCount(count: Int, modifier: Modifier = Modifier) {
     Text(
         text = pluralStringResource(R.plurals.folder_document_count, count, count),
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.labelLarge,
         color = BeamColors.current.textSub,
         modifier = modifier
             .fillMaxWidth()
@@ -99,7 +99,7 @@ internal fun SearchNoResults(
         }
         Text(
             text = stringResource(R.string.search_empty_for_query, query.trim()),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.headlineLarge,
             color = palette.text,
             textAlign = TextAlign.Center,
             modifier = Modifier

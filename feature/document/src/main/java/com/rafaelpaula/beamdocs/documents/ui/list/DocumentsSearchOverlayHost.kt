@@ -196,6 +196,13 @@ private fun StartSearchResults(
                     .animateItem()
             )
         }
-        ocrSearchHintItem(success.documents)
+        ocrSearchHintItem(startSearchResultDocuments(success))
     }
 }
+
+/**
+ * The documents Start's overlay lists: those of [DocumentsUiState.Success.searchResultItems] only, so
+ * the OCR hint belongs to the results shown and never stands alone over an older blank-query state.
+ */
+internal fun startSearchResultDocuments(success: DocumentsUiState.Success): List<DocumentUiModel> =
+    success.searchResultItems.filterIsInstance<DocumentListItem.Document>().map { it.document }

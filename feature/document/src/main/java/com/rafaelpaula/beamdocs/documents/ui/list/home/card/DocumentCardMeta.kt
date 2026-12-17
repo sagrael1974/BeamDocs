@@ -145,13 +145,13 @@ private fun DocumentFolderAndPages(
         if (staysOnOneLine) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DocumentFolderLabel(folderName = folderName, maxLines = 1)
-                PageCountAndStar(text = DOCUMENT_META_SEPARATOR + pageText, showStar = showStar)
+                PageCountAndStar(text = DOCUMENT_META_SEPARATOR + pageText, showStar = showStar, maxLines = documentMetaMaxLines(dateText))
             }
             return@BoxWithConstraints
         }
         Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space4)) {
             DocumentFolderLabel(folderName = folderName, maxLines = 2)
-            PageCountAndStar(text = pageText, showStar = showStar)
+            PageCountAndStar(text = pageText, showStar = showStar, maxLines = documentMetaMaxLines(dateText))
         }
     }
 }
@@ -177,13 +177,13 @@ internal fun DocumentFavoriteStar(size: Dp = BeamUi.iconMd) {
 
 /** The page count, then the star when the document is a favorite. */
 @Composable
-private fun PageCountAndStar(text: String, showStar: Boolean) {
+private fun PageCountAndStar(text: String, showStar: Boolean, maxLines: Int) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = text,
             style = BeamType.documentCardMeta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
+            maxLines = maxLines,
             overflow = TextOverflow.Ellipsis
         )
         if (showStar) {
@@ -219,6 +219,9 @@ internal const val DOCUMENT_META_SEPARATOR = " \u00B7 "
 /** The page count, then - on a flat search result - its date: `4 str. · dzisiaj`. */
 internal fun documentPagesAndDate(pageText: String, dateText: String?): String =
     if (dateText == null) pageText else pageText + DOCUMENT_META_SEPARATOR + dateText
+
+/** An ordinary card keeps its one meta line; a flat search result may wrap its date onto a second. */
+internal fun documentMetaMaxLines(dateText: String?): Int = if (dateText == null) 1 else 2
 
 /**
  * The words of a card date in the current configuration, resolved at render time as a heading's

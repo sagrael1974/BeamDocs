@@ -1,12 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDayFormat
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.DocumentSearchStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderSearchShowsNoResults
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentCardDateText
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentMetaMaxLines
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.documentPagesAndDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -122,6 +124,24 @@ class SearchResultItemsTest {
         assertFalse(startSearchShowsNoResults(noHit, "zzqa"))
         assertFalse(startSearchShowsNoResults(DocumentsUiState.Loading, "zzq"))
         assertFalse(startSearchShowsNoResults(DocumentsUiState.Empty(identity("zzq")), "zzq"))
+    }
+
+    @Test
+    fun `Start's OCR hint follows the results shown, never an older blank-query state`() {
+        val waiting = library.map { it.toUiModel().copy(ocrStatus = OcrStatus.PENDING) }
+        // The first keystroke, before the debounced result: the state still holds the blank query's documents.
+        val blankQueryState = DocumentsUiState.Success(documents = waiting, identity = identity(""))
+        assertEquals(emptyList<DocumentUiModel>(), startSearchResultDocuments(blankQueryState))
+
+        val result = buildSearchResultItems(waiting.take(2), documentCardDateSource(SortOrder.DATE_DESC, null), context)
+        val searched = DocumentsUiState.Success(documents = waiting, searchResultItems = result, identity = identity("a"))
+        assertEquals(waiting.take(2).map { it.id }, startSearchResultDocuments(searched).map { it.id })
+    }
+
+    @Test
+    fun `an ordinary card keeps one meta line and only a dated search result may wrap`() {
+        assertEquals(1, documentMetaMaxLines(null))
+        assertEquals(2, documentMetaMaxLines("dzisiaj"))
     }
 
     private fun identity(query: String) = DocumentsResultIdentity.Library(

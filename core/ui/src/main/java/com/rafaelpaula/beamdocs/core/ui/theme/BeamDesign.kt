@@ -100,3 +100,6 @@ internal fun isBDesignProvided(): Boolean = LocalBeamDesign.current == BeamDesig
  * [beamSearchFieldStyle] only, so the B shape stays inside the theme switch.
  */
 internal val PillSearchFieldShape: Shape = RoundedCornerShape(RedesignBRadius.searchField)
+
+/** The text of Redesign B's search field, `search-field-text` (17 / 24 / 600); read by [beamSearchFieldStyle] only. */
+internal val SearchFieldTextStyleB: TextStyle = RedesignBType.searchFieldText

@@ -511,6 +511,12 @@ redesignB:
       fontWeight: 700
       lineHeight: 18sp
       letterSpacing: 0sp
+    search-field-text:  # szukaj-b P2: the text typed into the search field (beamSearchFieldStyle().text); not a Material 3 slot
+      fontFamily: Roboto Flex
+      fontSize: 17sp
+      fontWeight: 600
+      lineHeight: 24sp
+      letterSpacing: 0sp
     display-large:
       fontFamily: Bricolage Grotesque
       fontSize: 40sp

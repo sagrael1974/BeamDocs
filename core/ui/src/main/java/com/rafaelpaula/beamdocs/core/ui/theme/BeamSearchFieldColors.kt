@@ -1,11 +1,13 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 
 /**
@@ -56,13 +58,16 @@ data class BeamSearchFieldGeometry(
 @Immutable
 data class BeamSearchFieldStyle(
     val colors: BeamSearchFieldColors,
-    val geometry: BeamSearchFieldGeometry
+    val geometry: BeamSearchFieldGeometry,
+    /** The typed text and the placeholder. */
+    val text: TextStyle
 )
 
 /**
  * The search field of the provided design (Szukaj in B, 2026-12-17): Redesign B draws a 60 dp pill
  * on `surface` with a 1 dp `outline-strong` outline at rest and a 2 dp `focused-border` outline when
- * focused. Quiet Professional keeps its 52 dp field with radius `lg` and hairline outlines.
+ * focused, its text in `search-field-text` (17 / 600). Quiet Professional keeps its 52 dp field with
+ * radius `lg`, hairline outlines and `labelLarge` text.
  */
 @Composable
 @ReadOnlyComposable
@@ -76,7 +81,8 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
                 minHeight = BeamUi.searchFieldMinHeightB,
                 border = BeamUi.borderThin,
                 focusedBorder = BeamUi.searchFieldFocusedBorderB
-            )
+            ),
+            text = SearchFieldTextStyleB
         )
     } else {
         BeamSearchFieldStyle(
@@ -86,7 +92,8 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
                 minHeight = BeamUi.searchFieldMinHeight,
                 border = BeamUi.borderHairline,
                 focusedBorder = BeamUi.borderHairline
-            )
+            ),
+            text = MaterialTheme.typography.labelLarge
         )
     }
 }

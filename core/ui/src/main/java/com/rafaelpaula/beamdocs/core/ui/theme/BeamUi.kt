@@ -728,6 +728,8 @@ object BeamUi {
     val searchFieldFocusedBorderB = 2.dp
     /** The visible circle behind the search field's clear X (Szukaj in B), inside its 48 dp target. */
     val searchClearCircle = 28.dp
+    /** The clear X drawn inside [searchClearCircle]. */
+    val searchClearIcon = 14.dp
     /** The icon tile of the search no-results block (Szukaj in B). */
     val searchEmptyTile = 72.dp
     val searchEmptyTileRadius = 22.dp
