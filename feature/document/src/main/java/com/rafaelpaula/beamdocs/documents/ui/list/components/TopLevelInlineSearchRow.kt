@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,13 +45,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSearchFieldColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.searchFieldColors
+import com.rafaelpaula.beamdocs.core.ui.theme.beamSearchFieldStyle
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 
 /**
@@ -72,7 +70,9 @@ internal fun TopLevelInlineSearchRow(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = BeamColors.current.searchFieldColors()
+    val style = beamSearchFieldStyle()
+    val colors = style.colors
+    val geometry = style.geometry
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -83,15 +83,15 @@ internal fun TopLevelInlineSearchRow(
             focusRequester.requestFocus()
         }
     }
-    val shape = RoundedCornerShape(BeamRadius.lg)
+    val shape = geometry.shape
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = BeamUi.searchFieldMinHeight)
+            .heightIn(min = geometry.minHeight)
             .clip(shape)
             .background(colors.container)
             .border(
-                width = BeamUi.borderHairline,
+                width = if (focused) geometry.focusedBorder else geometry.border,
                 color = if (focused) colors.focusedBorder else colors.border,
                 shape = shape
             )
@@ -150,6 +150,7 @@ internal fun TopLevelInlineSearchRow(
                 icon = BeamIcons.Close,
                 contentDescription = stringResource(R.string.cd_search_clear),
                 tint = colors.icon,
+                circle = colors.clearCircle,
                 onClick = {
                     onQueryChange("")
                     focusRequester.requestFocus()
@@ -186,17 +187,27 @@ private fun SearchFieldIconButton(
     icon: ImageVector,
     contentDescription: String,
     tint: Color,
+    circle: Color? = null,
     onClick: () -> Unit
 ) {
     IconButton(
         onClick = onClick,
         modifier = Modifier.size(BeamUi.minTouchTarget)
     ) {
+        // The clear X sits in a visible circle in both modes (Szukaj in B); its target stays 48 dp.
+        val iconModifier = if (circle != null) {
+            Modifier
+                .size(BeamUi.searchClearCircle)
+                .background(circle, CircleShape)
+                .padding(BeamUi.space4)
+        } else {
+            Modifier.size(BeamUi.iconMd)
+        }
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
-            modifier = Modifier.size(BeamUi.iconMd)
+            modifier = iconModifier
         )
     }
 }

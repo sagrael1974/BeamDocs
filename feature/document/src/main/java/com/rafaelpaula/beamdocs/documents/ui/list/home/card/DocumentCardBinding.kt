@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardDate
+import com.rafaelpaula.beamdocs.documents.ui.reminders.DocumentReminderUiModel
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp
 import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
@@ -46,6 +48,16 @@ internal fun documentCardMenuTopInset(
     thumbnailSize: Dp,
     touchTarget: Dp = BeamUi.minTouchTarget
 ): Dp = (maxOf(thumbnailSize, touchTarget) - touchTarget) / 2
+
+/**
+ * What a card says beside its document: its due date and, on a flat search result, the date its
+ * list is sorted by (Szukaj in B). The date is decided by the list-item builder, never by the card.
+ */
+@Stable
+internal data class DocumentCardStatus(
+    val reminder: DocumentReminderUiModel? = null,
+    val date: DocumentCardDate? = null
+)
 
 /** Selection state of one document card. */
 @Stable

@@ -46,9 +46,10 @@ internal fun DocumentFolderBadgeAndPages(
     folderName: String?,
     tone: BeamFolderTone,
     pageCount: Int,
-    showStar: Boolean
+    showStar: Boolean,
+    dateText: String? = null
 ) {
-    val pageText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
+    val pageText = documentPagesAndDate(pluralStringResource(R.plurals.page_count, pageCount, pageCount), dateText)
     if (folderName == null) {
         DocumentPageCount(text = pageText, showStar = showStar)
         return

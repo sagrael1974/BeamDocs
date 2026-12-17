@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -77,61 +76,36 @@ internal fun FolderHubNoCustomFoldersEmpty(
     }
 }
 
+/** "Utwórz folder „…”" under the search no-results block in Dokumenty; it closes Search when it succeeds. */
 @Composable
-internal fun FolderHubSearchEmpty(
-    query: String,
-    createFolderName: String? = null,
-    onCreateFolderClick: () -> Unit = {}
+internal fun FolderHubCreateFromSearchButton(
+    name: String,
+    onClick: () -> Unit
 ) {
-    Surface(
-        color = BeamColors.current.surfaceMuted,
-        shape = RoundedCornerShape(BeamRadius.lg),
-        border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+    Button(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BeamUi.buttonHeight),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = BeamColors.current.primary,
+            contentColor = BeamColors.current.onPrimary
+        )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(BeamUi.space16),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
-        ) {
-            Text(
-                text = stringResource(R.string.folders_search_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = stringResource(R.string.folders_search_empty_body, query),
-                style = BeamType.cardMeta,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (createFolderName != null) {
-                Button(
-                    onClick = onCreateFolderClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = BeamUi.buttonHeight),
-                    shape = RoundedCornerShape(BeamRadius.pill),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = BeamColors.current.primary,
-                        contentColor = BeamColors.current.onPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = BeamIcons.FolderPlus,
-                        contentDescription = null,
-                        modifier = Modifier.size(BeamUi.iconSm)
-                    )
-                    Spacer(Modifier.width(BeamUi.space8))
-                    Text(
-                        text = stringResource(R.string.folders_search_create_folder_from_query, createFolderName),
-                        style = BeamType.buttonLabel,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
+        Icon(
+            imageVector = BeamIcons.FolderPlus,
+            contentDescription = null,
+            modifier = Modifier.size(BeamUi.iconSm)
+        )
+        Spacer(Modifier.width(BeamUi.space8))
+        Text(
+            text = stringResource(R.string.folders_search_create_folder_from_query, name),
+            style = BeamType.buttonLabel,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

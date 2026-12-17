@@ -12,11 +12,11 @@ import com.rafaelpaula.beamdocs.documents.domain.repository.DocumentQueries
 import com.rafaelpaula.beamdocs.folders.domain.repository.FoldersRepository
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
-import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGrouping
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardDateSource
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatcher
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
-import com.rafaelpaula.beamdocs.documents.ui.list.buildDocumentListItems
+import com.rafaelpaula.beamdocs.documents.ui.list.buildSearchResultItems
 import com.rafaelpaula.beamdocs.documents.ui.list.toUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -146,10 +146,10 @@ class FolderHubSearchStateHolder @Inject constructor(
             normalizedQuery = normalizedQuery,
             folderResults = folderResults,
             documentResults = documentResults,
-            // Results keep the repository's newest-added-first order, so they group by day added.
-            documentResultItems = buildDocumentListItems(
+            // Results keep the repository's newest-added-first order: flat, each card with its date added.
+            documentResultItems = buildSearchResultItems(
                 documents = documentResults,
-                grouping = DocumentListGrouping.DateAdded,
+                source = DocumentCardDateSource.DateAdded,
                 dateContext = dateContext
             ),
             documentSearchStatus = documentSearchStatus,

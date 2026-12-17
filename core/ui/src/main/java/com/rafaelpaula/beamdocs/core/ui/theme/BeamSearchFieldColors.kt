@@ -1,7 +1,12 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 
 /**
  * The one colour recipe of a search field, shared by every search surface.
@@ -18,15 +23,70 @@ data class BeamSearchFieldColors(
     val text: Color,
     val placeholder: Color,
     val icon: Color,
-    val cursor: Color
+    val cursor: Color,
+    /** The circle behind the clear X; the X keeps [icon]. */
+    val clearCircle: Color
 )
 
-fun BeamPalette.searchFieldColors(): BeamSearchFieldColors = BeamSearchFieldColors(
+/**
+ * [strongRestBorder] draws the field's resting outline in `outline-strong`, so it reaches 3:1 against
+ * the page and the field (Redesign B); without it the outline stays the hairline `border-soft`.
+ */
+fun BeamPalette.searchFieldColors(strongRestBorder: Boolean = false): BeamSearchFieldColors = BeamSearchFieldColors(
     container = surface,
-    border = borderSoft,
+    border = if (strongRestBorder) outlineStrong else borderSoft,
     focusedBorder = focusedBorder,
     text = text,
     placeholder = textSub,
     icon = textSub,
-    cursor = primary
+    cursor = primary,
+    clearCircle = surfaceRaised
 )
+
+/** The geometry of a search field: its shape, minimum height and outline widths. */
+@Immutable
+data class BeamSearchFieldGeometry(
+    val shape: Shape,
+    val minHeight: Dp,
+    val border: Dp,
+    val focusedBorder: Dp
+)
+
+/** Everything a search field draws with, for the design provided around it. */
+@Immutable
+data class BeamSearchFieldStyle(
+    val colors: BeamSearchFieldColors,
+    val geometry: BeamSearchFieldGeometry
+)
+
+/**
+ * The search field of the provided design (Szukaj in B, 2026-12-17): Redesign B draws a 60 dp pill
+ * on `surface` with a 1 dp `outline-strong` outline at rest and a 2 dp `focused-border` outline when
+ * focused. Quiet Professional keeps its 52 dp field with radius `lg` and hairline outlines.
+ */
+@Composable
+@ReadOnlyComposable
+fun beamSearchFieldStyle(): BeamSearchFieldStyle {
+    val palette = BeamColors.current
+    return if (isBDesignProvided()) {
+        BeamSearchFieldStyle(
+            colors = palette.searchFieldColors(strongRestBorder = true),
+            geometry = BeamSearchFieldGeometry(
+                shape = RoundedCornerShape(RedesignBRadius.searchField),
+                minHeight = BeamUi.searchFieldMinHeightB,
+                border = BeamUi.borderThin,
+                focusedBorder = BeamUi.searchFieldFocusedBorderB
+            )
+        )
+    } else {
+        BeamSearchFieldStyle(
+            colors = palette.searchFieldColors(),
+            geometry = BeamSearchFieldGeometry(
+                shape = RoundedCornerShape(BeamRadius.lg),
+                minHeight = BeamUi.searchFieldMinHeight,
+                border = BeamUi.borderHairline,
+                focusedBorder = BeamUi.borderHairline
+            )
+        )
+    }
+}

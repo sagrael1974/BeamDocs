@@ -206,6 +206,15 @@ class DocumentsListStreams @Inject constructor(
                         grouping = documentListGrouping(order, activeQuickFilter),
                         dateContext = dateContext
                     ),
+                    searchResultItems = if (query.isNotBlank()) {
+                        buildSearchResultItems(
+                            documents = finalDocs,
+                            source = documentCardDateSource(order, activeQuickFilter),
+                            dateContext = dateContext
+                        )
+                    } else {
+                        emptyList()
+                    },
                     homeViewCounts = homeViewCounts,
                     reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels,

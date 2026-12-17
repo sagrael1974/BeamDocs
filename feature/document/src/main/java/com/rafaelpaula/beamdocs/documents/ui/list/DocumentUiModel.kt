@@ -25,6 +25,11 @@ data class DocumentUiModel(
     val createdAtMillis: Long = 0L,
     val formattedDate: String,
     val formattedDocumentDate: String? = null,
+    /**
+     * The document date as the start of its day in UTC, as [DocumentDate.parseEpochMillis] gives it;
+     * null exactly when [formattedDocumentDate] is. Read it as a UTC day, never in a local zone.
+     */
+    val documentDateMillis: Long? = null,
     val pageCount: Int,
     val thumbnailUri: String?,
     val fileUri: String,
@@ -92,6 +97,7 @@ fun DocumentItem.toUiModel(): DocumentUiModel {
         formattedDocumentDate = DocumentDate.parseEpochMillis(analysisDate)?.let {
             documentDateFormatter.format(Date(it))
         },
+        documentDateMillis = DocumentDate.parseEpochMillis(analysisDate),
         pageCount = pageCount,
         thumbnailUri = thumbnailUri,
         thumbnailRef = thumbnailRef,

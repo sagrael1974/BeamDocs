@@ -15,6 +15,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDayFormat
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardDate
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListRelativeDay
+import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -50,9 +55,11 @@ internal fun DocumentCardHeadline(
     reminder: DocumentReminderUiModel?,
     showFavoriteMarker: Boolean,
     presentation: DocumentCardPresentation,
+    date: DocumentCardDate? = null,
     modifier: Modifier = Modifier
 ) {
     val folderName = document.folderName ?: stringResource(R.string.unfiled_documents)
+    val dateText = date?.let { documentCardDateText(it) }
     Column(modifier = modifier) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -64,13 +71,15 @@ internal fun DocumentCardHeadline(
                     folderName = folderName.takeIf { presentation.showsFolder },
                     tone = documentFolderToneOf(document.folderId, document.folderName),
                     pageCount = document.pageCount,
-                    showStar = showFavoriteMarker
+                    showStar = showFavoriteMarker,
+                    dateText = dateText
                 )
             } else {
                 DocumentFolderAndPages(
                     folderName = folderName,
                     pageCount = document.pageCount,
-                    showStar = showFavoriteMarker
+                    showStar = showFavoriteMarker,
+                    dateText = dateText
                 )
             }
         }
@@ -110,9 +119,10 @@ private fun DocumentCardTitle(title: String) {
 private fun DocumentFolderAndPages(
     folderName: String,
     pageCount: Int,
-    showStar: Boolean
+    showStar: Boolean,
+    dateText: String? = null
 ) {
-    val pageText = pluralStringResource(R.plurals.page_count, pageCount, pageCount)
+    val pageText = documentPagesAndDate(pluralStringResource(R.plurals.page_count, pageCount, pageCount), dateText)
     val style = BeamType.documentCardMeta
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
@@ -205,6 +215,32 @@ private const val TITLE_SEPARATOR_KEPT_WITH_PREVIOUS = "\u00A0\u00B7 "
 
 /** Separates two metadata parts that share one line. */
 internal const val DOCUMENT_META_SEPARATOR = " \u00B7 "
+
+/** The page count, then - on a flat search result - its date: `4 str. · dzisiaj`. */
+internal fun documentPagesAndDate(pageText: String, dateText: String?): String =
+    if (dateText == null) pageText else pageText + DOCUMENT_META_SEPARATOR + dateText
+
+/**
+ * The words of a card date in the current configuration, resolved at render time as a heading's
+ * are. Today and Yesterday read in lower case inside the meta line.
+ */
+@Composable
+internal fun documentCardDateText(date: DocumentCardDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val today = stringResource(R.string.document_list_today)
+    val yesterday = stringResource(R.string.document_list_yesterday)
+    return remember(date, locale, today, yesterday) {
+        documentCardDateText(date, locale, today = today, yesterday = yesterday)
+    }
+}
+
+internal fun documentCardDateText(date: DocumentCardDate, locale: Locale, today: String, yesterday: String): String =
+    when (date.relativeDay) {
+        DocumentListRelativeDay.Today -> today.lowercase(locale)
+        DocumentListRelativeDay.Yesterday -> yesterday.lowercase(locale)
+        DocumentListRelativeDay.CurrentYear -> DocumentDayFormat.formatWithinYear(date.day, locale)
+        DocumentListRelativeDay.FullDate -> DocumentDayFormat.format(date.day, locale)
+    }
 
 /**
  * The folder of one document in a row (Quiet Professional): a neutral icon and a name, no container,

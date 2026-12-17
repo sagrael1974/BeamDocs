@@ -642,13 +642,10 @@
     <string name="folders_empty_body_with_documents">Crea una carpeta para agrupar tus documentos.</string>
     <string name="folders_empty_create_first_folder">Crear carpeta</string>
     <string name="folder_search_placeholder">Buscar carpetas y documentos</string>
-    <string name="folders_search_empty_title">Sin resultados</string>
-    <string name="folders_search_empty_body">Ninguna carpeta ni documento coincide con "%1$s".</string>
     <string name="folders_search_create_folder_from_query">Crear carpeta "%1$s"</string>
     <string name="folder_created_announcement">Carpeta %1$s creada</string>
     <string name="error_folder_create_from_search_invalid">Usa un nombre de carpeta con letras o numeros.</string>
     <string name="folders_search_folders_section">Carpetas</string>
-    <string name="folders_search_documents_section">Documentos</string>
     <string name="folders_search_documents_min_length_hint">Escribe un carácter más para buscar documentos.</string>
     <string name="folders_search_documents_searching">Buscando documentos…</string>
     <string name="folders_section_pinned">Fijadas</string>

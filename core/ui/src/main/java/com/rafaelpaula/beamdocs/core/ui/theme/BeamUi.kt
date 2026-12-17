@@ -722,6 +722,16 @@ object BeamUi {
     val searchIconButtonVisualSize = 40.dp
     /** A minimum, not a fixed height: the search field grows with its text at a large font scale. */
     val searchFieldMinHeight = 52.dp
+    /** Redesign B's search field (Szukaj in B): a 60 dp pill. */
+    val searchFieldMinHeightB = 60.dp
+    /** The focused outline of Redesign B's search field; at rest it is [borderThin]. */
+    val searchFieldFocusedBorderB = 2.dp
+    /** The visible circle behind the search field's clear X (Szukaj in B), inside its 48 dp target. */
+    val searchClearCircle = 28.dp
+    /** The icon tile of the search no-results block (Szukaj in B). */
+    val searchEmptyTile = 72.dp
+    val searchEmptyTileRadius = 22.dp
+    val searchEmptyTileIcon = 32.dp
     // Small state dot marking "something is active here" on a pill or icon action.
     val attentionDot = 6.dp
     // Diagonal nudge that lifts an attention dot off the corner of the icon it annotates.

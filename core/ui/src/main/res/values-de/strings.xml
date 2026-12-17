@@ -701,13 +701,10 @@
     <string name="folders_empty_body_with_documents">Erstelle einen Ordner, um deine Dokumente zu gruppieren.</string>
     <string name="folders_empty_create_first_folder">Ordner erstellen</string>
     <string name="folder_search_placeholder">Ordner und Dokumente suchen</string>
-    <string name="folders_search_empty_title">Keine Ergebnisse</string>
-    <string name="folders_search_empty_body">Keine Ordner oder Dokumente passen zu "%1$s".</string>
     <string name="folders_search_create_folder_from_query">Ordner "%1$s" erstellen</string>
     <string name="folder_created_announcement">Ordner %1$s erstellt</string>
     <string name="error_folder_create_from_search_invalid">Verwende einen Ordnernamen mit Buchstaben oder Zahlen.</string>
     <string name="folders_search_folders_section">Ordner</string>
-    <string name="folders_search_documents_section">Dokumente</string>
     <string name="folders_search_documents_min_length_hint">Gib ein weiteres Zeichen ein, um Dokumente zu suchen.</string>
     <string name="folders_search_documents_searching">Dokumente werden gesucht…</string>
     <string name="folders_section_pinned">Angeheftet</string>
