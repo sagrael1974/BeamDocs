@@ -149,6 +149,9 @@ class SearchBackKeyHostedInstrumentedTest {
             instrumentation.sendKeySync(
                 KeyEvent(downTime, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, repeat)
             )
+            // A held key repeats every ~50 ms, so the screen recomposes between events: without this
+            // the handlers still see the pre-press state and a step on repeat would be masked.
+            composeRule.waitForIdle()
         }
         instrumentation.sendKeySync(
             KeyEvent(downTime, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0)
