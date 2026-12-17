@@ -920,17 +920,16 @@ to custom folders only. With no custom folder and no filter the empty hub
    the tile's options button (48 dp, top end) and the tile's accessibility
    action of the same label (`cd_folder_options`); a tap opens the folder, a
    long press and a horizontal swipe on a tile do nothing, and the hub shows no
-   selection bar. In the Search overlay the row's options button, its swipe
-   surface and the selection bar's single-folder action stay (P7: Search is
-   the known exception to "three dots = one item, long press = multi-select
-   only where bulk actions exist" until Rafael decides its follow-up).
+   selection bar. In the Search overlay the row's options button is the only
+   trigger: a tap closes Search and opens the folder, a long press and a
+   horizontal swipe on a row do nothing, the row has no long-click action and
+   Search shows no folder selection bar (supersedes, 2026-12-17, Rafael D3,
+   szukaj-b P3: the row's swipe surface, the selection bar's single-folder
+   action and the P7 Search exception).
    `Bez folderu` and `Nowy folder` have no options. Consumers: the hub tile
-   (`FolderHubTile.kt`), the Search rows (`FolderHubRow`, `FolderHubSwipeRevealRow`,
-   `FolderHubSelectionBar`). (observed) The Search selection bar is the
-   results list's first item; after a long press it appears above the row the
-   list keeps in view and is reached by scrolling the results up. Tests:
+   (`FolderHubTile.kt`), the Search rows (`FolderHubRow`). Tests:
    `FolderHubGridInstrumentedTest` (B5, B7, B9), `FolderHubHostedInstrumentedTest`
-   (B6), `FolderHubSearchHostedInstrumentedTest` (B15).
+   (B6), `FolderHubSearchHostedInstrumentedTest` (P3-AC1, P3-AC2).
 2. **Hub open and create.** Invariants: a folder tile calls `onFolderClick`
    (`SetFilter(Folder)` on the `Foldery` segment, Back returns to it); the
    `Bez folderu` tile calls `OpenDocumentListFilter(UNASSIGNED)` (the nested
