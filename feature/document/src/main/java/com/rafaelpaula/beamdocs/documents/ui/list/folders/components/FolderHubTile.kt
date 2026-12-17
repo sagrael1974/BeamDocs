@@ -286,9 +286,10 @@ private fun FolderHubTileCount(countText: String, tone: BeamFolderTone, isPinned
  * D5: a long press and a drag across a tile do nothing. `clickable` alone would still open the
  * folder when the finger lifts after a long hold or a sideways swipe inside the tile, so this
  * modifier, placed before it, consumes such an up in the initial pass and the click never fires.
- * A plain tap, the semantics click and the keyboard are untouched.
+ * A plain tap, the semantics click and the keyboard are untouched. Search's folder rows use it too
+ * (szukaj-b P3, Rafael D3 2026-12-17), so a tile and a row answer a long press the same way.
  */
-private fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
+internal fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         var cancelled = false

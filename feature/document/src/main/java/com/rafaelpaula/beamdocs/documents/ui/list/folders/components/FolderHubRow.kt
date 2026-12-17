@@ -160,6 +160,8 @@ private fun FolderHubItemSurface(
             .scale(surfaceState.scale)
             .hoverable(interactionSource = interactionSource)
             .focusable(interactionSource = interactionSource)
+            // A long press or a sideways drag ends without a click: no selection, no swipe (D3).
+            .noClickAfterLongPressOrDrag()
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
