@@ -24,15 +24,15 @@ data class BeamSearchFieldColors(
     val placeholder: Color,
     val icon: Color,
     val cursor: Color,
-    /** The circle behind the clear X; the X keeps [icon]. */
-    val clearCircle: Color
+    /** The circle behind the clear X (Redesign B); null draws the bare X. The X keeps [icon]. */
+    val clearCircle: Color?
 )
 
 /**
  * [strongRestBorder] draws the field's resting outline in `outline-strong`, so it reaches 3:1 against
  * the page and the field (Redesign B); without it the outline stays the hairline `border-soft`.
  */
-fun BeamPalette.searchFieldColors(strongRestBorder: Boolean = false): BeamSearchFieldColors = BeamSearchFieldColors(
+fun BeamPalette.searchFieldColors(strongRestBorder: Boolean = false, clearCircle: Boolean = false): BeamSearchFieldColors = BeamSearchFieldColors(
     container = surface,
     border = if (strongRestBorder) outlineStrong else borderSoft,
     focusedBorder = focusedBorder,
@@ -40,7 +40,7 @@ fun BeamPalette.searchFieldColors(strongRestBorder: Boolean = false): BeamSearch
     placeholder = textSub,
     icon = textSub,
     cursor = primary,
-    clearCircle = surfaceRaised
+    clearCircle = surfaceRaised.takeIf { clearCircle }
 )
 
 /** The geometry of a search field: its shape, minimum height and outline widths. */
@@ -70,7 +70,7 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
     val palette = BeamColors.current
     return if (isBDesignProvided()) {
         BeamSearchFieldStyle(
-            colors = palette.searchFieldColors(strongRestBorder = true),
+            colors = palette.searchFieldColors(strongRestBorder = true, clearCircle = true),
             geometry = BeamSearchFieldGeometry(
                 shape = PillSearchFieldShape,
                 minHeight = BeamUi.searchFieldMinHeightB,

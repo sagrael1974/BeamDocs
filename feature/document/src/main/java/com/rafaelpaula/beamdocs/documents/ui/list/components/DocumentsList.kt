@@ -50,6 +50,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListData
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListGap
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsAction
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsFilterBinding
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsListLayout
@@ -129,22 +130,7 @@ internal fun DocumentsList(
                 }
             }
 
-            val isProcessingAny = data.documents.any {
-                it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING
-            }
-            if (isProcessingAny) {
-                item {
-                    Text(
-                        text = stringResource(R.string.ocr_search_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(top = BeamUi.space12)
-                            .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
+            ocrSearchHintItem(data.documents)
         }
     }
 }
@@ -238,27 +224,10 @@ private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards
             return@itemsIndexed
         }
         val doc = (item as DocumentListItem.Document).document
-        val isSelected = selectedIds.contains(doc.id)
         HomeDocumentCard(
             document = doc,
-            callbacks = DocumentCardCallbacks(
-                onClick = {
-                    if (selectedIds.isNotEmpty()) {
-                        onAction(DocumentsAction.ToggleSelection(doc.id))
-                    } else {
-                        onAction(DocumentsAction.DocumentClick(doc))
-                    }
-                },
-                onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
-                onAction = onAction,
-                onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
-                onPressStart = { callbacks.onDocumentPressStart(doc) },
-                thumbnails = callbacks.thumbnails
-            ),
-            selection = DocumentCardSelection(
-                isSelected = isSelected,
-                isSelectionMode = selectedIds.isNotEmpty()
-            ),
+            callbacks = selectableDocumentCardCallbacks(doc, selectedIds, callbacks),
+            selection = documentCardSelectionOf(doc, selectedIds),
             reminder = cards.remindersByDocumentId[doc.id],
             presentation = cards.card,
             showSeparatorAbove = gapKind == DocumentListGap.BetweenRows,
@@ -266,6 +235,51 @@ private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards
                 .testTag(DocumentListTestTags.card(doc.id))
                 .animateItem()
                 .padding(top = gap)
+        )
+    }
+}
+
+/**
+ * The one tap rule of a selectable document card (a list or Start's search overlay): a tap toggles
+ * the selection while any document is selected and opens the document otherwise; a long press toggles.
+ */
+internal fun selectableDocumentCardCallbacks(
+    document: DocumentUiModel,
+    selectedIds: Set<Long>,
+    callbacks: DocumentsListCallbacks
+): DocumentCardCallbacks {
+    val onAction = callbacks.onAction
+    return DocumentCardCallbacks(
+        onClick = {
+            if (selectedIds.isNotEmpty()) {
+                onAction(DocumentsAction.ToggleSelection(document.id))
+            } else {
+                onAction(DocumentsAction.DocumentClick(document))
+            }
+        },
+        onLongClick = { onAction(DocumentsAction.ToggleSelection(document.id)) },
+        onAction = onAction,
+        onMenuExpandedChange = callbacks.onDocumentMenuExpandedChange,
+        onPressStart = { callbacks.onDocumentPressStart(document) },
+        thumbnails = callbacks.thumbnails
+    )
+}
+
+internal fun documentCardSelectionOf(document: DocumentUiModel, selectedIds: Set<Long>): DocumentCardSelection =
+    DocumentCardSelection(isSelected = document.id in selectedIds, isSelectionMode = selectedIds.isNotEmpty())
+
+/** The line under a list or search result while a listed document still waits for its recognised text. */
+internal fun LazyListScope.ocrSearchHintItem(documents: List<DocumentUiModel>) {
+    if (documents.none { it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING }) return
+    item(key = "ocr-search-hint") {
+        Text(
+            text = stringResource(R.string.ocr_search_hint),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .padding(top = BeamUi.space12)
+                .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8),
+            textAlign = TextAlign.Center
         )
     }
 }

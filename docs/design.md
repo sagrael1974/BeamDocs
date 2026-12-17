@@ -1211,7 +1211,7 @@ one Folders wrapper inside `Routes.FOLDERS` and one DocumentList wrapper inside
 outside the wrapper of its destination; one Search wrapper in the host around
 `SearchOverlay`, rendering B since `szukaj-b-screen`; no other screen wrapped yet) and `RedesignBAdoptionGuardTest`; (2, 3)
 `BeamScreenThemeInstrumentedTest` (B roles, typography, shapes and palette
-under Start, Folders and DocumentList; Quiet Professional roles for Search nested in Start; the parent's
+under Start, Folders and DocumentList; Redesign B roles for Search nested in Start and at the root, since `szukaj-b-screen`; the parent's
 instances for an unregistered screen; a mode change with Search open) and
 `DocumentsStartBInstrumentedTest` (page background, row separator, selected row
 and reminder bar, skeleton, empty and error states of Start in B, against

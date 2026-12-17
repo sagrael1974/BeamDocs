@@ -17,21 +17,16 @@ import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlay
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlayField
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchOverlaySelection
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.style.TextAlign
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchNoResults
+import com.rafaelpaula.beamdocs.documents.ui.list.components.documentCardSelectionOf
+import com.rafaelpaula.beamdocs.documents.ui.list.components.ocrSearchHintItem
+import com.rafaelpaula.beamdocs.documents.ui.list.components.selectableDocumentCardCallbacks
 import com.rafaelpaula.beamdocs.documents.ui.list.components.searchResultDocuments
-import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardCallbacks
-import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardSelection
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.home.card.HomeDocumentCard
 import com.rafaelpaula.beamdocs.documents.ui.list.content.FoldersSearchResultsContent
@@ -177,7 +172,6 @@ private fun StartSearchResults(
     val remindersByDocumentId = remember(success.allReminders) {
         success.allReminders.associateBy { it.documentId }
     }
-    val onAction = binding.callbacks.onAction
     LazyColumn(
         state = rememberLazyListState(),
         modifier = Modifier
@@ -193,44 +187,15 @@ private fun StartSearchResults(
             val doc = item.document
             HomeDocumentCard(
                 document = doc,
-                callbacks = DocumentCardCallbacks(
-                    onClick = {
-                        if (selectedIds.isNotEmpty()) {
-                            onAction(DocumentsAction.ToggleSelection(doc.id))
-                        } else {
-                            onAction(DocumentsAction.DocumentClick(doc))
-                        }
-                    },
-                    onLongClick = { onAction(DocumentsAction.ToggleSelection(doc.id)) },
-                    onAction = onAction,
-                    onMenuExpandedChange = binding.callbacks.onDocumentMenuExpandedChange,
-                    onPressStart = { binding.callbacks.onDocumentPressStart(doc) },
-                    thumbnails = binding.callbacks.thumbnails
-                ),
+                callbacks = selectableDocumentCardCallbacks(doc, selectedIds, binding.callbacks),
                 status = DocumentCardStatus(reminder = remindersByDocumentId[doc.id], date = item.cardDate),
-                selection = DocumentCardSelection(
-                    isSelected = doc.id in selectedIds,
-                    isSelectionMode = selectedIds.isNotEmpty()
-                ),
+                selection = documentCardSelectionOf(doc, selectedIds),
                 showSeparatorAbove = separated,
                 modifier = Modifier
                     .testTag(DocumentListTestTags.card(doc.id))
                     .animateItem()
             )
         }
-        if (success.documents.any { it.ocrStatus == OcrStatus.PENDING || it.ocrStatus == OcrStatus.PROCESSING }) {
-            item(key = "start-search-ocr-hint") {
-                Text(
-                    text = stringResource(R.string.ocr_search_hint),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = BeamUi.space12)
-                        .padding(horizontal = BeamUi.space4, vertical = BeamUi.space8)
-                )
-            }
-        }
+        ocrSearchHintItem(success.documents)
     }
 }

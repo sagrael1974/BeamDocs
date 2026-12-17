@@ -121,7 +121,7 @@ private fun DocumentPageCount(text: String, showStar: Boolean) {
             text = text,
             style = BeamType.documentCardMeta,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         if (showStar) {
