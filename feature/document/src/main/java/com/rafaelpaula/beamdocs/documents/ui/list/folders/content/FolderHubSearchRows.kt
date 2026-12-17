@@ -27,13 +27,8 @@ internal fun LazyListScope.searchResultRows(
     query: String,
     documentSearchStatus: DocumentSearchStatus,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
     onDocumentPressStart: (DocumentUiModel) -> Unit,
     onDocumentAction: (DocumentsAction) -> Unit,
     thumbnails: ThumbnailCallbacks,
@@ -49,14 +44,9 @@ internal fun LazyListScope.searchResultRows(
         folderRows(
             items = folderItems,
             keyPrefix = "search-folder",
-            selectedFolderIds = selectedFolderIds,
-            isSelectionMode = isSelectionMode,
-            openSwipeFolderId = openSwipeFolderId,
-            onSwipeFolderChange = onSwipeFolderChange,
             onFolderClick = onFolderClick,
             onSystemUnfiledClick = {},
             onFolderOptionsClick = onFolderOptionsClick,
-            onFolderSelectionChange = onFolderSelectionChange,
             highlightedFolderId = highlightedFolderId
         )
     }

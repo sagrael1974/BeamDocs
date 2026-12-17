@@ -2,8 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.material3.HorizontalDivider
@@ -45,7 +43,6 @@ internal fun FolderHubRow(
     actions: FolderHubRowActions
 ) {
     val palette = BeamColors.current
-    val isCustomFolder = state.item.kind == FolderHubItemKind.CUSTOM_FOLDER
     val isLastInGroup = state.groupPosition == FolderGroupPosition.LAST ||
         state.groupPosition == FolderGroupPosition.SINGLE
     Column(
@@ -53,28 +50,12 @@ internal fun FolderHubRow(
             .fillMaxWidth()
             .folderGroupSurface(state.groupPosition)
     ) {
-        FolderHubSwipeRevealRow(
-            enabled = isCustomFolder && !state.selectionMode,
-            isOpen = state.swipeOpen,
-            onOpenChange = actions.onSwipeOpenChange,
-            onOptionsClick = actions.onOptionsClick,
-            modifier = Modifier.fillMaxWidth()
-        ) { revealProgress, closeReveal, revealOpen ->
-            FolderHubItemSurface(
-                state = state,
-                revealProgress = revealProgress,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    if (revealOpen) {
-                        closeReveal()
-                    } else {
-                        actions.onClick()
-                    }
-                },
-                onLongClick = actions.onLongClick,
-                onOptionsClick = actions.onOptionsClick
-            )
-        }
+        FolderHubItemSurface(
+            state = state,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = actions.onClick,
+            onOptionsClick = actions.onOptionsClick
+        )
         if (!isLastInGroup) {
             HorizontalDivider(
                 modifier = Modifier.padding(
@@ -92,7 +73,6 @@ private fun rememberFolderRowSurfaceState(
     isPressed: Boolean,
     isHovered: Boolean,
     isFocused: Boolean,
-    isSelected: Boolean,
     isHighlighted: Boolean = false,
     containerLabel: String,
     borderLabel: String,
@@ -105,7 +85,6 @@ private fun rememberFolderRowSurfaceState(
     val containerColor by animateColorAsState(
         targetValue = when {
             isPressed -> stateLayer.pressedContainer
-            isSelected -> stateLayer.selectedContainer
             isHighlighted -> stateLayer.selectedContainer
             isFocused -> stateLayer.selectedContainer
             isHovered -> hoveredContainer
@@ -117,7 +96,6 @@ private fun rememberFolderRowSurfaceState(
     val borderColor by animateColorAsState(
         targetValue = when {
             isFocused -> stateLayer.focusedBorder
-            isSelected -> stateLayer.selectedBorder
             isHighlighted -> stateLayer.selectedBorder
             else -> Color.Transparent
         },
@@ -136,14 +114,11 @@ private fun rememberFolderRowSurfaceState(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderHubItemSurface(
     state: FolderHubRowState,
-    revealProgress: Float,
     modifier: Modifier,
     onClick: () -> Unit,
-    onLongClick: () -> Unit,
     onOptionsClick: () -> Unit
 ) {
     val item = state.item
@@ -157,7 +132,6 @@ private fun FolderHubItemSurface(
         isPressed = isPressed,
         isHovered = isHovered,
         isFocused = isFocused,
-        isSelected = state.selected,
         isHighlighted = state.highlighted,
         containerLabel = "folder_hub_row_container",
         borderLabel = "folder_hub_row_border",
@@ -176,10 +150,6 @@ private fun FolderHubItemSurface(
         append(item.name)
         append(". ")
         append(metaLabel)
-        if (state.selected) {
-            append(". ")
-            append(stringResource(R.string.cd_document_selected))
-        }
         if (isPinned) {
             append(". ")
             append(pinnedLabel)
@@ -190,12 +160,11 @@ private fun FolderHubItemSurface(
             .scale(surfaceState.scale)
             .hoverable(interactionSource = interactionSource)
             .focusable(interactionSource = interactionSource)
-            .combinedClickable(
+            .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
-                onClick = onClick,
-                onLongClick = onLongClick
+                onClick = onClick
             )
             .semantics(mergeDescendants = true) {
                 role = Role.Button
@@ -214,10 +183,7 @@ private fun FolderHubItemSurface(
                 isSystemFolder = isSystemFolder,
                 isPinned = isPinned,
                 showPinnedIndicator = state.showPinnedIndicator,
-                metaLabel = metaLabel,
-                selected = state.selected,
-                revealProgress = revealProgress,
-                optionsAlpha = (1f - revealProgress * 1.8f).coerceIn(0f, 1f)
+                metaLabel = metaLabel
             ),
             onOptionsClick = onOptionsClick
         )

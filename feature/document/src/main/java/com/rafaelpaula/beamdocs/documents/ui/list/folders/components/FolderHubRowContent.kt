@@ -1,7 +1,5 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,20 +10,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -34,63 +25,18 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamMotion
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubItemUiModel
-
-private const val FolderRowOptionsVisibleAlpha = 0.25f
-
-@Composable
-private fun FolderSelectionIndicator(
-    selected: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) palette.primary else Color.Transparent,
-        animationSpec = BeamMotion.fast(),
-        label = "folder_selection_indicator_container"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) palette.primary else palette.borderSoft,
-        animationSpec = BeamMotion.fast(),
-        label = "folder_selection_indicator_border"
-    )
-    Surface(
-        modifier = modifier.size(24.dp),
-        color = containerColor,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        shape = RoundedCornerShape(BeamRadius.pill),
-        border = BorderStroke(BeamUi.borderHairline, borderColor)
-    ) {
-        if (selected) {
-            Icon(
-                imageVector = BeamIcons.Check,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(BeamUi.space4)
-                    .clearAndSetSemantics {}
-            )
-        }
-    }
-}
 
 @Composable
 internal fun FolderHubRowContent(
     state: FolderHubRowContentState,
     onOptionsClick: () -> Unit
 ) {
-    val trailingRevealReserve = if (state.isSystemFolder) {
-        0.dp
-    } else {
-        BeamUi.folderRevealWidth * state.revealProgress
-    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -103,7 +49,7 @@ internal fun FolderHubRowContent(
                 .padding(
                     start = BeamUi.space20,
                     top = BeamUi.space8,
-                    end = BeamUi.space20 + trailingRevealReserve,
+                    end = BeamUi.space20,
                     bottom = BeamUi.space8
                 ),
             verticalAlignment = Alignment.CenterVertically
@@ -119,11 +65,7 @@ internal fun FolderHubRowContent(
             )
             if (!state.isSystemFolder) {
                 Spacer(Modifier.width(BeamUi.space4))
-                FolderHubRowTrailingAction(
-                    selected = state.selected,
-                    optionsAlpha = state.optionsAlpha,
-                    onOptionsClick = onOptionsClick
-                )
+                FolderHubRowOptionsButton(onOptionsClick = onOptionsClick)
             }
         }
     }
@@ -195,51 +137,29 @@ private fun FolderHubRowLabels(
     }
 }
 
-/**
- * Trailing slot of a folder row: the selection tick while selecting, otherwise
- * the options button, which fades out as the swipe reveal takes its place.
- */
+/** Trailing slot of a folder row: the options button, the row's only way to the folder options. */
 @Composable
-private fun FolderHubRowTrailingAction(
-    selected: Boolean,
-    optionsAlpha: Float,
-    onOptionsClick: () -> Unit
-) {
+private fun FolderHubRowOptionsButton(onOptionsClick: () -> Unit) {
     val folderOptionsLabel = stringResource(R.string.cd_folder_options)
-    val optionsEnabled = optionsAlpha > FolderRowOptionsVisibleAlpha
     Box(
         modifier = Modifier.width(BeamUi.minTouchTarget),
         contentAlignment = Alignment.Center
     ) {
-        if (selected) {
-            FolderSelectionIndicator(
-                selected = true,
-                modifier = Modifier.clearAndSetSemantics {}
-            )
-        } else {
-            val optionsSemanticsModifier = if (optionsEnabled) {
-                Modifier.semantics {
+        IconButton(
+            onClick = onOptionsClick,
+            modifier = Modifier
+                .size(BeamUi.minTouchTarget)
+                .semantics {
                     role = Role.Button
                     contentDescription = folderOptionsLabel
                 }
-            } else {
-                Modifier.clearAndSetSemantics {}
-            }
-            IconButton(
-                onClick = onOptionsClick,
-                enabled = optionsEnabled,
-                modifier = Modifier
-                    .size(BeamUi.minTouchTarget)
-                    .graphicsLayer { alpha = optionsAlpha }
-                    .then(optionsSemanticsModifier)
-            ) {
-                Icon(
-                    imageVector = BeamIcons.MoreVertical,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(BeamUi.iconMd)
-                )
-            }
+        ) {
+            Icon(
+                imageVector = BeamIcons.MoreVertical,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(BeamUi.iconMd)
+            )
         }
     }
 }
@@ -249,8 +169,5 @@ internal data class FolderHubRowContentState(
     val isSystemFolder: Boolean,
     val isPinned: Boolean,
     val showPinnedIndicator: Boolean,
-    val metaLabel: String,
-    val selected: Boolean,
-    val revealProgress: Float,
-    val optionsAlpha: Float
+    val metaLabel: String
 )

@@ -14,14 +14,9 @@ internal fun LazyListScope.folderRows(
     items: List<FolderHubItemUiModel>,
     keyPrefix: String = "folder",
     showPinnedIndicator: Boolean = true,
-    selectedFolderIds: Set<Long>,
-    isSelectionMode: Boolean,
-    openSwipeFolderId: Long?,
-    onSwipeFolderChange: (Long?) -> Unit,
     onFolderClick: (FolderItem) -> Unit,
     onSystemUnfiledClick: () -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
-    onFolderSelectionChange: (Long) -> Unit,
     highlightedFolderId: Long? = null
 ) {
     itemsIndexed(
@@ -33,37 +28,18 @@ internal fun LazyListScope.folderRows(
             state = FolderHubRowState(
                 item = item,
                 groupPosition = folderGroupPositionFor(index = index, count = items.size),
-                selected = folderId != null && folderId in selectedFolderIds,
                 highlighted = folderId != null && folderId == highlightedFolderId,
-                selectionMode = isSelectionMode,
-                swipeOpen = folderId != null && folderId == openSwipeFolderId,
                 showPinnedIndicator = showPinnedIndicator
             ),
             actions = FolderHubRowActions(
-                onSwipeOpenChange = { isOpen ->
-                    if (folderId != null) {
-                        onSwipeFolderChange(if (isOpen) folderId else null)
-                    }
-                },
                 onClick = {
                     handleFolderHubItemClick(
                         item = item,
-                        isSelectionMode = isSelectionMode,
-                        hasOpenSwipe = openSwipeFolderId != null,
-                        onSwipeFolderChange = onSwipeFolderChange,
                         onFolderClick = onFolderClick,
-                        onSystemUnfiledClick = onSystemUnfiledClick,
-                        onFolderSelectionChange = onFolderSelectionChange
+                        onSystemUnfiledClick = onSystemUnfiledClick
                     )
                 },
-                onLongClick = {
-                    onSwipeFolderChange(null)
-                    item.folder?.let { folder -> onFolderSelectionChange(folder.id) }
-                },
-                onOptionsClick = {
-                    onSwipeFolderChange(null)
-                    item.folder?.let(onFolderOptionsClick)
-                }
+                onOptionsClick = { item.folder?.let(onFolderOptionsClick) }
             )
         )
     }
@@ -71,26 +47,14 @@ internal fun LazyListScope.folderRows(
 
 private fun handleFolderHubItemClick(
     item: FolderHubItemUiModel,
-    isSelectionMode: Boolean,
-    hasOpenSwipe: Boolean,
-    onSwipeFolderChange: (Long?) -> Unit,
     onFolderClick: (FolderItem) -> Unit,
-    onSystemUnfiledClick: () -> Unit,
-    onFolderSelectionChange: (Long) -> Unit
+    onSystemUnfiledClick: () -> Unit
 ) {
-    if (!isSelectionMode && hasOpenSwipe) {
-        onSwipeFolderChange(null)
-        return
-    }
     item.folder?.let { folder ->
-        if (isSelectionMode) {
-            onFolderSelectionChange(folder.id)
-        } else {
-            onFolderClick(folder)
-        }
+        onFolderClick(folder)
         return
     }
-    if (!isSelectionMode && item.kind == FolderHubItemKind.SYSTEM_UNFILED) {
+    if (item.kind == FolderHubItemKind.SYSTEM_UNFILED) {
         onSystemUnfiledClick()
     }
 }
