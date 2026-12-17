@@ -285,16 +285,23 @@ private fun FolderHubTileCount(countText: String, tone: BeamFolderTone, isPinned
 /**
  * D5: a long press and a drag across a tile do nothing. `clickable` alone would still open the
  * folder when the finger lifts after a long hold or a sideways swipe inside the tile, so this
- * modifier, placed before it, consumes such an up in the initial pass and the click never fires.
- * A plain tap, the semantics click and the keyboard are untouched. Search's folder rows use it too
- * (szukaj-b P3, Rafael D3 2026-12-17), so a tile and a row answer a long press the same way.
+ * modifier consumes such an up before `clickable` sees it and the click never fires. A plain tap,
+ * the semantics click and the keyboard are untouched. Search's folder rows use it too (szukaj-b P3,
+ * Rafael D3 2026-12-17), so a tile and a row answer a long press the same way.
+ *
+ * With [pass] [PointerEventPass.Initial] (the tile) it is placed before `clickable` and consumes the
+ * up before any child sees it, a child button included. With [PointerEventPass.Main] (Search's row)
+ * it is placed after `clickable`: the Main pass reaches a child button first, so a slow press on the
+ * row's three dots still opens them, and then this modifier before `clickable`.
  */
-internal fun Modifier.noClickAfterLongPressOrDrag(): Modifier = pointerInput(Unit) {
+internal fun Modifier.noClickAfterLongPressOrDrag(
+    pass: PointerEventPass = PointerEventPass.Initial
+): Modifier = pointerInput(pass) {
     awaitEachGesture {
-        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val down = awaitFirstDown(requireUnconsumed = false, pass = pass)
         var cancelled = false
         while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val event = awaitPointerEvent(pass)
             val change = event.changes.firstOrNull { it.id == down.id } ?: break
             if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) cancelled = true
             if (change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) {
