@@ -51,7 +51,9 @@ data class BeamSearchFieldGeometry(
     val shape: Shape,
     val minHeight: Dp,
     val border: Dp,
-    val focusedBorder: Dp
+    val focusedBorder: Dp,
+    /** The back arrow's size; the clear X has its own (`BeamUi.searchClearIcon`). */
+    val backIcon: Dp
 )
 
 /** Everything a search field draws with, for the design provided around it. */
@@ -75,12 +77,14 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
     val palette = BeamColors.current
     return if (isBDesignProvided()) {
         BeamSearchFieldStyle(
-            colors = palette.searchFieldColors(strongRestBorder = true, clearCircle = true),
+            // The board draws the back arrow and the X in the text ink; the placeholder stays `text-sub`.
+            colors = palette.searchFieldColors(strongRestBorder = true, clearCircle = true).copy(icon = palette.text),
             geometry = BeamSearchFieldGeometry(
                 shape = PillSearchFieldShape,
                 minHeight = BeamUi.searchFieldMinHeightB,
                 border = BeamUi.borderThin,
-                focusedBorder = BeamUi.searchFieldFocusedBorderB
+                focusedBorder = BeamUi.searchFieldFocusedBorderB,
+                backIcon = BeamUi.searchFieldBackIconB
             ),
             text = SearchFieldTextStyleB
         )
@@ -91,7 +95,8 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
                 shape = RoundedCornerShape(BeamRadius.lg),
                 minHeight = BeamUi.searchFieldMinHeight,
                 border = BeamUi.borderHairline,
-                focusedBorder = BeamUi.borderHairline
+                focusedBorder = BeamUi.borderHairline,
+                backIcon = BeamUi.iconMd
             ),
             text = MaterialTheme.typography.labelLarge
         )

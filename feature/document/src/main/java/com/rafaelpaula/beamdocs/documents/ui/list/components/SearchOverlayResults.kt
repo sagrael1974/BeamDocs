@@ -61,7 +61,8 @@ internal fun SearchResultCount(count: Int, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .semantics { heading() }
-            .padding(top = BeamUi.space16, bottom = BeamUi.space8)
+            .padding(top = BeamUi.searchCountTop, bottom = BeamUi.searchCountBottom)
+            .padding(horizontal = BeamUi.searchCountInset)
     )
 }
 
@@ -80,7 +81,7 @@ internal fun SearchNoResults(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space48),
+            .padding(start = BeamUi.space8, end = BeamUi.space8, top = BeamUi.searchEmptyTop, bottom = BeamUi.space48),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {

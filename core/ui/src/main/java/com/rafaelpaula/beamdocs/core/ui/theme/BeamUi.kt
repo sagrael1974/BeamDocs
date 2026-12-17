@@ -730,6 +730,14 @@ object BeamUi {
     val searchClearCircle = 28.dp
     /** The clear X drawn inside [searchClearCircle]. */
     val searchClearIcon = 14.dp
+    /** Redesign B's back arrow in the search field (the board's 22). */
+    val searchFieldBackIconB = 22.dp
+    /** The search count line (the board's 18 / 10 / 20 around it): the overlay already sets the field 13 dp above and the list 16 dp in. */
+    val searchCountTop = 5.dp
+    val searchCountBottom = 10.dp
+    val searchCountInset = 4.dp
+    /** Space above the no-results tile, so it sits 118 dp under the field as on the board (the overlay adds 13 dp). */
+    val searchEmptyTop = 105.dp
     /** The icon tile of the search no-results block (Szukaj in B). */
     val searchEmptyTile = 72.dp
     val searchEmptyTileRadius = 22.dp

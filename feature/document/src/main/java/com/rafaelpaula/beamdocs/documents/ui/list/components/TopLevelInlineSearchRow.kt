@@ -42,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -108,6 +109,7 @@ internal fun TopLevelInlineSearchRow(
             icon = BeamIcons.Back,
             contentDescription = stringResource(R.string.cd_search_close),
             tint = colors.icon,
+            iconSize = geometry.backIcon,
             onClick = {
                 focusManager.clearFocus()
                 onClose()
@@ -190,6 +192,7 @@ private fun SearchFieldIconButton(
     contentDescription: String,
     tint: Color,
     circle: Color? = null,
+    iconSize: Dp = BeamUi.iconMd,
     onClick: () -> Unit
 ) {
     IconButton(
@@ -216,7 +219,7 @@ private fun SearchFieldIconButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = tint,
-                modifier = Modifier.size(BeamUi.iconMd)
+                modifier = Modifier.size(iconSize)
             )
         }
     }
