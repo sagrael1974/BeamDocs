@@ -26,6 +26,10 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -54,7 +58,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Szukaj in B over Start (P2-AC2, AC3, AC5, SR-29): the field's geometry and colours, the count
+ * Szukaj in B over Start (P2-AC2, AC3, AC5, SR-29): the field's geometry, inner padding and colours, the card menu over
+ * the results, the count
  * line and its Polish plurals, the flat dated cards with Start's tap rules, the OCR hint of the
  * results shown, and the no-results block without a create button. Start's production screen
  * inside `BeamScreenTheme(BeamScreen.Start)` over a stubbed state. Synthetic names only.
@@ -81,6 +86,10 @@ class SearchOverlayStartBInstrumentedTest {
             assertTrue("$chosen field height ${field.height / density}", field.height >= 60.dp.px - 1)
             val clear = bounds(composeRule.onNodeWithContentDescription(string(R.string.cd_search_clear)))
             assertTrue("$chosen clear target", clear.width >= 48.dp.px - 1 && clear.height >= 48.dp.px - 1)
+            // The board's inner padding: the arrow's target 8 dp in, the X's target 6 dp before the pill's end.
+            val arrow = bounds(composeRule.onNodeWithContentDescription(string(R.string.cd_search_close)))
+            assertEquals("$chosen arrow inset", 8f, (arrow.left - field.left) / density, 0.6f)
+            assertEquals("$chosen X inset", 6f, (field.right - clear.right) / density, 0.6f)
             val image = capture()
             // 11 dp right of the X's centre: inside the 28 dp circle, outside the 14 dp X.
             assertPixel("$chosen clear circle", b.surfaceVariant, image, clear.center.x + 11.dp.px, clear.center.y, 2)
@@ -148,6 +157,7 @@ class SearchOverlayStartBInstrumentedTest {
         query = NO_HIT
         composeRule.setContent { StartScene() }
         assertEquals("block", 1, inOverlay(hasText(headline(NO_HIT), substring = true)))
+        assertEquals("tile to headline", 20f, tileToHeadlineGap(B_LIGHT), 0.6f)
         assertEquals("no create button on Start", 0, inOverlay(hasText(
             composeRule.activity.getString(R.string.folders_search_create_folder_from_query, NO_HIT), substring = true
         )))
@@ -158,6 +168,30 @@ class SearchOverlayStartBInstrumentedTest {
         composeRule.waitForIdle()
         assertEquals(DocumentsAction.SearchQueryChanged(""), actions.last())
         composeRule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField))).assertIsFocused()
+    }
+
+    @Test
+    fun theCardMenuOpensOverTheResultsAndTheQueryStays() {
+        composeRule.setContent { StartScene() }
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_document_options), useUnmergedTree = true)
+            .onFirst()
+            .performClick()
+        composeRule.waitForIdle()
+        assertEquals("the card menu is open", 1, composeRule.onAllNodes(isPopup()).fetchSemanticsNodes().size)
+        assertEquals("the overlay stays", 1, count(hasTestTag(DocumentListTestTags.SearchOverlay)))
+        assertEquals("the results stay", 1, inOverlay(hasText(countLine(DOCUMENTS.size))))
+        composeRule.onNode(hasSetTextAction() and hasAnyAncestor(hasTestTag(DocumentListTestTags.SearchField)))
+            .assertTextEquals(QUERY)
+        assertTrue("no query change", actions.none { it is DocumentsAction.SearchQueryChanged })
+    }
+
+    /** dp between the magnifier tile's last row and the headline's top, read from the pixels above the headline. */
+    private fun tileToHeadlineGap(b: Roles): Float {
+        val headline = bounds(composeRule.onNode(hasText(headline(NO_HIT), substring = true), useUnmergedTree = true))
+        val image = capture()
+        var y = headline.top.toInt() - 1
+        while (y > 0 && distance(image.getPixel(headline.center.x.toInt(), y), b.surfaceVariant.toArgb()) > 2) y--
+        return (headline.top - (y + 1)) / density
     }
 
     @Composable

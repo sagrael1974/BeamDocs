@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /**
  * The one colour recipe of a search field, shared by every search surface.
@@ -53,7 +54,11 @@ data class BeamSearchFieldGeometry(
     val border: Dp,
     val focusedBorder: Dp,
     /** The back arrow's size; the clear X has its own (`BeamUi.searchClearIcon`). */
-    val backIcon: Dp
+    val backIcon: Dp,
+    /** Inner padding before the back arrow's 48 dp target. */
+    val startPadding: Dp,
+    /** Inner padding after the last 48 dp target (the clear X), which stays inside the field. */
+    val endPadding: Dp
 )
 
 /** Everything a search field draws with, for the design provided around it. */
@@ -84,7 +89,10 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
                 minHeight = BeamUi.searchFieldMinHeightB,
                 border = BeamUi.borderThin,
                 focusedBorder = BeamUi.searchFieldFocusedBorderB,
-                backIcon = BeamUi.searchFieldBackIconB
+                backIcon = BeamUi.searchFieldBackIconB,
+                // The arrow's target starts 24 dp and the text 76 dp from the window edge (16 + 8 + 48 + 4).
+                startPadding = BeamUi.space8,
+                endPadding = BeamUi.space6
             ),
             text = SearchFieldTextStyleB
         )
@@ -96,7 +104,9 @@ fun beamSearchFieldStyle(): BeamSearchFieldStyle {
                 minHeight = BeamUi.searchFieldMinHeight,
                 border = BeamUi.borderHairline,
                 focusedBorder = BeamUi.borderHairline,
-                backIcon = BeamUi.iconMd
+                backIcon = BeamUi.iconMd,
+                startPadding = 0.dp,
+                endPadding = BeamUi.space4
             ),
             text = MaterialTheme.typography.labelLarge
         )

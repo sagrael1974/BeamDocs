@@ -102,7 +102,7 @@ internal fun TopLevelInlineSearchRow(
                 onClick = { focusRequester.requestFocus() }
             )
             .testTag(DocumentListTestTags.SearchField)
-            .padding(end = BeamUi.space4),
+            .padding(start = geometry.startPadding, end = geometry.endPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SearchFieldIconButton(

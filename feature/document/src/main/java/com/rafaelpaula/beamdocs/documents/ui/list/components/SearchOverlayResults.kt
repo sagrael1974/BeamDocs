@@ -103,7 +103,9 @@ internal fun SearchNoResults(
             style = MaterialTheme.typography.headlineLarge,
             color = palette.text,
             textAlign = TextAlign.Center,
+            // 20 dp under the tile (the board's 14 dp gap and 6 dp margin); the button keeps the 16 dp gap.
             modifier = Modifier
+                .padding(top = BeamUi.space4)
                 .fillMaxWidth()
                 .semantics { heading() }
         )
