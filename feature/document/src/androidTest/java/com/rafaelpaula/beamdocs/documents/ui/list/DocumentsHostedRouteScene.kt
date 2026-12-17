@@ -55,7 +55,7 @@ import kotlinx.coroutines.test.TestCoroutineScheduler
  * The Dokumenty tab hosted as the app hosts it, for the folder hub and folder interior tests
  * (S3-B3b B3-B6, B12-B15; S3-B3c reuses it): a `NavHost` with the Foldery tab, the nested document
  * list destination (`list/{filter}`, as `DocumentListDestinations` registers it) and a Detail
- * cover; each destination composes the production route pieces in [DocumentsRoute]'s order — the
+ * cover, and on request a Start destination first; each destination composes the production route pieces in [DocumentsRoute]'s order — the
  * route action handler, the event announcer and the route dialogs included — over the real
  * [DocumentsViewModel] and a [FolderLibraryFake]. Only Hilt is replaced: the ViewModel and
  * Search's state holder are built over the fakes, and the share manager is built over stores that fail on use.
@@ -79,6 +79,9 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
     /** Every snackbar message the shared host showed, in order, however briefly. */
     val shownMessages = mutableListOf<String>()
 
+    /** The host's first destination: Dokumenty, or Start when [start] is asked for it. */
+    private var startDestination = FOLDERS
+
     /** Every route the nested list destination was asked to open, in order. */
     val openedLists = mutableListOf<DocumentListFilter>()
 
@@ -95,16 +98,19 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
      * [wrap] puts the theme (and any forced configuration) around the host; the app theme by default.
      * With [restoration] the host is set through it, so a test can emulate a saved-instance-state
      * recreation of the whole content ([StateRestorationTester.emulateSavedInstanceStateRestore]).
+     * With [startOnHome] the host opens on a Start destination (szukaj-b P3-AC3) instead of Foldery.
      */
     fun start(
         folders: List<FolderItem>,
         documents: List<DocumentItem>,
         folderSearch: Boolean = false,
+        startOnHome: Boolean = false,
         prepare: (FolderLibraryFake) -> Unit = {},
         restoration: StateRestorationTester? = null,
         wrap: @Composable (@Composable () -> Unit) -> Unit = { content -> ScannerAppTheme { content() } }
     ) {
         library = FolderLibraryFake(folders, documents).also(prepare)
+        startDestination = if (startOnHome) START else FOLDERS
         composeRule.runOnUiThread {
             val dispatcher = StandardTestDispatcher(scheduler)
             viewModel = createDocumentsViewModel(
@@ -197,7 +203,12 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
         val navController = rememberNavController()
         nav = navController
         Box(Modifier.fillMaxSize()) {
-            NavHost(navController = navController, startDestination = FOLDERS) {
+            NavHost(navController = navController, startDestination = startDestination) {
+                composable(START) { entry ->
+                    BeamScreenTheme(BeamScreen.Start) {
+                        HostedRoute(DocumentsRouteEntry(DocumentsTopLevelMode.Home), navController, entry)
+                    }
+                }
                 composable(FOLDERS) { entry ->
                     BeamScreenTheme(BeamScreen.Folders) {
                         HostedRoute(DocumentsRouteEntry(DocumentsTopLevelMode.Folders), navController, entry)
@@ -332,6 +343,7 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
     }
 
     companion object {
+        const val START = "start"
         const val FOLDERS = "folders"
         const val LIST = "list/{filter}"
         const val DETAIL = "detail"
