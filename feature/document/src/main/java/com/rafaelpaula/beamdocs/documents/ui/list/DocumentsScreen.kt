@@ -300,19 +300,15 @@ private fun DocumentsScreenTopBar(
         // Until the first read the actions are unknown: the empty Start drops them, so none show.
         // A reload after a result with documents keeps the field in place, so the list does not
         // grow under it; `Dodaj plik` stays absent, the title row has one height either way.
-        modes.showsStartLoadingHeader(frame.startHasDocuments) -> HomeTopBar(
-            horizontalPadding = horizontalPadding,
-            selectionCount = selectionCount,
-            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
-            onSearchClick = state::openHomeSearch.takeIf { frame.startHasDocuments },
-            importAction = null,
-            focusReturn = state.searchFocusReturn
-        )
-        modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
+        // One call site for the loading and the loaded Start header: the reload after a Search close
+        // keeps the same field, so a key close's focus on it survives the reload (P4-AC6).
+        modes.showsStartLoadingHeader(frame.startHasDocuments) || modes.showHomeDashboard ||
+            modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
+            val loadingHeader = modes.showsStartLoadingHeader(frame.startHasDocuments)
             // The empty Start has nothing to search, and its welcome hero offers import itself. A
             // query loading under the search overlay keeps the field as the loading Start does, so
             // the outgoing list is not measured taller.
-            val loading = modes.contentState == DocumentsContentState.Loading
+            val loading = loadingHeader || modes.contentState == DocumentsContentState.Loading
             val libraryEmpty = if (loading) {
                 !frame.startHasDocuments
             } else {
