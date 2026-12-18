@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.documents.ui.list.SearchBackKeySteps.Companion.NO_HIT_QUERY
 import com.rafaelpaula.beamdocs.documents.ui.list.components.FolderInteriorTestTags
@@ -175,6 +176,57 @@ internal class SearchBackKeyHostsInstrumentedTest(private val host: SearchHost) 
         steps.assertStep(host, "two quick Backs", keyboard = false, open = false, query = "")
     }
 
+    /**
+     * A hide the app's handler asked for counts only for that keyboard: after the field is tapped
+     * and the keyboard is up again, the next Back hides it and Search stays; then Back closes.
+     */
+    @Test
+    fun aHideRequestEndsWhenTheFieldBringsTheKeyboardBack() {
+        steps.start(host)
+        steps.openSearch(host, host.hitQuery)
+        appBack()
+        steps.assertStep(host, "Back hides", keyboard = false, open = true, query = host.hitQuery)
+        steps.clickAndSettle(steps.field())
+        steps.awaitKeyboard(true)
+        appBack()
+        steps.assertStep(host, "Back with the keyboard up again hides", keyboard = false, open = true, query = host.hitQuery)
+        appBack()
+        steps.assertStep(host, "then Back closes", keyboard = false, open = false, query = "")
+    }
+
+    /** The field tapped while the asked-for hide is still on its way: Back with the keyboard up still hides first. */
+    @Test
+    fun aHideCutShortByATapOnTheFieldLeavesNoStaleRequest() {
+        steps.start(host)
+        steps.openSearch(host, host.hitQuery)
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        steps.field().performClick()
+        scene.settle()
+        steps.awaitKeyboard(true)
+        appBack()
+        steps.assertStep(host, "Back with the keyboard up hides", keyboard = false, open = true, query = host.hitQuery)
+        appBack()
+        steps.assertStep(host, "then Back closes", keyboard = false, open = false, query = "")
+    }
+
+    /** Back hides, a pause, then one Back closes: the request ends with the hidden keyboard. */
+    @Test
+    fun aHideThenAPauseThenOneBackCloses() {
+        steps.start(host)
+        steps.openSearch(host, host.hitQuery)
+        appBack()
+        steps.assertStep(host, "Back hides", keyboard = false, open = true, query = host.hitQuery)
+        android.os.SystemClock.sleep(PAUSE_MILLIS)
+        appBack()
+        steps.assertStep(host, "one Back closes", keyboard = false, open = false, query = "")
+    }
+
+    /** One Back handed to the app's dispatcher, the path on which the app's handler hides the keyboard itself. */
+    private fun appBack() {
+        composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+        scene.settle()
+    }
+
     /** Recorded only: two quick Back key events while the IME is up go to the IME window first. */
     @Test
     fun twoQuickBackKeysWithTheKeyboardUpAreRecorded() {
@@ -193,6 +245,7 @@ internal class SearchBackKeyHostsInstrumentedTest(private val host: SearchHost) 
 
     companion object {
         private const val KEY_CLOSE_ROUNDS = 10
+        private const val PAUSE_MILLIS = 1_500L
         private val DOCUMENT_HIT_HOSTS = setOf(SearchHost.Start, SearchHost.NestedList, SearchHost.FolderInterior)
 
         @JvmStatic
