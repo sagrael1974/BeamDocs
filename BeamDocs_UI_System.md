@@ -1578,10 +1578,14 @@ Start / Home:
 - **2026-09-10, Slice 9:** every search surface (Start, Ulubione, Foldery and
   document-list search mode) renders the one field `TopLevelInlineSearchRow`,
   coloured by `BeamPalette.searchFieldColors()`. Its leading close arrow
-  releases focus, collapses the field and clears the query; the trailing clear
-  button only empties the text and keeps the field open. System Back on a
-  focused field releases focus first and on an unfocused open field closes it;
-  while the soft keyboard is visible, the IME takes the first Back.
+  collapses the field and clears the query at once; the trailing clear button
+  only empties the text and keeps the field open. *(Back part superseded
+  2026-12-06 and 2026-12-17, Rafael, "Klawiatura wszędzie":)* system Back and
+  ESC no longer release focus as a step of their own: with the keyboard up the
+  first press hides it and the field keeps focus, a selection clears next, and
+  the next press closes the search (`inlineSearchBackStep`); the IME does not
+  always take the first Back, so the rule reads the keyboard itself. Owner and
+  focus return: `BeamDocs_App_Flow.md` -> "Back, ESC and focus in Search".
 - **2026-12-17, Search overlay in Redesign B (`szukaj-b-screen`, Rafael; supersedes
   the 52 dp hairline look above for B hosts):** under Redesign B the field is a
   pill of at least 60 dp on `surface`, outlined 1 dp `outline-strong` at rest and
