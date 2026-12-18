@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -59,11 +60,18 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     val onePixel: Float
         get() = 1f / rule.activity.resources.displayMetrics.density
 
-    fun show(restoration: StateRestorationTester? = null) {
+    /**
+     * [leading] is composed before the tab, first in focus order, as the app's own chrome is: a
+     * focus the tab does not request itself lands there, not on the tab's first control.
+     */
+    fun show(restoration: StateRestorationTester? = null, leading: (@Composable () -> Unit)? = null) {
         val content: @Composable () -> Unit = {
             ScannerAppTheme {
-                Box(modifier = Modifier.size(width = 360.dp, height = 420.dp)) {
-                    DocumentsRouteTestHost(entry = surface.entry, binding = binding(), results = results)
+                Column {
+                    leading?.invoke()
+                    Box(modifier = Modifier.size(width = 360.dp, height = 420.dp)) {
+                        DocumentsRouteTestHost(entry = surface.entry, binding = binding(), results = results)
+                    }
                 }
             }
         }
