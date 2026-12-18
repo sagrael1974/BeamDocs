@@ -1,12 +1,13 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
 import android.util.Log
-import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.semantics.SemanticsActions
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -225,11 +226,15 @@ class SearchBackKeyHostedInstrumentedTest {
         steps.start(host)
         steps.openSearch(host, FOLDER_NAME)
         steps.escKey()
-        val row = composeRule.onAllNodes(hasClickAction() and hasText(FOLDER_NAME, substring = true) and steps.inOverlay()).onFirst()
+        // The field holds the same text and a click action: the row is the clickable that is not the field.
+        val row = composeRule.onAllNodes(
+            hasClickAction() and hasText(FOLDER_NAME, substring = true) and !hasSetTextAction() and steps.inOverlay()
+        ).onFirst()
         steps.focusByKeyboard(row)
         steps.enterKey()
-        // Recorded, not this slice's: the row's `focusable` sits outside its `clickable`, so Enter on
-        // the focused row reaches no click (base ad80e76e has the same row). The open stays a click in keyboard mode.
+        // Recorded, a follow-up outside this slice: the row's `focusable` sits outside its `clickable`,
+        // so Enter on the focused row reaches no click (base ad80e76e has the same row). The open
+        // stays a click in keyboard mode, which is what this test is about.
         Log.i(SearchBackKeySteps.LOG_TAG, "RECORD Enter on a focused folder row: Search open=${steps.isOpen(host)}")
         if (steps.isOpen(host)) {
             row.performSemanticsAction(SemanticsActions.OnClick)
