@@ -331,6 +331,8 @@ private fun DocumentsScreenTopBar(
             query = binding.filters.searchQuery,
             onQueryChange = { binding.callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
             placeholder = stringResource(R.string.search_documents_pro),
+            openRequestVersion = state.listSearchOpenRequestVersion,
+            onFocusChanged = state::setListSearchFocused,
             onClose = { binding.closeListSearch(state) }
         )
         // A list scoped to one folder has its own bar (S3-B3c); nested Wszystkie / Ostatnie keep theirs.

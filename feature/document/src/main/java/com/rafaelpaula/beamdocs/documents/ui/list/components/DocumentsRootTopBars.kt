@@ -95,6 +95,8 @@ internal fun SearchTopAppBar(
     query: String,
     onQueryChange: (String) -> Unit,
     placeholder: String,
+    openRequestVersion: Int,
+    onFocusChanged: (Boolean) -> Unit,
     onClose: () -> Unit
 ) {
     Surface(
@@ -106,14 +108,11 @@ internal fun SearchTopAppBar(
         TopLevelInlineSearchRow(
             query = query,
             placeholder = placeholder,
-            openRequestVersion = SearchTopAppBarOpensFocused,
+            openRequestVersion = openRequestVersion,
             onQueryChange = onQueryChange,
-            onFocusChanged = {},
+            onFocusChanged = onFocusChanged,
             onClose = onClose,
             modifier = Modifier.padding(horizontal = BeamUi.space16, vertical = BeamUi.space8)
         )
     }
 }
-
-/** Search mode opens with the keyboard up, so the field asks for focus on first composition. */
-private const val SearchTopAppBarOpensFocused = 1

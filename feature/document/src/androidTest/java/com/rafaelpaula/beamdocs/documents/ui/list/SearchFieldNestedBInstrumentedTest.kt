@@ -95,7 +95,9 @@ class SearchFieldNestedBInstrumentedTest {
         composeRule.setContent {
             focusManager = LocalFocusManager.current
             Themed(BeamScreen.DocumentList) {
-                SearchTopAppBar(query = nestedQuery, onQueryChange = { nestedQuery = it }, placeholder = "Search", onClose = {})
+                SearchTopAppBar(query = nestedQuery, onQueryChange = { nestedQuery = it }, placeholder = "Search",
+                    openRequestVersion = 1, onFocusChanged = {}, onClose = {}
+                )
             }
         }
         composeRule.waitForIdle()
