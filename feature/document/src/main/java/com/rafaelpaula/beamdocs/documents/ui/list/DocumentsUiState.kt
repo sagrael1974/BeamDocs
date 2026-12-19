@@ -34,10 +34,37 @@ sealed class DocumentsUiState {
         /** Start's "Ostatni skan" tile; only the home stream fills it, `null` when the library holds no scan. */
         val homeLatestScan: HomeLatestScan? = null,
         /** The query inputs this result was computed from; `null` only outside the streams. */
-        val identity: DocumentsResultIdentity? = null
-    ) : DocumentsUiState()
+        val identity: DocumentsResultIdentity? = null,
+        /**
+         * Where the query matches [documents] (szukaj-b P5), beside them and tagged with the Search
+         * they were computed for; `null` without a query. Read them through [searchMatchesFor].
+         */
+        val searchMatches: DocumentSearchMatches? = null
+    ) : DocumentsUiState() {
+        /** Redacted: the documents carry titles and recognised text. */
+        override fun toString(): String =
+            "Success(documents=${documents.size}, searchMatches=${searchMatches != null}, identity=$identity)"
+    }
     data class Error(@StringRes val messageRes: Int) : DocumentsUiState()
 }
+
+/**
+ * The matches a search host may draw for [scope] under the [current] Search: none unless this is a
+ * result whose matches were computed for exactly that scope, session and query revision.
+ */
+fun DocumentsUiState.searchMatchesFor(
+    scope: DocumentsResultIdentity?,
+    current: DocumentSearchRevision
+): Map<Long, DocumentSearchMatch> =
+    (this as? DocumentsUiState.Success)?.searchMatches?.forSearch(scope, current).orEmpty()
+
+/** This state with its matches only while [current] is still the Search they were computed for. */
+internal fun DocumentsUiState.withSearchMatchesOnlyFor(current: DocumentSearchRevision): DocumentsUiState =
+    if (this is DocumentsUiState.Success && searchMatches != null && searchMatches.tag.search != current) {
+        copy(searchMatches = null)
+    } else {
+        this
+    }
 
 data class HomeViewCounts(
     val all: Int = 0,
