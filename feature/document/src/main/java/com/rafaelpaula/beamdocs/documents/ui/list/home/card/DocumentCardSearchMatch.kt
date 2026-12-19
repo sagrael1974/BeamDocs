@@ -119,7 +119,7 @@ internal fun DocumentCardTextMatchLine(line: DocumentSearchTextLine, modifier: M
                 highlightedText(
                     fitted.text,
                     fitted.highlights,
-                    SpanStyle(color = colors.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    SpanStyle(color = colors.onPrimaryContainer, fontWeight = MatchWeight)
                 )
             }
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -143,6 +143,8 @@ internal fun DocumentCardTextMatchLine(line: DocumentSearchTextLine, modifier: M
     }
 }
 
+private val MatchWeight = FontWeight.Bold
+
 /** [line] without as few words before its match as needed for [fits]; at worst "…" and the match. */
 internal fun fittedTextLine(
     line: DocumentSearchTextLine,
@@ -165,8 +167,9 @@ internal fun spokenLineText(line: DocumentSearchTextLine): String =
  * ellipsis, or the whole line fits.
  */
 private fun matchStartFits(measurer: TextMeasurer, line: DocumentSearchTextLine, style: TextStyle, maxWidth: Int): Boolean {
+    // Measured as drawn: the match is bold and so wider than the plain text.
     val layout = measurer.measure(
-        text = AnnotatedString(line.text),
+        text = highlightedText(line.text, line.highlights, SpanStyle(fontWeight = MatchWeight)),
         style = style,
         maxLines = 1,
         softWrap = false,
