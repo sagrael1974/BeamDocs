@@ -190,7 +190,7 @@ private fun SettingsScreenOverlays(
 }
 
 @Composable
-private fun ScreenshotPermissionConsentDialog(
+internal fun ScreenshotPermissionConsentDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {

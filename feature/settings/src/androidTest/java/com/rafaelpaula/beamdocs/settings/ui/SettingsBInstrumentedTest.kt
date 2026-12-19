@@ -113,6 +113,72 @@ class SettingsBInstrumentedTest {
         }
     }
 
+    /** P1-AC4, icons: every icon-sized mark on the page or a group card meets 3:1 against it, in light and dark. */
+    @Test fun ac4IconsRoot() = icons(root, minimum = 10)
+    @Test fun ac4IconsBackup() = icons(backup, minimum = 2)
+    @Test fun ac4IconsSignature() = icons(signature, minimum = 1)
+    @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 1)
+
+    /**
+     * The icons carry no semantics, so they are found in the capture: pixels that are neither the page
+     * nor the card colour and lie outside every text box are grouped (8-connected); a group between
+     * 5 and 32 dp each way is an icon, measured as its pixel farthest in contrast from the surface
+     * left of it. Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
+     */
+    private fun icons(surface: Surface, minimum: Int) {
+        open(surface)
+        looks.forEach { look ->
+            inMode(look)
+            val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+            val w = image.width
+            val h = image.height
+            val px = IntArray(w * h).also { image.getPixels(it, 0, w, 0, 0, w, h) }
+            fun far(c: Int, ref: Int) = listOf(16, 8, 0).sumOf { abs(((c shr it) and 0xFF) - ((ref shr it) and 0xFF)) } > 12
+            val ink = BooleanArray(w * h) { far(px[it] and 0xFFFFFF, look.page) && far(px[it] and 0xFFFFFF, look.card) }
+            composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
+                val box = node.boundsInRoot
+                for (y in (box.top.toInt() - 2).coerceAtLeast(0)..(box.bottom.toInt() + 2).coerceAtMost(h - 1)) {
+                    for (x in (box.left.toInt() - 2).coerceAtLeast(0)..(box.right.toInt() + 2).coerceAtMost(w - 1)) ink[y * w + x] = false
+                }
+            }
+            val seen = BooleanArray(w * h)
+            val low = mutableListOf<String>()
+            var found = 0
+            var other = 0
+            for (start in ink.indices) {
+                if (!ink[start] || seen[start]) continue
+                var minX = w; var maxX = 0; var minY = h; var maxY = 0
+                val members = ArrayList<Int>()
+                val stack = ArrayDeque<Int>().apply { add(start) }
+                seen[start] = true
+                while (stack.isNotEmpty()) {
+                    val i = stack.removeLast()
+                    members += i
+                    val x = i % w; val y = i / w
+                    minX = minOf(minX, x); maxX = maxOf(maxX, x); minY = minOf(minY, y); maxY = maxOf(maxY, y)
+                    for (dy in -1..1) for (dx in -1..1) {
+                        val nx = x + dx; val ny = y + dy
+                        if (nx !in 0 until w || ny !in 0 until h) continue
+                        val j = ny * w + nx
+                        if (ink[j] && !seen[j]) { seen[j] = true; stack.add(j) }
+                    }
+                }
+                val widthDp = (maxX - minX + 1) / density
+                val heightDp = (maxY - minY + 1) / density
+                if (widthDp !in 5f..32f || heightDp !in 5f..32f) continue
+                val bg = px[((minY + maxY) / 2) * w + (minX - 3).coerceAtLeast(0)] and 0xFFFFFF
+                if (!listOf(look.page, look.card).any { !far(bg, it) }) { other++; continue }
+                found++
+                val best = members.maxOf { ratio(px[it] and 0xFFFFFF, bg) }
+                Log.i(TAG, "${surface.name} ${look.mode} icon at ${(minX / density).toInt()},${(minY / density).toInt()} dp on ${"%06X".format(bg)} = ${"%.2f".format(best)}")
+                if (best < 3.0) low += "icon at ${(minX / density).toInt()},${(minY / density).toInt()} dp, ${"%.2f".format(best)} on ${"%06X".format(bg)}"
+            }
+            Log.i(TAG, "${surface.name} ${look.mode}: $found icons measured, $other marks on another fill skipped")
+            assertTrue("${surface.name} ${look.mode}: only $found icons found, expected at least $minimum", found >= minimum)
+            assertTrue("${surface.name} ${look.mode} icons below 3:1: $low", low.isEmpty())
+        }
+    }
+
     /** P1-AC5: nothing cut on a 360 dp window at 100, 150 and 200 %, in Polish and German. */
     private fun sweep(surface: Surface) {
         open(surface, widthDp = 360)

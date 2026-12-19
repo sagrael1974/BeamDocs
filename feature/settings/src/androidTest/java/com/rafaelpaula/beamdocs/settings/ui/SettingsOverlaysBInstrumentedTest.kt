@@ -28,7 +28,7 @@ import org.junit.runner.RunWith
 
 /**
  * The Settings sheets and dialogs in Redesign B (`opcje-b-optin`, P1-AC3): theme, language and
- * naming sheets (opened from the real root screen), both backup
+ * naming sheets (opened from the real root screen), the screenshot consent dialog, both backup
  * password dialogs, the PDF import sheet, the signature source sheet and the delete-signature
  * dialog (rendered directly), in light and dark. Measured: the container (sheet `surface-high`,
  * dialog `surface-raised`, both `#E6EBF5` / `#1B2030`), the title text and one action label,
@@ -113,6 +113,11 @@ class SettingsOverlaysBInstrumentedTest {
     @Test
     fun signatureSourceSheet() = check("signature source sheet", R.string.settings_signature_add_title, R.string.signature_draw) {
         SignatureSourceSelectionSheet(isReplacing = false, onDraw = {}, onScan = {}, onPick = {}, onDismiss = {})
+    }
+
+    @Test
+    fun screenshotConsentDialog() = check("screenshot consent dialog", R.string.screenshots_allowed_dialog_title, R.string.screenshots_allowed_dialog_confirm) {
+        ScreenshotPermissionConsentDialog(onConfirm = {}, onDismiss = {})
     }
 
     @Test
