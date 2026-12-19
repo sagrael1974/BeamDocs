@@ -27,6 +27,9 @@ import com.rafaelpaula.beamdocs.core.settings.BackupFolderAccessState
 import com.rafaelpaula.beamdocs.core.settings.BackupLastOutcomeState
 import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import java.util.Locale
 
@@ -142,14 +145,20 @@ internal fun SemanticsNode.textCut(): String? {
         "${layout.didOverflowHeight}, size ${layout.size}"
 }
 
-/** The app theme, optionally in another language and at another font scale. */
+/**
+ * The app theme as the Settings routes host it (`SettingsTheme`: `BeamScreenTheme(BeamScreen.Settings)`
+ * inside the app theme), optionally in another language, at another font scale and in a fixed mode.
+ * [screen] = null keeps the plain app theme, for a screen that is not a Redesign B surface.
+ */
 @Composable
 internal fun SettingsTestScene(
     locale: Locale? = null,
     fontScale: Float? = null,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    screen: BeamScreen? = BeamScreen.Settings,
     content: @Composable () -> Unit
 ) {
-    ScannerAppTheme {
+    ScannerAppTheme(themeMode = themeMode) {
         val baseContext = LocalContext.current
         val context = remember(baseContext, locale) {
             locale?.let { localizedContext(baseContext, it) } ?: baseContext
@@ -161,7 +170,7 @@ internal fun SettingsTestScene(
             LocalResources provides context.resources,
             LocalDensity provides Density(base.density, fontScale ?: base.fontScale)
         ) {
-            content()
+            if (screen == null) content() else BeamScreenTheme(screen, content)
         }
     }
 }

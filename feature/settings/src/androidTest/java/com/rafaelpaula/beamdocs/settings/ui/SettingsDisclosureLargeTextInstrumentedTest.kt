@@ -201,7 +201,7 @@ class SettingsDisclosureLargeTextInstrumentedTest(private val languageTag: Strin
         log("touch $name -> $outcome, target ${bounds.width} x ${bounds.height}")
         assertTrue(
             "[$languageTag] $name target is ${bounds.width} x ${bounds.height}",
-            bounds.width >= MinTouchTarget && bounds.height >= MinTouchTarget
+            bounds.width >= MinTouchTarget - TouchTargetRounding && bounds.height >= MinTouchTarget - TouchTargetRounding
         )
     }
 
@@ -223,6 +223,9 @@ class SettingsDisclosureLargeTextInstrumentedTest(private val languageTag: Strin
         const val TAG = "SettingsLargeText"
         private const val END_SWIPES = 3
         private val MinTouchTarget = 48.dp
+
+        /** A height of 47.999992 dp is the same 48 dp, measured after the px round trip (Redesign B scene, API 33). */
+        private val TouchTargetRounding = 0.01.dp
 
         /** Every shipped `values-*` directory; English is the default `values`. */
         @JvmStatic

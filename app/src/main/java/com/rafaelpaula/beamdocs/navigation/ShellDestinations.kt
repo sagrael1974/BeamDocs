@@ -58,29 +58,31 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
     ) {
         val chrome = graph.chrome
         TopLevelDestination(chrome.shellPadding) {
-            SettingsRoute(
-                chrome = SettingsRouteChrome(snackbarHostState = chrome.snackbarHostState),
-                onNavigateToPrivacy = {
-                    navController.navigate(Routes.SETTINGS_PRIVACY) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToBackup = {
-                    navController.navigate(Routes.SETTINGS_BACKUP) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToSignature = {
-                    navController.navigate(Routes.SETTINGS_SIGNATURE) {
-                        launchSingleTop = true
-                    }
-                },
-                onNavigateToPaywall = { source ->
-                    navController.navigate(Routes.paywall(source))
-                },
-                onAppLockConfirmed = onAppLockConfirmed,
-                platform = rememberSettingsPlatformHost(onTrustedExternalActivityStarted),
-            )
+            SettingsTheme {
+                SettingsRoute(
+                    chrome = SettingsRouteChrome(snackbarHostState = chrome.snackbarHostState),
+                    onNavigateToPrivacy = {
+                        navController.navigate(Routes.SETTINGS_PRIVACY) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToBackup = {
+                        navController.navigate(Routes.SETTINGS_BACKUP) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToSignature = {
+                        navController.navigate(Routes.SETTINGS_SIGNATURE) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToPaywall = { source ->
+                        navController.navigate(Routes.paywall(source))
+                    },
+                    onAppLockConfirmed = onAppLockConfirmed,
+                    platform = rememberSettingsPlatformHost(onTrustedExternalActivityStarted),
+                )
+            }
         }
     }
 
@@ -91,9 +93,11 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
         popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
         popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) {
-        BackupSettingsRoute(
-            onNavigateBack = { navController.popBackStack() }
-        )
+        SettingsTheme {
+            BackupSettingsRoute(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
     }
 
     composable(
@@ -103,16 +107,18 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
         popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
         popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) {
-        SignatureSettingsRoute(
-            onNavigateBack = { navController.popBackStack() },
-            drawingSurface = { onDismiss, onConfirm ->
-                DrawSignatureDialog(
-                    onDismiss = onDismiss,
-                    onConfirm = onConfirm,
-                    confirmAction = DrawSignatureConfirm.SaveSignature
-                )
-            }
-        )
+        SettingsTheme {
+            SignatureSettingsRoute(
+                onNavigateBack = { navController.popBackStack() },
+                drawingSurface = { onDismiss, onConfirm ->
+                    DrawSignatureDialog(
+                        onDismiss = onDismiss,
+                        onConfirm = onConfirm,
+                        confirmAction = DrawSignatureConfirm.SaveSignature
+                    )
+                }
+            )
+        }
     }
 
     composable(
@@ -122,9 +128,11 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
         popEnterTransition = { shellPageEnter(graph.reducedMotion()) },
         popExitTransition = { shellPageExit(graph.reducedMotion()) }
     ) {
-        SettingsPrivacyRoute(
-            onNavigateBack = { navController.popBackStack() }
-        )
+        SettingsTheme {
+            SettingsPrivacyRoute(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
     }
 
     composable(Routes.FREE_PRO_INFO) {

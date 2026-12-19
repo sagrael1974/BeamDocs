@@ -32,7 +32,7 @@ import org.junit.runner.RunWith
  * `ScannerAppTheme` without a design (Quiet Professional).
  *
  * - [startAndTheSearchNestedInItRenderRedesignB]: under Start, Dokumenty (`Folders`) and the
- *   nested document list (`DocumentList`) and Terminy (`Reminders`) the scheme roles, typography,
+ *   nested document list (`DocumentList`), Terminy (`Reminders`) and Opcje (`Settings`) the scheme roles, typography,
  *   shapes and `BeamColors.current` are Redesign B; Search nested in Start is Redesign B too since `szukaj-b-screen`
  *   (roles compared, a nested `MaterialTheme` copies the scheme), in light and dark, and the content
  *   colour is each design's `onBackground`.
@@ -88,6 +88,7 @@ class BeamScreenThemeInstrumentedTest {
                     BeamScreenTheme(BeamScreen.Folders) { Probe(FOLDERS) }
                     BeamScreenTheme(BeamScreen.DocumentList) { Probe(DOCUMENT_LIST) }
                     BeamScreenTheme(BeamScreen.Reminders) { Probe(REMINDERS) }
+                    BeamScreenTheme(BeamScreen.Settings) { Probe(SETTINGS) }
                 }
             }
         }
@@ -121,6 +122,8 @@ class BeamScreenThemeInstrumentedTest {
             assertDesign("Dokumenty (Folders) $chosen", redesignB(dark), FOLDERS)
             assertDesign("Document list $chosen", redesignB(dark), DOCUMENT_LIST)
             assertDesign("Terminy (Reminders) $chosen", redesignB(dark), REMINDERS)
+            assertDesign("Opcje (Settings) $chosen", redesignB(dark), SETTINGS)
+            assertEquals("Opcje content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Opcje", SETTINGS).content)
             assertEquals("Terminy content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Terminy", REMINDERS).content)
             assertEquals("Dokumenty content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Dokumenty", FOLDERS).content)
             assertEquals("Document list content colour $chosen", redesignB(dark).scheme.onBackground, snapshot("Document list", DOCUMENT_LIST).content)
@@ -238,6 +241,7 @@ class BeamScreenThemeInstrumentedTest {
         const val FOLDERS = "folders"
         const val DOCUMENT_LIST = "document list"
         const val REMINDERS = "reminders"
+        const val SETTINGS = "settings"
         const val UNREGISTERED = "unregistered (Favorites)"
         const val SEARCH_AT_ROOT = "search at root"
         const val START_IN_START = "start in start"
