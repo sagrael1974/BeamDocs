@@ -1539,7 +1539,7 @@ Current product decisions:
 ### Settings and onboarding
 
 - `Poznaj BeamDocs` has two route variants: first-run `welcome/value` and
-  `settings/freeProInfo`, which has no entry point from Settings (observed); decision in step 6. That variant is informational,
+  `settings/freeProInfo`, which has no entry point from Settings (observed 2026-12-19); decision in step 6 of `docs/codex/WORK_ORDER_PLAN.md`. That variant is informational,
   reads existing legal Pro entitlement only to display status, closes with
   back/Done, and must not mark first-run as seen.
 - Settings matches Foldery as of 2026-09-10 (Design Slice 13), without
