@@ -69,17 +69,25 @@ internal class SearchMatchHostsInstrumentedTest(private val host: SearchHost, pr
         start()
         search(QUERY)
         assertEquals("$host: shown while searching", expectedLines(), lines())
+        // A new query revision: the result of the one before is still the latest; its first frame draws none of it.
+        steps.field().performTextInput(" zwrotna")
+        composeRule.waitForIdle()
+        assertNone("on the first frame after the query changed")
+        scene.settle()
+        assertEquals("$host: the new query draws its own", 1, lines())
         steps.field().performTextReplacement("")
         scene.settle()
         assertNone("after clear")
         steps.field().performTextInput(QUERY)
         scene.settle()
         assertEquals("$host: shown again", expectedLines(), lines())
-        close()
+        // Closed and reopened with the same query before the streams run: the closed Search's result is
+        // still the latest one (a late result); the reopened Search's first frame draws no line from it.
+        composeRule.onAllNodes(hasContentDescription(scene.string(R.string.cd_search_close)) and hasClickAction()).onFirst().performClick()
+        composeRule.waitForIdle()
         assertNone("after close")
-        // Reopened with the same query, the result of the closed Search is still the latest one: the
-        // first frame draws no line from it, before the streams deliver the new Search.
-        openField()
+        composeRule.onNode(steps.opener(host), useUnmergedTree = host == SearchHost.Start).performClick()
+        composeRule.waitForIdle()
         steps.field().performTextInput(QUERY)
         composeRule.waitForIdle()
         assertNone("on the first frame of the reopened Search")
