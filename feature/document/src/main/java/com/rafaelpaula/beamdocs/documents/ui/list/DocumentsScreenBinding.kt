@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
@@ -115,8 +116,11 @@ internal data class InlineSearchBinding(
     val onOpen: () -> Unit,
     val onQueryChange: (String) -> Unit,
     val onFocusChanged: (Boolean) -> Unit,
-    /** Collapses the field and clears the query; the close arrow and Back both run it. */
-    val onClose: () -> Unit
+    /**
+     * The field's one close: collapses it, clears the query and reports [SearchClose] for the focus
+     * return. The arrow, Back and ESC run it with [SearchClose.Return]; a folder hit with Navigation.
+     */
+    val onClose: (SearchClose) -> Unit
 )
 
 /** Header toolbar above the plain document list. */

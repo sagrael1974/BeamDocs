@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -31,6 +32,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -57,11 +60,18 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
     val onePixel: Float
         get() = 1f / rule.activity.resources.displayMetrics.density
 
-    fun show(restoration: StateRestorationTester? = null) {
+    /**
+     * [leading] is composed before the tab, first in focus order, as the app's own chrome is: a
+     * focus the tab does not request itself lands there, not on the tab's first control.
+     */
+    fun show(restoration: StateRestorationTester? = null, leading: (@Composable () -> Unit)? = null) {
         val content: @Composable () -> Unit = {
             ScannerAppTheme {
-                Box(modifier = Modifier.size(width = 360.dp, height = 420.dp)) {
-                    DocumentsRouteTestHost(entry = surface.entry, binding = binding(), results = results)
+                Column {
+                    leading?.invoke()
+                    Box(modifier = Modifier.size(width = 360.dp, height = 420.dp)) {
+                        DocumentsRouteTestHost(entry = surface.entry, binding = binding(), results = results)
+                    }
                 }
             }
         }
@@ -144,14 +154,29 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
         assertSearchClosed()
     }
 
-    /** The first Back only releases the field's focus: the overlay, the query and the field stay. */
-    fun closeWithTwoBacks() {
-        pressBack()
-        rule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
-        queryField().assert(hasText(Query))
-        queryField().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+    /**
+     * Back as the dispatcher sends it, by the rule of szukaj-b P4: with the keyboard up the first
+     * press only hides it and the query stays, focused; without it the first press closes.
+     */
+    fun closeWithBack() {
+        if (keyboardVisible()) {
+            pressBack()
+            rule.waitUntil(KeyboardTimeoutMillis) { !keyboardVisible() }
+            rule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
+            queryField().assert(hasText(Query))
+            queryField().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+        }
         pressBack()
         assertSearchClosed()
+    }
+
+    private fun keyboardVisible(): Boolean {
+        var visible = false
+        rule.activityRule.scenario.onActivity { activity ->
+            visible = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        return visible
     }
 
     private fun pressBack() {
@@ -365,3 +390,6 @@ internal class SearchCloseScene(private val rule: SearchCloseRule, val surface: 
         val MatchingOutsideTheView = document(id = 200L, name = "Plain note $Query")
     }
 }
+
+/** How long a Back that hides the soft keyboard may take to show it gone. */
+private const val KeyboardTimeoutMillis = 5_000L

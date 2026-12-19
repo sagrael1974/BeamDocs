@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTopBar
+import com.rafaelpaula.beamdocs.documents.ui.list.components.searchEscapeKey
 import com.rafaelpaula.beamdocs.documents.ui.list.content.DocumentsTabReselectEffect
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsTabRootTopBar
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SavingOverlay
@@ -145,13 +147,21 @@ private fun DocumentsScreenScaffold(
     // Start's covered query result and a folder's inline Search never move the saved position.
     val contentList = rememberContentListState(saved = listState, binding = binding, uiState = uiState, state = state)
     var searchOverlayVisible by remember { mutableStateOf(false) }
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val topLevelHeaderScrolled by remember(listState) {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
         }
     }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .searchEscapeKey(
+                isSearchOpen = { searchOverlayVisible || state.isSearchMode },
+                onEscape = { backDispatcher?.onBackPressed() }
+            )
+    ) {
         val overlayLayout = DocumentsListLayout(
             listState = listState,
             isSearchMode = state.isSearchMode,
@@ -290,18 +300,15 @@ private fun DocumentsScreenTopBar(
         // Until the first read the actions are unknown: the empty Start drops them, so none show.
         // A reload after a result with documents keeps the field in place, so the list does not
         // grow under it; `Dodaj plik` stays absent, the title row has one height either way.
-        modes.showsStartLoadingHeader(frame.startHasDocuments) -> HomeTopBar(
-            horizontalPadding = horizontalPadding,
-            selectionCount = selectionCount,
-            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
-            onSearchClick = state::openHomeSearch.takeIf { frame.startHasDocuments },
-            importAction = null
-        )
-        modes.showHomeDashboard || modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
+        // One call site for the loading and the loaded Start header: the reload after a Search close
+        // keeps the same field, so a key close's focus on it survives the reload (P4-AC6).
+        modes.showsStartLoadingHeader(frame.startHasDocuments) || modes.showHomeDashboard ||
+            modes.showHomeEmptyWelcome || modes.isHomeInlineSearchActive -> {
+            val loadingHeader = modes.showsStartLoadingHeader(frame.startHasDocuments)
             // The empty Start has nothing to search, and its welcome hero offers import itself. A
             // query loading under the search overlay keeps the field as the loading Start does, so
             // the outgoing list is not measured taller.
-            val loading = modes.contentState == DocumentsContentState.Loading
+            val loading = loadingHeader || modes.contentState == DocumentsContentState.Loading
             val libraryEmpty = if (loading) {
                 !frame.startHasDocuments
             } else {
@@ -312,17 +319,17 @@ private fun DocumentsScreenTopBar(
                 selectionCount = selectionCount,
                 onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
                 onSearchClick = state::openHomeSearch.takeUnless { libraryEmpty },
-                importAction = binding.importAction.takeUnless { libraryEmpty || loading }
+                importAction = binding.importAction.takeUnless { libraryEmpty || loading },
+                focusReturn = state.searchFocusReturn
             )
         }
         state.isSearchMode -> SearchTopAppBar(
             query = binding.filters.searchQuery,
             onQueryChange = { binding.callbacks.onAction(DocumentsAction.SearchQueryChanged(it)) },
             placeholder = stringResource(R.string.search_documents_pro),
-            onClose = {
-                state.isSearchMode = false
-                binding.callbacks.onAction(DocumentsAction.SearchQueryChanged(""))
-            }
+            openRequestVersion = state.listSearchOpenRequestVersion,
+            onFocusChanged = state::setListSearchFocused,
+            onClose = { binding.closeListSearch(state) }
         )
         // A list scoped to one folder has its own bar (S3-B3c); nested Wszystkie / Ostatnie keep theirs.
         binding.isFolderInterior -> FolderInteriorTopBarHost(binding, modes, state, selectionCount)
@@ -334,8 +341,9 @@ private fun DocumentsScreenTopBar(
                 overflowVisible = binding.forceDocumentList && modes.hasDocumentsForOverflow
             ),
             onNavigateBack = binding.onNavigateBack,
-            onSearchClick = { state.isSearchMode = true },
-            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) }
+            onSearchClick = state::openListSearch,
+            onClearSelection = { binding.callbacks.onAction(DocumentsAction.ClearSelection) },
+            searchFocusReturn = state.searchFocusReturn
         )
     }
 }

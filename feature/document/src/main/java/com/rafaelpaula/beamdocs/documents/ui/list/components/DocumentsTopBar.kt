@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,9 +44,11 @@ internal fun DocumentsTopBar(
     onNavigateBack: () -> Unit,
     onSearchClick: () -> Unit,
     onClearSelection: () -> Unit,
+    searchFocusReturn: SearchFocusReturn,
     modifier: Modifier = Modifier
 ) {
     val selectionActive = selectionCount > 0
+    val searchFocusRequester = rememberSearchOpenerFocusRequester(searchFocusReturn)
     var overflowExpanded by remember { mutableStateOf(false) }
     TopAppBar(
         modifier = modifier
@@ -89,6 +92,7 @@ internal fun DocumentsTopBar(
                 enabled = !selectionActive,
                 modifier = Modifier
                     .size(BeamUi.minTouchTarget)
+                    .focusRequester(searchFocusRequester)
                     .alpha(if (selectionActive) 0f else 1f)
                     .semantics {
                         if (selectionActive) hideFromAccessibility()

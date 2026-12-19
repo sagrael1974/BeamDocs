@@ -28,6 +28,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -215,12 +217,15 @@ class DocumentsStartBInstrumentedTest {
             composeRule.onNodeWithTag(DocumentListTestTags.HomeSearchField).performClick()
             composeRule.waitForIdle()
             assertEquals("$chosen open report", true, overlayReports.last())
-            // The first Back only releases the field's focus, so the keyboard window (which a root
-            // capture cannot copy) leaves while the overlay stays.
-            composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-            composeRule.waitForIdle()
+            // With the keyboard up the first Back only hides it (szukaj-b P4), so the keyboard window
+            // (which a root capture cannot copy) leaves while the overlay and its query stay. Without
+            // a keyboard there is nothing to hide, and a Back would close Search.
+            if (keyboardShown()) {
+                composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+                composeRule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) { !imeVisibleNow() }
+            }
             composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
-            assertEquals("$chosen report with the field released", true, overlayReports.last())
+            assertEquals("$chosen report with the keyboard hidden", true, overlayReports.last())
             val overlay = bounds(composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay))
             // Search renders Redesign B since `szukaj-b-screen` (2026-12-17).
             val expected = (if (dark) B_DARK else B_LIGHT).background
@@ -229,6 +234,19 @@ class DocumentsStartBInstrumentedTest {
             update { hosted = false }
             assertEquals("$chosen report after the host left", false, overlayReports.last())
         }
+    }
+
+    /** Whether the soft keyboard is up, waiting a moment for one that is still coming up. */
+    private fun keyboardShown(): Boolean =
+        runCatching { composeRule.waitUntil(KEYBOARD_TIMEOUT_MILLIS) { imeVisibleNow() } }.isSuccess
+
+    private fun imeVisibleNow(): Boolean {
+        var shown = false
+        composeRule.activityRule.scenario.onActivity { activity ->
+            shown = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        return shown
     }
 
     @Test
@@ -462,3 +480,6 @@ class DocumentsStartBInstrumentedTest {
         )
     }
 }
+
+/** How long the soft keyboard may take to come up or go. */
+private const val KEYBOARD_TIMEOUT_MILLIS = 3_000L

@@ -142,7 +142,7 @@ internal class FolderSearchPositionSteps(private val composeRule: StartReturnRul
         assertTrue("the view model has the typed query", scene.viewModel.searchQuery.value.endsWith(query))
     }
 
-    /** The existing Back sequence: the first Back may only release the field's focus. */
+    /** Back until Search is closed: with the keyboard up the first Back hides it (szukaj-b P4), then one Back closes. */
     fun leaveByBack() {
         repeat(2) { if (searchOpen()) scene.back() }
         assertSearchLeft()

@@ -41,10 +41,10 @@ import org.junit.runner.RunWith
  * The real search field inside the real [SearchOverlay], with the real Back handler, on a
  * device, with the soft keyboard.
  *
- * Back is pressed until the field closes rather than a fixed number of times: while the
- * keyboard is up the IME takes a Back first, and that is the device's call, not ours.
- * What must hold on every press is the rule itself - the query survives until the press
- * that closes the field, and only an unfocused field closes.
+ * Back is a real key event through the IME. The rule (szukaj-b P4, [inlineSearchBackStep]):
+ * with the keyboard up one press hides it and the field stays open, focused and with its
+ * query; without it one press closes and clears. So the keyboard-up sequence is exactly two
+ * presses, and the query survives until the press that closes the field.
  */
 @RunWith(AndroidJUnit4::class)
 class InlineSearchFieldInstrumentedTest {
@@ -53,7 +53,7 @@ class InlineSearchFieldInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun backReleasesFocusBeforeClosingAndKeepsTheQueryUntilTheFieldCloses() {
+    fun backHidesTheKeyboardThenClosesAndKeepsTheQueryUntilTheFieldCloses() {
         val host = SearchHostState()
         composeRule.setContent { SearchScene(host) }
         composeRule.runOnIdle { host.open() }
@@ -73,20 +73,23 @@ class InlineSearchFieldInstrumentedTest {
 
         val presses = mutableListOf<String>()
         while (composeRule.runOnIdle { host.isOpen }) {
-            assertTrue("Back never closed search: $presses", presses.size < MaxBackPresses)
+            assertTrue("Back never closed search in two presses: $presses", presses.size < MaxBackPresses)
             val focusedBefore = composeRule.runOnIdle { host.focused }
             val keyboardBefore = imeVisible()
             Espresso.pressBackUnconditionally()
             composeRule.waitForIdle()
+            if (keyboardBefore) composeRule.waitUntil(KeyboardTimeoutMillis) { !imeVisible() }
             val (focusedAfter, openAfter, queryAfter) = composeRule.runOnIdle {
                 Triple(host.focused, host.isOpen, host.query)
             }
             presses += "keyboard=$keyboardBefore focused=$focusedBefore -> " +
                 "focused=$focusedAfter open=$openAfter query='$queryAfter'"
-            if (openAfter) {
+            if (keyboardBefore) {
+                assertTrue("With the keyboard up Back only hides it: $presses", openAfter)
+                assertTrue("Hiding the keyboard keeps the field focused: $presses", focusedAfter)
                 assertEquals("A Back that leaves the field open keeps the query: $presses", Query, queryAfter)
             } else {
-                assertFalse("Only an unfocused field closes: $presses", focusedBefore)
+                assertFalse("Without the keyboard one Back closes: $presses", openAfter)
                 assertEquals("Closing clears the query: $presses", "", queryAfter)
             }
         }
@@ -201,14 +204,12 @@ class InlineSearchFieldInstrumentedTest {
                 onOpen = host::open,
                 onQueryChange = { host.query = it },
                 onFocusChanged = { host.focused = it },
-                onClose = host::close
+                onClose = { host.close() }
             )
             InlineSearchBackHandler(
                 enabled = true,
-                focused = binding.state.focused,
-                expanded = binding.state.expanded,
-                query = binding.query,
-                onClose = binding.onClose
+                open = host.isOpen,
+                onClose = { binding.onClose(SearchClose.Return) }
             )
             SearchOverlay(
                 visible = host.isOpen,
@@ -218,7 +219,7 @@ class InlineSearchFieldInstrumentedTest {
                     openRequestVersion = binding.state.openRequestVersion,
                     onQueryChange = binding.onQueryChange,
                     onFocusChanged = binding.onFocusChanged,
-                    onClose = binding.onClose
+                    onClose = { binding.onClose(SearchClose.Return) }
                 ),
                 selection = null,
                 horizontalPadding = BeamUi.space16
@@ -252,7 +253,7 @@ class InlineSearchFieldInstrumentedTest {
         const val LogTag = "InlineSearchFieldTest"
         const val KeyboardTimeoutMillis = 5_000L
 
-        /** Keyboard, focus and the field itself: anything past this means Back is stuck. */
-        const val MaxBackPresses = 5
+        /** Keyboard, then the field itself: a third press means the rule is broken. */
+        const val MaxBackPresses = 2
     }
 }

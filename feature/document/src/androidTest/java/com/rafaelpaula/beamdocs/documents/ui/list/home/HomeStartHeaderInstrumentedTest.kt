@@ -281,10 +281,13 @@ class HomeStartHeaderInstrumentedTest {
 
         searchField().performClick()
         composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertExists()
-        // The first Back only releases the field's focus; the second closes the search.
+        // szukaj-b P4: a Back with the keyboard up hides it, the next closes; without a keyboard one
+        // Back closes, and a further Back would leave the activity, so Back is pressed only while open.
         repeat(2) {
-            composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-            composeRule.waitForIdle()
+            if (composeRule.onAllNodesWithTag(DocumentListTestTags.SearchOverlay).fetchSemanticsNodes().isNotEmpty()) {
+                composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+                composeRule.waitForIdle()
+            }
         }
         composeRule.onNodeWithTag(DocumentListTestTags.SearchOverlay).assertDoesNotExist()
 

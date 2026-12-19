@@ -203,7 +203,7 @@ class FolderInteriorBarHostedInstrumentedTest {
         assertHeroCount(DOM_COUNT)
     }
 
-    /** The existing Back sequence: the first Back may only release the field's focus. */
+    /** Back until Search is closed: with the keyboard up the first Back hides it (szukaj-b P4), then one Back closes. */
     private fun leaveSearch() {
         repeat(2) { if (scene.count(hasTestTag(FolderInteriorTestTags.Bar)) == 0) scene.back() }
         assertEquals("still in the folder", FolderFilter.Folder(DOM, DOM_NAME), scene.viewModel.currentFilter.value)

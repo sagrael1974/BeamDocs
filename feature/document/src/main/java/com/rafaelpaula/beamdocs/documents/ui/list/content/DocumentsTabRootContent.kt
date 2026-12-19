@@ -49,6 +49,7 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsChipRow
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsSegmentSwitch
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
 import com.rafaelpaula.beamdocs.documents.ui.list.documentsAllSegmentOf
 import com.rafaelpaula.beamdocs.documents.ui.list.folderSearchBinding
 
@@ -71,7 +72,7 @@ internal fun DocumentsTabRootContent(
             bottomContentPadding = layout.bottomContentPadding,
             data = binding.foldersRootData(uiState),
             search = binding.folderSearch,
-            onSearchClose = binding.folderSearchBinding(state).onClose,
+            onSearchClose = { binding.folderSearchBinding(state).onClose(SearchClose.Navigation) },
             screenState = state,
             callbacks = binding.callbacks
         )
@@ -171,7 +172,7 @@ private fun FoldersSegmentContent(
                 ?.takeIf { it.segment == DocumentsSegment.Folders }
                 ?.version ?: 0
         ),
-        onSearchClose = binding.folderSearchBinding(state).onClose,
+        onSearchClose = { binding.folderSearchBinding(state).onClose(SearchClose.Navigation) },
         screenState = state,
         callbacks = binding.callbacks
     )

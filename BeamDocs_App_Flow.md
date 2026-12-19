@@ -38,7 +38,9 @@ gets one fixed header outside the list that also carries the selection count
 and clear. Top-level and nested list content ends above the whole measured
 bottom shell instead of scrolling under it. Routes, tab order, selected origin,
 Scan/import ownership, full-screen search and its Back behaviour, selection
-mode and bulk actions are unchanged. Stage 1 (fixed Start header) and stage 2
+mode and bulk actions are unchanged (Back and ESC in Search: superseded
+2026-12-06 and 2026-12-17 by Rafael, Start / Home Route -> "Back, ESC and
+focus in Search"). Stage 1 (fixed Start header) and stage 2
 (fixed bottom shell) landed 2026-09-24; where the bottom-shell entries below
 describe content under the shell or its edge fade, they are superseded. The
 shell keeps its slot height while full-screen search hides it, so closing
@@ -72,8 +74,9 @@ recorded in their sections below with `supersedes 2026-11-28`:
   kopii", navy App Lock screen, spinner inside "Utwórz backup" (Settings).
 
 Not superseded: routes, tab order, selected origin, Scan/import ownership, the
-full-screen search overlay and its Back behaviour, selection mode and bulk
-actions, App Lock policy, backup/restore semantics and every storage or
+full-screen search overlay and its Back behaviour (Back and ESC superseded
+2026-12-06 and 2026-12-17 by Rafael, see "Back, ESC and focus in Search"),
+selection mode and bulk actions, App Lock policy, backup/restore semantics and every storage or
 security workflow. Each screen slice in step 2 plans its own details first.
 
 **2026-12-06 navigation v2 (accepted direction, Rafael; pending work order
@@ -565,8 +568,10 @@ Start is the scanner hub and first screen:
   2026-09-16):** the search action on those three roots opens one full-screen
   search overlay that expands from the top-end search action and covers the
   tab, its header included. It is a layer inside the documents screen, not a
-  route and not a dialog. Back first releases the focused field, then closes
-  the overlay and clears its query; the close arrow does both at once. A
+  route and not a dialog. Back and ESC follow the one search rule below
+  ("Back, ESC and focus in Search", szukaj-b P4; supersedes "Back first
+  releases the focused field", Rafael 2026-12-06 and 2026-12-17); the close
+  arrow closes and clears the query at once. A
   non-empty query that survives a rotation keeps the overlay open. The bottom
   navigation and Scan hide while it is open; document selection inside the
   results keeps the selection bar. Each tab keeps its search scope: Start all
@@ -601,6 +606,68 @@ Start is the scanner hub and first screen:
     `TopLevelInlineSearchRow` (also nested search). *Tests:*
     `SearchResultItemsTest`, `BeamScreenRegistryTest`,
     `DocumentsStartBInstrumentedTest`, `DocumentsDokumentyBInstrumentedTest`.
+  - **Back, ESC and focus in Search (szukaj-b P4).** Two decisions, both by
+    Rafael: **2026-12-06** ("Poprawki przepływu" item 7, "Search Back in two
+    presses"; supersedes the 2026-09-16 rule "Back first releases the focused
+    field"): the separate release-focus step is gone; with the keyboard up an
+    open search closes in two presses, with it hidden in one. **2026-12-17,
+    "Klawiatura wszędzie"** (scope rev 2.2; supersedes "selection before
+    keyboard"): the order keyboard -> selection -> close holds for Back and ESC
+    on every host. Measured reason: on D2 (API 33) only Back on Start cleared a
+    selection first; the nested list, the folder interior and every ESC were
+    already keyboard first. *Rule:* one press of Back or one ESC key-down is
+    exactly one step; the first true row decides: (1) a dialog, sheet or menu
+    above Search -> its own handler, Search keeps everything; (2) the keyboard
+    is visible while a search is open (also with documents selected) -> the
+    keyboard hides; Search, query, field focus and selection stay; (3)
+    documents are selected (Start, nested list) -> the selection clears, Search
+    and query stay; (4) a search is open -> it closes and clears its query, the
+    list underneath keeps its position; (5) Search closed -> today's root or
+    nested Back, ESC does nothing new. The next Back after a close is today's:
+    Start leaves the app, Dokumenty returns to Start, a folder to the hub or its
+    origin, a nested list to its origin. *Owner:* `inlineSearchBackStep`
+    (`InlineSearchBackHandler.kt`, inputs keyboard visible, selected, open);
+    the overlay handlers, the nested bar's handler and the selection handler
+    (registered last, so it asks the rule with the open search as input) all
+    call it (`DocumentsScreenBackHandlers`). The keyboard is read from the
+    window's insets at the moment of the press, because a handler enabled while
+    the keyboard is up receives Back before the IME (Start's selection, M5).
+    After a hide the handler counts the keyboard as gone until the first layout
+    without it (`KeyboardHideRequest`), so a second press in that time is not a
+    second hide. Each state owner has one close that the arrow, Back and ESC
+    share: `InlineSearchBinding.onClose` for the overlays,
+    `closeListSearch` for the nested bar. *ESC:* `searchEscapeKey` on the
+    documents screen hands the key-down without repeat to the Back dispatcher,
+    so ESC is the same one step; while Search is open every ESC event is
+    consumed, so the platform never adds a fallback Back; repeat and key-up add
+    nothing; with Search closed the key passes untouched. *Focus after a
+    close:* a close by key (Back, ESC, or the arrow pressed with a key) while
+    the window is in keyboard mode focuses the control that opened Search
+    (Start's field, Dokumenty's Search button, the folder bar's and the nested
+    list's Search button; `SearchFocusReturn`, `rememberSearchOpenerFocusRequester`);
+    after a touch close nothing is focused, as before. Opening a folder or
+    creating one from Search is a navigation (`SearchClose.Navigation`), not a
+    return: no focus is sent. A return no opener takes within three frames (the
+    opener is gone, a folder became empty) is dropped, and every open drops an
+    old one. Start's loading and loaded header are one `HomeTopBar` call, so the
+    field and its focus survive Start's reload after a close. *Nested bar
+    state:* the nested list's search bar keeps an `InlineSearchState` with the
+    overlays' `Saver`: it asks for focus on open, and after a restore only if
+    its field had focus; after a return from Detail the keyboard stays hidden.
+    Changed, observed before: a rotation with nested Search open and the focus
+    outside the field used to give the field focus and bring the keyboard up;
+    now nothing takes focus, as on the overlays (proven with
+    `StateRestorationTester` only). *Observed platform facts, not rules:* two
+    quick Back key events with the keyboard up are both taken by the keyboard;
+    ESC closes a dialog above Search but not a sheet; ESC with nothing focused
+    does nothing; Search opened by touch with nothing typed on hardware keys and
+    closed by a key leaves nothing focused (the window is still in touch mode at
+    the close, so the keyboard-mode rule does not apply). *Tests:*
+    `InlineSearchBackStepTest`, `SearchFocusReturnOpenTest`,
+    `SearchBackKeyHostsInstrumentedTest`, `SearchBackKeyHostedInstrumentedTest`,
+    `SearchFocusReturnInstrumentedTest`,
+    `StartSearchKeyCloseReloadInstrumentedTest`, `InlineSearchFieldInstrumentedTest`,
+    `SearchCloseOffsetInstrumentedTest`, `DocumentsStartBInstrumentedTest`.
   - **The tabs and Scan follow the current entry's search report (szukaj-b
     P1, Rafael 2026-12-17; restores "The bottom navigation and Scan hide while
     it is open" in Dokumenty, where the report was dropped).** *Purpose:* the

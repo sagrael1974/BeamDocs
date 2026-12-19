@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -22,6 +23,8 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchFocusReturn
+import com.rafaelpaula.beamdocs.documents.ui.list.components.rememberSearchOpenerFocusRequester
 
 /**
  * Start's search entry: a pill-shaped button that looks like a field and opens the same Search
@@ -33,15 +36,18 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListTestTags
 internal fun HomeSearchField(
     enabled: Boolean,
     onClick: () -> Unit,
+    focusReturn: SearchFocusReturn,
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
+    val focusRequester = rememberSearchOpenerFocusRequester(focusReturn)
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = BeamUi.inputHeight)
+            .focusRequester(focusRequester)
             .testTag(DocumentListTestTags.HomeSearchField),
         shape = RoundedCornerShape(percent = 50),
         color = palette.surface,

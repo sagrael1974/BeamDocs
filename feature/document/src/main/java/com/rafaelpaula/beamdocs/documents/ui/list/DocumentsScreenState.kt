@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list
 
+import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchFocusReturn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -36,8 +37,25 @@ internal class DocumentsScreenState(
     var showSortDialog by mutableStateOf(false)
     var showFolderFilterSheet by mutableStateOf(false)
     var moveRequest by mutableStateOf<MoveRequest?>(null)
-    var isSearchMode by searchStates.listSearchMode
+    private val listSearch = searchStates.listSearch
+
+    /** The nested list's search bar is open. Opening asks its field for focus; closing forgets the field. */
+    var isSearchMode: Boolean
+        get() = listSearch.value.expanded
+        set(value) {
+            if (value != listSearch.value.expanded) listSearch.value = if (value) listSearch.value.opened() else InlineSearchState()
+        }
+
+    /** As the overlays: a bar restored after a rotation asks for focus again only if its field had it. */
+    val listSearchOpenRequestVersion: Int get() = listSearch.value.openRequestVersion
+
+    fun setListSearchFocused(focused: Boolean) {
+        listSearch.value = listSearch.value.copy(focused = focused)
+    }
     var folderFilterActionAvailable by mutableStateOf(false)
+
+    /** The focus hand-back after any of this screen's searches closes. */
+    val searchFocusReturn = SearchFocusReturn()
 
     /**
      * The page whose folder hero has scrolled off screen, or null (S3-B3c, P8). The one source of
@@ -120,6 +138,7 @@ internal class DocumentsScreenState(
     }
 
     fun openHomeSearch() {
+        searchFocusReturn.onOpened()
         homeSearch = homeSearch.opened()
     }
 
@@ -132,6 +151,7 @@ internal class DocumentsScreenState(
     }
 
     fun openFolderSearch() {
+        searchFocusReturn.onOpened()
         folderSearch = folderSearch.opened()
     }
 
@@ -200,7 +220,7 @@ internal data class InlineSearchState(
 internal class DocumentsSearchStates(
     val home: MutableState<InlineSearchState>,
     val folders: MutableState<InlineSearchState>,
-    val listSearchMode: MutableState<Boolean>
+    val listSearch: MutableState<InlineSearchState>
 )
 
 /** A tab reselect that the root [segment] scrolls to the top for. */
@@ -227,7 +247,7 @@ internal fun rememberDocumentsScreenState(tabReselectionVersion: Int = 0): Docum
     val searchStates = DocumentsSearchStates(
         home = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
         folders = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) },
-        listSearchMode = rememberSaveable { mutableStateOf(false) }
+        listSearch = rememberSaveable(stateSaver = InlineSearchState.Saver) { mutableStateOf(InlineSearchState()) }
     )
     val tabRoot = DocumentsTabRootSavedState(
         segment = rememberSaveable { mutableStateOf(DocumentsSegment.All) },

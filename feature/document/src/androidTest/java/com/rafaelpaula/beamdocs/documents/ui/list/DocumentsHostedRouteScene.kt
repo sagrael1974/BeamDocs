@@ -158,6 +158,12 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
         }
     }
 
+    /** Opens a nested list the way the list link does: the list route of [filter]. */
+    fun openList(filter: DocumentListFilter) {
+        composeRule.runOnUiThread { nav.navigate("list/${filter.routeKey}") }
+        settle()
+    }
+
     /** Back as the system sends it: through the activity's back dispatcher. */
     fun back() {
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }

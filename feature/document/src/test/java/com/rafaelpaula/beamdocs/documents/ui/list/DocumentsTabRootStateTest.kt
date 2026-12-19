@@ -95,7 +95,7 @@ class DocumentsTabRootStateTest {
             searchStates = DocumentsSearchStates(
                 home = mutableStateOf(InlineSearchState()),
                 folders = mutableStateOf(InlineSearchState()),
-                listSearchMode = mutableStateOf(false)
+                listSearch = mutableStateOf(InlineSearchState())
             ),
             tabRoot = DocumentsTabRootSavedState(
                 segment = mutableStateOf(DocumentsSegment.All),
