@@ -33,7 +33,11 @@ internal data class FolderHubSearchInput(
     val tabReselectionVersion: Int,
     /** The Search matches of the current Search by document id (szukaj-b P5); none without a query. */
     val matches: Map<Long, DocumentSearchMatch> = emptyMap()
-)
+) {
+    /** Never the query or a created folder's name (P5-AC5). */
+    override fun toString(): String =
+        "[folder-hub-search-input active=$isActive uiState=$uiState matches=${matches.size}]"
+}
 
 /** Sort and filter state, owned by the screen and applied to the folder rows. */
 @Stable

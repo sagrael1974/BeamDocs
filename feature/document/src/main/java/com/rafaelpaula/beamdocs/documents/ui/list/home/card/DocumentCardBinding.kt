@@ -63,7 +63,11 @@ internal data class DocumentCardStatus(
      * for the current Search; every other caller passes none and draws neither highlight nor line.
      */
     val searchMatch: DocumentSearchMatch? = null
-)
+) {
+    /** Flags only: a reminder names its document (P5-AC5). */
+    override fun toString(): String =
+        "[document-card-status reminder=${reminder != null} date=${date != null} match=$searchMatch]"
+}
 
 /** Selection state of one document card. */
 @Stable

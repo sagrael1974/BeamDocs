@@ -32,7 +32,11 @@ internal data class DocumentsScreenBinding(
     val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None,
     /** The presented page's Search matches ([DocumentsPresentedPage.searchMatches]); set by [presenting]. */
     val searchMatches: Map<Long, DocumentSearchMatch> = emptyMap()
-)
+) {
+    /** Never the query, a folder name or a match: modes and counts only (P5-AC5). */
+    override fun toString(): String =
+        "[documents-screen-binding mode=$topLevelMode folders=${folders.size} matches=${searchMatches.size}]"
+}
 
 /**
  * The matches a Search host draws on its result cards (szukaj-b P5): the presented page's, and none
@@ -117,7 +121,10 @@ internal data class FolderHubSearchBinding(
     val onQueryChange: (String) -> Unit,
     /** Dokumenty's Search session and query revision; a match is drawn only for the current one. */
     val searchRevision: DocumentSearchRevision = DocumentSearchRevision.Initial
-)
+) {
+    /** Never the query or a created folder's name (P5-AC5). */
+    override fun toString(): String = "[folder-hub-search-binding uiState=$uiState revision=$searchRevision]"
+}
 
 /** One inline search field: its query, its expand/focus state and the callbacks driving it. */
 @Stable

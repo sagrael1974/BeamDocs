@@ -3,8 +3,12 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.DocumentSearchStatus
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubCreatedFolderEvent
+import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchInput
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderHubSearchUiState
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardStatus
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -26,7 +30,7 @@ class DocumentSearchMatchPrivacyTest {
             pageCount = 1,
             extractedText = "przed $Sentinel po",
             ocrStatus = OcrStatus.DONE
-        ).toUiModel().copy(folderName = Sentinel)
+        ).toUiModel().copy(folderName = Sentinel, category = Sentinel, suggestedName = Sentinel)
         val search = DocumentSearchRevision.restored("${Sentinel.lowercase()} przed")
         val identity = DocumentsResultIdentity.Library(
             topLevelMode = DocumentsTopLevelMode.Home,
@@ -58,12 +62,60 @@ class DocumentSearchMatchPrivacyTest {
             )
         )
 
+        val folder = FolderItem(id = 7L, name = Sentinel, createdAt = 1L)
+        val createdFolder = FolderHubCreatedFolderEvent(folder = folder, version = 1)
+        val searchBinding = FolderHubSearchBinding(
+            query = Sentinel,
+            uiState = hubState,
+            createdFromSearch = createdFolder,
+            tabReselectionVersion = 0,
+            onQueryChange = {},
+            searchRevision = search
+        )
+        val screenBinding = DocumentsScreenBinding(
+            topLevelMode = DocumentsTopLevelMode.Home,
+            forceDocumentList = false,
+            sortOrder = SortOrder.DATE_DESC,
+            folders = listOf(folder),
+            filters = DocumentsFilterBinding(
+                searchQuery = Sentinel,
+                documentListFilter = null,
+                currentFilter = FolderFilter.All,
+                categoryFilter = Sentinel,
+                quickFilter = null,
+                sortOrder = SortOrder.DATE_DESC
+            ),
+            importAction = DocumentsImportAction(enabled = true, onClick = {}),
+            folderSearch = searchBinding,
+            callbacks = DocumentsListCallbacks(
+                onAction = {},
+                onDocumentPressStart = {},
+                thumbnails = ThumbnailCallbacks(),
+                onDocumentMenuExpandedChange = {}
+            ),
+            canNavigateBackFromDocumentList = false,
+            onNavigateBack = {},
+            searchMatches = mapOf(1L to match)
+        )
+        val listItem = DocumentListItem.Document(document)
         val printed = listOf(
             match, line, line.droppingWordsBeforeMatch(1), matches, tag, search, identity, success, hubState,
-            NormalizedTextIndex.of(document.extractedText!!)
+            NormalizedTextIndex.of(document.extractedText!!),
+            document, listItem,
+            DocumentListData(documents = listOf(document), items = listOf(listItem), searchMatches = mapOf(1L to match)),
+            screenBinding, searchBinding,
+            FolderHubSearchInput(
+                query = Sentinel,
+                uiState = hubState,
+                isActive = true,
+                createdFolder = createdFolder,
+                tabReselectionVersion = 0,
+                matches = mapOf(1L to match)
+            ),
+            DocumentCardStatus(searchMatch = match)
         ).map { it.toString() }
-        printed.forEach { text ->
-            assertFalse("a toString prints the sentinel", text.contains(Sentinel, ignoreCase = true))
+        printed.forEachIndexed { index, text ->
+            assertFalse("toString #$index prints the sentinel", text.contains(Sentinel, ignoreCase = true))
         }
     }
 
