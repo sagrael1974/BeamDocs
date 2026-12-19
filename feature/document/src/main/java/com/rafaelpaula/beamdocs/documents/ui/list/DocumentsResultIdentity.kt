@@ -25,6 +25,57 @@ sealed interface DocumentsResultIdentity {
     ) : DocumentsResultIdentity {
         override fun toString(): String = "[documents-result-identity]"
     }
+
+    /** Dokumenty's Search over the whole library (`FolderHubSearchStateHolder`); its query is in the tag. */
+    data object DokumentySearch : DocumentsResultIdentity
+}
+
+/**
+ * One Search's typed text with its session and revision (SR-19). A session starts each time the
+ * query turns from blank to text, so closing Search (which clears the query) and reopening it with
+ * the same words is a new session; each change of the text is a new revision. Never saved.
+ *
+ * [toString] is redacted: the query is user text.
+ */
+data class DocumentSearchRevision(
+    val session: Int,
+    val revision: Int,
+    val query: String
+) {
+    /** The revision after the field shows [newQuery]; the same one when the text did not change. */
+    fun next(newQuery: String): DocumentSearchRevision =
+        if (newQuery == query) {
+            this
+        } else {
+            DocumentSearchRevision(
+                session = if (query.isBlank() && newQuery.isNotBlank()) session + 1 else session,
+                revision = revision + 1,
+                query = newQuery
+            )
+        }
+
+    override fun toString(): String = "[document-search-revision session=$session revision=$revision]"
+
+    companion object {
+        val Initial = DocumentSearchRevision(session = 0, revision = 0, query = "")
+
+        /** A search restored with [query] already typed, e.g. from saved state. */
+        fun restored(query: String): DocumentSearchRevision = Initial.next(query)
+    }
+}
+
+/**
+ * What a Search match was computed for: the result [scope] and the [search] (session, query
+ * revision, query). A match is shown only when both equal the current ones
+ * ([DocumentSearchMatches.forSearch]); unlike [answers], the query is compared exactly.
+ *
+ * [toString] is redacted.
+ */
+data class DocumentSearchMatchTag(
+    val scope: DocumentsResultIdentity,
+    val search: DocumentSearchRevision
+) {
+    override fun toString(): String = "[document-search-match-tag]"
 }
 
 /** The folder part of a view: its id without its name. */
@@ -50,4 +101,5 @@ internal fun DocumentsResultIdentity.answers(requested: DocumentsResultIdentity)
         DocumentsResultIdentity.HomePreview -> requested == DocumentsResultIdentity.HomePreview
         is DocumentsResultIdentity.Library ->
             requested is DocumentsResultIdentity.Library && copy(searchQuery = requested.searchQuery) == requested
+        DocumentsResultIdentity.DokumentySearch -> requested == DocumentsResultIdentity.DokumentySearch
     }
