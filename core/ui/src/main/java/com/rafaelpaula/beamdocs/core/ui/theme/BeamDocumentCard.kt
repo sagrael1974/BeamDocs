@@ -50,4 +50,13 @@ object BeamDocumentCard {
     val badgePaddingVertical = 3.dp
     val badgeRadius = 10.dp
     val badgeGap = 8.dp
+
+    /**
+     * A Search match on the card (szukaj-b P5): the rounded fill behind matched characters of the
+     * name and of the recognised-text line, and the text icon that starts that line.
+     */
+    val matchHighlightRadius = 4.dp
+    val matchHighlightInset = 2.dp
+    val textMatchIcon = 14.dp
+    val textMatchIconGap = 8.dp
 }

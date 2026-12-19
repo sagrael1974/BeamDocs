@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardDate
@@ -56,7 +57,12 @@ internal fun documentCardMenuTopInset(
 @Stable
 internal data class DocumentCardStatus(
     val reminder: DocumentReminderUiModel? = null,
-    val date: DocumentCardDate? = null
+    val date: DocumentCardDate? = null,
+    /**
+     * Where the Search query matches the document (szukaj-b P5). Only the Search hosts pass one, read
+     * for the current Search; every other caller passes none and draws neither highlight nor line.
+     */
+    val searchMatch: DocumentSearchMatch? = null
 )
 
 /** Selection state of one document card. */
