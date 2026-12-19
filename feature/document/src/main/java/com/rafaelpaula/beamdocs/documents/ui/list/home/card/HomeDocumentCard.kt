@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,7 +131,8 @@ internal fun HomeDocumentCard(
                     selection = selection,
                     reminder = status.reminder,
                     presentation = presentation,
-                    date = status.date
+                    date = status.date,
+                    searchMatch = status.searchMatch
                 )
             }
         }
@@ -158,7 +160,8 @@ internal fun HomeDocumentRow(
     selection: DocumentCardSelection = DocumentCardSelection(),
     reminder: DocumentReminderUiModel? = null,
     presentation: DocumentCardPresentation = DocumentCardPresentation.Standard,
-    date: DocumentCardDate? = null
+    date: DocumentCardDate? = null,
+    searchMatch: DocumentSearchMatch? = null
 ) {
     val style = BeamDocumentRowStyle.current()
     val isCard = style.isCard
@@ -223,6 +226,7 @@ internal fun HomeDocumentRow(
             showFavoriteMarker = showStar && !starAtEnd,
             presentation = presentation,
             date = date,
+            searchMatch = searchMatch,
             modifier = Modifier.weight(1f)
         )
         if (starAtEnd) {

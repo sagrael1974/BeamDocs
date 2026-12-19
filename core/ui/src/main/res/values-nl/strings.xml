@@ -780,4 +780,5 @@
         <item quantity="one">%1$s, %2$d map</item>
         <item quantity="other">%1$s, %2$d mappen</item>
     </plurals>
+    <string name="search_text_match_spoken">In herkende tekst: %1$s</string>
 </resources>

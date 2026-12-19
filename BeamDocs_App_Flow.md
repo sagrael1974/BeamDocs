@@ -457,6 +457,64 @@ First launch may show `Poznaj BeamDocs` before Start:
   rendered only in the results list; it must never be logged and follows the same
   App Lock and secure-window rules as the rest of the list. Whether the
   snippet is Free or Pro is decided by the Free/Pro plan.
+  **2026-12-19 Search match (szukaj-b P5; Rafael 2026-12-17 table D1-D7,
+  build Rafael 2026-12-19).** Purpose: in Search results the title shows
+  every occurrence of every query word it contains highlighted, and a
+  result whose query word is missing from the title but found in the
+  recognized text shows one line of that text with the match highlighted.
+  Invariants: (1) Which documents are found, their order and the folder-name
+  ranking do not change; query words are split as `DocumentSearchMatcher`
+  splits them. (2) Positions come from the original text on the matcher's
+  normalization ("zolc" highlights "żółć" whole, "l" matches "ł"); each
+  range covers whole original characters. (3) The line, by where each query
+  word is found: title only, or title and text: none (Rafael 2026-11-28);
+  text, not title: yes (Rafael 2026-11-28); folder or category only: none,
+  no highlight; one word in the title and another only in the text: yes,
+  for the word missing from the title (D6, Rafael 2026-12-17); a word
+  missing from the title, found in the text and in a folder or category:
+  yes (literal reading of 2026-11-28). Default to confirm with Rafael:
+  with several query words missing from the title, the line is placed at
+  the earliest occurrence in the text of any of them, every occurrence of a
+  missing word inside the shown line is highlighted, and words the title
+  contains are not highlighted in the line. (4) One line: line breaks and
+  repeated spaces become one space, "…" where text is cut; words before the
+  match are dropped first; a match wider than the line starts at the line's
+  start and ends in "…". (5) Hosts (D5, Rafael 2026-12-17): the Search
+  overlay on Start and on Dokumenty, the search inside a folder and nested
+  lists; cards outside Search (Start's recents, `Wszystkie`, folder lists
+  without a query, Terminy) never get a highlight or a line. (6) Identity:
+  the match travels beside the documents, never as a field of
+  `DocumentUiModel`, tagged with the Search session, the query revision and
+  the result scope (`DocumentsResultIdentity`); it is shown only while
+  Search is open with that exact query and all three equal the current
+  ones, so it is never stale. (7) The recognized text and the line are
+  never in a `toString`, saved state or a log; nothing is stored or sent.
+  (8) Visible to everyone (D7) until the Free/Pro plan decides. Consumers:
+  the search hosts only (`DocumentsListStreams` for Start, folder and
+  nested search; `FolderHubSearchStateHolder` for Dokumenty); the shared
+  card's other callers are unchanged. (observed) A failing read in
+  Dokumenty's document search is not caught today: it escapes the
+  ViewModel scope and the last completed result stays on screen; P5 keeps
+  that behaviour and only withdraws the last result's match before the
+  failure passes on, so no stale line is drawn. On Start a failing read
+  shows today's error and no match. Tests per invariant: (1, 2)
+  `DocumentSearchMatchFinderTest`, `DocumentSearchOracleTest`; (3, 4)
+  `DocumentSearchMatchFinderTest`, and the width cutting on the card
+  `DocumentCardSearchMatchFitInstrumentedTest` (PL, DE, long token, mixed
+  script at 100/150/200 %); (5) `SearchMatchHostsInstrumentedTest`
+  (`p5Ac3TitleHighlightAndTextLineOnEveryHost`, every host, light and
+  dark), `DocumentCardSearchMatchInstrumentedTest`
+  (`anOrdinaryCardShowsAndSpeaksNoLineAndNoHighlight`, contrast, spoken
+  once); (6) `DocumentSearchMatchStreamsTest` (both streams: late result,
+  clear, close and reopen, other folder, failing read, cancellation) and
+  `SearchMatchHostsInstrumentedTest`
+  (`p5Ac4NoLineAfterClearCloseReopenAndReturnFromDetail`,
+  `p5Ac4TheSameQueryInAnotherFolderDrawsNoLineOfTheFirst`); (7)
+  `DocumentSearchMatchPrivacyTest` (`toString` of every state and binding
+  type, `DocumentUiModel` included), `DocumentSearchMatchStreamsTest`
+  (Dokumenty's saved state holds the query, never the text) and
+  `SearchMatchPrivacyInstrumentedTest` (logcat and saved state on Start);
+  App Lock and secure window unchanged, pinned by `BeamSecurityPolicyTest`.
 
 Start is the scanner hub and first screen:
 

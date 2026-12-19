@@ -791,4 +791,5 @@
         <item quantity="one">%1$s, %2$d Ordner</item>
         <item quantity="other">%1$s, %2$d Ordner</item>
     </plurals>
+    <string name="search_text_match_spoken">Im erkannten Text: %1$s</string>
 </resources>

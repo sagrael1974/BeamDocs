@@ -16,7 +16,12 @@ import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 @Immutable
 internal data class DocumentsPresentedPage(
     val uiState: DocumentsUiState,
-    val filters: DocumentsFilterBinding
+    val filters: DocumentsFilterBinding,
+    /**
+     * The Search matches this frame may draw (szukaj-b P5): read for the requested scope and the
+     * current Search only, never held with the page. Empty without a current match.
+     */
+    val searchMatches: Map<Long, DocumentSearchMatch> = emptyMap()
 ) {
     override fun toString(): String = "[documents-presented-page]"
 }
@@ -131,18 +136,19 @@ internal fun rememberDocumentsPresentedPage(
 ): DocumentsPresentedPage {
     val hold = remember { DocumentsPageHold() }
     val requestedFilters = requestedFiltersOf(entry, viewState.filters, entryResetPending)
+    val requested = requestedIdentityOf(entry, requestedFilters)
     val page = hold.present(
-        requested = requestedIdentityOf(entry, requestedFilters),
+        requested = requested,
         requestedFilters = requestedFilters,
         result = viewState.uiState
     )
     SideEffect { hold.onPresented(page) }
-    return page
+    return page.copy(searchMatches = page.uiState.searchMatchesFor(requested, viewState.searchRevision))
 }
 
 /** [this] as [page] draws it: the page's filters and sort, everything else live. */
 internal fun DocumentsScreenBinding.presenting(page: DocumentsPresentedPage): DocumentsScreenBinding =
-    copy(filters = page.filters, sortOrder = page.filters.sortOrder)
+    copy(filters = page.filters, sortOrder = page.filters.sortOrder, searchMatches = page.searchMatches)
 
 /**
  * The presented page's view, the "page key" of `docs/codex/LIST_ENTRY_MOTION_PLAN.md`: its surface

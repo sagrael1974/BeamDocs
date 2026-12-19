@@ -14,19 +14,28 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContext
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListDateContextSource
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentCardDateSource
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentListItem
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatchTag
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatcher
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatches
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchRevision
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsResultIdentity
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentUiModel
 import com.rafaelpaula.beamdocs.documents.ui.list.buildSearchResultItems
 import com.rafaelpaula.beamdocs.documents.ui.list.toUiModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.StateFlow
 import java.text.Collator
@@ -45,9 +54,18 @@ class FolderHubSearchStateHolder @Inject constructor(
 
     val query: StateFlow<String> = savedStateHandle.getStateFlow(QueryKey, "")
 
+    /** The last state [searchUiState] published, so a failing read can withdraw its match. */
+    private var lastPublished: FolderHubSearchUiState? = null
+
+    private val search = MutableStateFlow(DocumentSearchRevision.restored(query.value))
+
+    /** The Search session and query revision of [query]; never saved. A match shows only for the current one. */
+    val searchRevision: StateFlow<DocumentSearchRevision> = search.asStateFlow()
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    val searchUiState: StateFlow<FolderHubSearchUiState> = query
-        .flatMapLatest { rawQuery ->
+    val searchUiState: StateFlow<FolderHubSearchUiState> = search
+        .flatMapLatest { revision ->
+            val rawQuery = revision.query
             val normalizedQuery = normalizeQuery(rawQuery)
             if (normalizedQuery.length < DocumentSearchMinimumLength) {
                 combineSearchInputs().map { inputs ->
@@ -82,13 +100,20 @@ class FolderHubSearchStateHolder @Inject constructor(
                                     folders = inputs.folders,
                                     documents = inputs.documents,
                                     dateContext = inputs.dateContext,
-                                    documentSearchStatus = DocumentSearchStatus.Completed
+                                    documentSearchStatus = DocumentSearchStatus.Completed,
+                                    revision = revision
                                 )
                             )
                         }
                     }
                     .flowOn(dispatchers.default)
             }
+        }
+        .onEach { published -> lastPublished = published }
+        .catch { failure ->
+            // A failing read passes on as before (SR-20, observed); only the last result's match goes first.
+            lastPublished?.let { emit(it.copy(documentMatches = null)) }
+            throw failure
         }
         .stateIn(
             scope = viewModelScope,
@@ -97,6 +122,7 @@ class FolderHubSearchStateHolder @Inject constructor(
         )
 
     fun setQuery(query: String) {
+        search.value = search.value.next(query)
         savedStateHandle[QueryKey] = query
     }
 
@@ -115,7 +141,8 @@ class FolderHubSearchStateHolder @Inject constructor(
         folders: List<FolderItem>,
         documents: List<DocumentItem>,
         dateContext: DocumentListDateContext,
-        documentSearchStatus: DocumentSearchStatus
+        documentSearchStatus: DocumentSearchStatus,
+        revision: DocumentSearchRevision? = null
     ): FolderHubSearchUiState {
         val folderResults = if (normalizedQuery.isBlank()) {
             emptyList()
@@ -153,7 +180,14 @@ class FolderHubSearchStateHolder @Inject constructor(
                 dateContext = dateContext
             ),
             documentSearchStatus = documentSearchStatus,
-            createFolderName = FolderHubCreateFromQueryPolicy.candidate(rawQuery, folders)
+            createFolderName = FolderHubCreateFromQueryPolicy.candidate(rawQuery, folders),
+            // Found documents only, once each, on the default dispatcher (flowOn below).
+            documentMatches = revision?.let { current ->
+                DocumentSearchMatches.of(
+                    documentResults,
+                    DocumentSearchMatchTag(DocumentsResultIdentity.DokumentySearch, current)
+                )
+            }
         )
     }
 
@@ -198,8 +232,19 @@ data class FolderHubSearchUiState(
     val documentResults: List<DocumentUiModel> = emptyList(),
     val documentResultItems: List<DocumentListItem> = emptyList(),
     val documentSearchStatus: DocumentSearchStatus = DocumentSearchStatus.BelowMinimumQueryLength,
-    val createFolderName: String? = null
-)
+    val createFolderName: String? = null,
+    /** Where the query matches [documentResults], tagged with its Search; read through [matchesFor]. */
+    val documentMatches: DocumentSearchMatches? = null
+) {
+    /** The matches Dokumenty may draw under the [current] Search: none for another session or revision. */
+    fun matchesFor(current: DocumentSearchRevision): Map<Long, DocumentSearchMatch> =
+        documentMatches?.forSearch(DocumentsResultIdentity.DokumentySearch, current).orEmpty()
+
+    /** Redacted: the query, folder names, titles and recognised text are user content. */
+    override fun toString(): String =
+        "FolderHubSearchUiState(folders=${folderResults.size}, documents=${documentResults.size}, " +
+            "status=$documentSearchStatus, matches=${documentMatches != null})"
+}
 
 enum class DocumentSearchStatus {
     BelowMinimumQueryLength,

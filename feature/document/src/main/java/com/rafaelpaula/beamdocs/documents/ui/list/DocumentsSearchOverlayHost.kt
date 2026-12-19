@@ -189,7 +189,11 @@ private fun StartSearchResults(
             HomeDocumentCard(
                 document = doc,
                 callbacks = selectableDocumentCardCallbacks(doc, selectedIds, binding.callbacks),
-                status = DocumentCardStatus(reminder = remindersByDocumentId[doc.id], date = item.cardDate),
+                status = DocumentCardStatus(
+                    reminder = remindersByDocumentId[doc.id],
+                    date = item.cardDate,
+                    searchMatch = binding.searchResultMatches[doc.id]
+                ),
                 selection = documentCardSelectionOf(doc, selectedIds),
                 showSeparatorAbove = separated,
                 modifier = Modifier

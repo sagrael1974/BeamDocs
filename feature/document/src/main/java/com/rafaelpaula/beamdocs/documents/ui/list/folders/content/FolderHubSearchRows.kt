@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.content
 
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,6 +28,7 @@ internal fun LazyListScope.searchResultRows(
     query: String,
     documentSearchStatus: DocumentSearchStatus,
     remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
+    searchMatches: Map<Long, DocumentSearchMatch>,
     onFolderClick: (FolderItem) -> Unit,
     onFolderOptionsClick: (FolderItem) -> Unit,
     onDocumentPressStart: (DocumentUiModel) -> Unit,
@@ -69,7 +71,11 @@ internal fun LazyListScope.searchResultRows(
                     onPressStart = { onDocumentPressStart(document) },
                     thumbnails = thumbnails
                 ),
-                status = DocumentCardStatus(reminder = remindersByDocumentId[document.id], date = item.cardDate),
+                status = DocumentCardStatus(
+                    reminder = remindersByDocumentId[document.id],
+                    date = item.cardDate,
+                    searchMatch = searchMatches[document.id]
+                ),
                 showSeparatorAbove = separated,
                 modifier = Modifier.animateItem()
             )

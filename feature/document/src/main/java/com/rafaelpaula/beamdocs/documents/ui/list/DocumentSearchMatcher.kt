@@ -8,14 +8,26 @@ object DocumentSearchMatcher {
      * Normalizes a string by converting it to lowercase, trimming whitespace,
      * and removing diacritics (e.g., "Rachunęk" -> "rachunek").
      */
-    fun normalize(text: String): String {
-        val trimmedLowercase = text.trim().lowercase()
+    fun normalize(text: String): String = fold(text.trim().lowercase())
+
+    /**
+     * The normalization after lower case: `ł` -> `l`, then diacritics stripped. The match owner
+     * ([DocumentSearchMatchFinder]) folds each original character with it, so positions follow
+     * exactly this normalization.
+     */
+    internal fun fold(lowercased: String): String {
         val normalized = Normalizer.normalize(
-            trimmedLowercase.replace("ł", "l"),
+            lowercased.replace("ł", "l"),
             Normalizer.Form.NFD
         )
-        return normalized.replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "")
+        return normalized.replace(CombiningDiacriticalMarks, "")
     }
+
+    /** The query words, split as the search splits them. */
+    internal fun queryTokens(query: String): List<String> =
+        normalize(query).split(Regex("\\s+")).filter { it.isNotBlank() }
+
+    private val CombiningDiacriticalMarks = "\\p{InCombiningDiacriticalMarks}+".toRegex()
 
     /**
      * Checks if a [DocumentUiModel] matches the given search [query].
@@ -28,7 +40,7 @@ object DocumentSearchMatcher {
     ): Boolean {
         if (query.isBlank()) return true
 
-        val tokens = normalize(query).split(Regex("\\s+")).filter { it.isNotBlank() }
+        val tokens = queryTokens(query)
         if (tokens.isEmpty()) return true
 
         val normalizedListTitle = normalize(document.listTitle)

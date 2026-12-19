@@ -90,7 +90,9 @@ internal data class DocumentsRouteViewState(
     val sortOrder: SortOrder,
     val folders: List<FolderItem>,
     val selectedIds: Set<Long>,
-    val filters: DocumentsFilterBinding
+    val filters: DocumentsFilterBinding,
+    /** Start's Search session and query revision; a match is drawn only for the current one. */
+    val searchRevision: DocumentSearchRevision = DocumentSearchRevision.Initial
 )
 
 /**
@@ -124,6 +126,7 @@ internal fun rememberDocumentsRouteViewState(
 ): DocumentsRouteViewState {
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchRevision by viewModel.searchRevision.collectAsStateWithLifecycle()
     val currentFilter by viewModel.currentFilter.collectAsStateWithLifecycle()
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
     val quickFilter by viewModel.quickFilter.collectAsStateWithLifecycle()
@@ -152,7 +155,8 @@ internal fun rememberDocumentsRouteViewState(
         sortOrder = sortOrder,
         folders = folders,
         selectedIds = selectedIds,
-        filters = filters
+        filters = filters,
+        searchRevision = searchRevision
     )
 }
 
@@ -211,6 +215,8 @@ internal fun rememberFolderHubSearch(
     val query by queryState
     val uiState by stateHolder?.searchUiState?.collectAsStateWithLifecycle()
         ?: remember(query) { mutableStateOf(FolderHubSearchUiState(rawQuery = query)) }
+    val searchRevision by stateHolder?.searchRevision?.collectAsStateWithLifecycle()
+        ?: remember { mutableStateOf(DocumentSearchRevision.Initial) }
     val onQueryChange: (String) -> Unit = remember(stateHolder) {
         { newQuery ->
             if (stateHolder != null) {
@@ -225,7 +231,8 @@ internal fun rememberFolderHubSearch(
         uiState = uiState,
         createdFromSearch = createdFromSearch,
         tabReselectionVersion = entry.foldersTabReselectionVersion,
-        onQueryChange = onQueryChange
+        onQueryChange = onQueryChange,
+        searchRevision = searchRevision
     )
 }
 

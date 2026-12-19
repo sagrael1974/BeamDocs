@@ -793,4 +793,5 @@
         <item quantity="other">%1$s, %2$d cartelle</item>
         <item quantity="many">%1$s, %2$d cartelle</item>
     </plurals>
+    <string name="search_text_match_spoken">Nel testo riconosciuto: %1$s</string>
 </resources>

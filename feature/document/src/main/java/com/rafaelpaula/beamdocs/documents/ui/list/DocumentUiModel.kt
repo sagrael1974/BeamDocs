@@ -50,7 +50,15 @@ data class DocumentUiModel(
     val thumbnailRef: String? = null,
     /** Changes when the readable copy behind [thumbnailUri] was resolved again. See ResolvedThumbnail. */
     val thumbnailGeneration: Int = 0
-)
+) {
+    /**
+     * Ids, flags and counts only: never the recognised text, a title or name, a folder, a category or
+     * a path, so a log or an assertion message that prints a document leaks nothing (P5-AC5).
+     */
+    override fun toString(): String =
+        "DocumentUiModel(id=$id, pageCount=$pageCount, ocrStatus=$ocrStatus, hasText=${extractedText != null}, " +
+            "folderId=$folderId, isFavorite=$isFavorite, requiresSignature=$requiresSignature)"
+}
 
 /**
  * A `SimpleDateFormat` freezes the locale it was built with. A language change no longer

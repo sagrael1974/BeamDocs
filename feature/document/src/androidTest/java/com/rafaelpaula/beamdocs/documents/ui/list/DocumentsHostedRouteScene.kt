@@ -314,7 +314,8 @@ internal class DocumentsHostedRouteScene(private val composeRule: StartReturnRul
                 uiState = holder?.searchUiState?.collectAsState()?.value ?: FolderHubSearchUiState(),
                 createdFromSearch = state.folderCreatedFromSearch,
                 tabReselectionVersion = reselectionVersion.intValue,
-                onQueryChange = { holder?.setQuery(it) }
+                onQueryChange = { holder?.setQuery(it) },
+                searchRevision = holder?.searchRevision?.collectAsState()?.value ?: DocumentSearchRevision.Initial
             )
         } else {
             rememberFolderHubSearch(entry = entry, createdFromSearch = state.folderCreatedFromSearch)

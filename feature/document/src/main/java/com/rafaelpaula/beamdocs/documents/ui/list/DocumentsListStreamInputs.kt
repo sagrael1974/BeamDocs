@@ -6,13 +6,15 @@ import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminder
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The list state the ViewModel owns and [DocumentsListStreams.library] reads.
  * Passed as one object so the stream entry point stays inside the parameter budget.
  */
 class DocumentsListStreamInputs(
-    val searchQuery: Flow<String>,
+    /** The typed query with its Search session and revision; the stream reads it 300 ms after typing. */
+    val search: StateFlow<DocumentSearchRevision>,
     val sortOrder: Flow<SortOrder>,
     val topLevelMode: Flow<DocumentsTopLevelMode>,
     val folderFilter: Flow<FolderFilter>,

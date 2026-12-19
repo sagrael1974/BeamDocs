@@ -114,16 +114,17 @@ class DocumentsListStreams @Inject constructor(
         }
 
         return combine(
-            inputs.searchQuery.debounce(300),
+            inputs.search.debounce(300),
             inputs.sortOrder,
             filterInputs,
             documentsSource,
             inputs.dateContext
-        ) { query: String,
+        ) { search: DocumentSearchRevision,
             order: SortOrder,
             filters: FilterInputs,
             source: DocumentsSourceData,
             dateContext: DocumentListDateContext ->
+            val query = search.query
             val catFilter = filters.categoryFilter
             val folderList = filters.folders
             val folderNamesById = folderList.associate { folder -> folder.id to folder.name }
@@ -219,7 +220,12 @@ class DocumentsListStreams @Inject constructor(
                     reminderSummary = reminderSummary(allReminderUiModels),
                     allReminders = allReminderUiModels,
                     reminderDocumentsById = mapped.associateBy { it.id },
-                    identity = identity
+                    identity = identity,
+                    searchMatches = if (query.isNotBlank()) {
+                        DocumentSearchMatches.of(finalDocs, DocumentSearchMatchTag(identity, search))
+                    } else {
+                        null
+                    }
                 )
             }
             privacyLogger.logUiStateTiming(
@@ -247,7 +253,8 @@ class DocumentsListStreams @Inject constructor(
                 onEmission(emission.documents, emission.isCompleteLibrary)
             }
             .map { emission ->
-                emission.state
+                // A result that arrives after the query moved on keeps its rows, never its matches.
+                emission.state.withSearchMatchesOnlyFor(inputs.search.value)
             }
             .catch { e ->
                 privacyLogger.error(SafeErrorCode.of("documents_observe_failed"))

@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.home.card
 
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchRange
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -56,6 +58,7 @@ internal fun DocumentCardHeadline(
     showFavoriteMarker: Boolean,
     presentation: DocumentCardPresentation,
     date: DocumentCardDate? = null,
+    searchMatch: DocumentSearchMatch? = null,
     modifier: Modifier = Modifier
 ) {
     val folderName = document.folderName ?: stringResource(R.string.unfiled_documents)
@@ -65,7 +68,8 @@ internal fun DocumentCardHeadline(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
         ) {
-            DocumentCardTitle(title = document.listTitle)
+            DocumentCardTitle(title = document.listTitle, highlights = searchMatch?.titleHighlights.orEmpty())
+            searchMatch?.textLine?.let { line -> DocumentCardTextMatchLine(line = line) }
             if (BeamDocumentRowStyle.current().isCard) {
                 DocumentFolderBadgeAndPages(
                     folderName = folderName.takeIf { presentation.showsFolder },
@@ -99,14 +103,12 @@ internal fun documentCardTitleMaxLines(fontScale: Float): Int = when {
 }
 
 @Composable
-private fun DocumentCardTitle(title: String) {
-    Text(
-        text = documentCardTitleForDisplay(title),
-        modifier = Modifier.fillMaxWidth(),
-        style = BeamType.documentCardTitle,
-        color = MaterialTheme.colorScheme.onSurface,
-        maxLines = documentCardTitleMaxLines(LocalDensity.current.fontScale),
-        overflow = TextOverflow.Ellipsis
+private fun DocumentCardTitle(title: String, highlights: List<DocumentSearchRange>) {
+    // The display form keeps every character's offset, so the highlights of `listTitle` still apply.
+    DocumentCardHighlightedTitle(
+        title = documentCardTitleForDisplay(title),
+        highlights = highlights,
+        maxLines = documentCardTitleMaxLines(LocalDensity.current.fontScale)
     )
 }
 

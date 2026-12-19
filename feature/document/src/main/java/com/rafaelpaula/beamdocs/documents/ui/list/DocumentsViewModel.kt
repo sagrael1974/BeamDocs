@@ -71,7 +71,13 @@ class DocumentsViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    private val _searchRevision = MutableStateFlow(DocumentSearchRevision.Initial)
+
+    /** The Search session and query revision of [searchQuery]; a match shows only for the current one. */
+    val searchRevision: StateFlow<DocumentSearchRevision> = _searchRevision.asStateFlow()
+
     fun setSearchQuery(query: String) {
+        _searchRevision.value = _searchRevision.value.next(query)
         _searchQuery.value = query
     }
 
@@ -101,7 +107,7 @@ class DocumentsViewModel @Inject constructor(
 
     private fun enter(view: DocumentsEntryView) {
         _topLevelMode.value = view.topLevelMode
-        _searchQuery.value = ""
+        setSearchQuery("")
         _currentFilter.value = view.currentFilter
         _categoryFilter.value = view.categoryFilter
         _quickFilter.value = view.quickFilter
@@ -151,7 +157,7 @@ class DocumentsViewModel @Inject constructor(
     val uiState: StateFlow<DocumentsUiState> = listStreams.library(
         scope = viewModelScope,
         inputs = DocumentsListStreamInputs(
-            searchQuery = searchQuery,
+            search = searchRevision,
             sortOrder = sortOrder,
             topLevelMode = _topLevelMode,
             folderFilter = currentFilter,
