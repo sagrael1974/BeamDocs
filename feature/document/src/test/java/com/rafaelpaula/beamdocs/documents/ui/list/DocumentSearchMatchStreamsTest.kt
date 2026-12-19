@@ -273,6 +273,27 @@ class DocumentSearchMatchStreamsTest {
         assertEquals(emptyMap<Long, DocumentSearchMatch>(), matches)
     }
 
+    /**
+     * P5-AC5 saved state: Dokumenty's Search keeps only its query in the saved state; the recognised
+     * text and the drawn line never reach it. The sentinel is an invented token in the text only.
+     */
+    @Test
+    fun `dokumenty saved state holds no recognised text while a line is shown`() = runTest(dispatcher) {
+        val handle = SavedStateHandle()
+        val hub = hubWith(
+            FakeDocumentsRepository(listOf(doc(1L, "Alfa", "przed ZZSENTINEL7741 kaucja po"))),
+            handle
+        )
+        hub.holder.setQuery("kaucja")
+        advanceTimeBy(201L)
+        runCurrent()
+        assertTrue(hub.current().getValue(1L).textLine != null)
+
+        val saved = handle.keys().map { key -> "$key=${handle.get<Any?>(key)}" }
+        assertTrue("the query is saved", saved.any { it.contains("kaucja") })
+        saved.forEach { entry -> assertTrue("saved state holds the text", !entry.contains("ZZSENTINEL7741")) }
+    }
+
     private class Start(val viewModel: DocumentsViewModel, val repository: FakeDocumentsRepository) {
         fun success(): DocumentsUiState.Success = viewModel.uiState.value as DocumentsUiState.Success
         fun identity(): DocumentsResultIdentity? = (viewModel.uiState.value as? DocumentsUiState.Success)?.identity
@@ -310,9 +331,12 @@ class DocumentSearchMatchStreamsTest {
 
     private fun TestScope.hubWith(vararg documents: DocumentItem): Hub = hubWith(FakeDocumentsRepository(documents.toList()))
 
-    private fun TestScope.hubWith(repository: FakeDocumentsRepository): Hub {
+    private fun TestScope.hubWith(
+        repository: FakeDocumentsRepository,
+        savedStateHandle: SavedStateHandle = SavedStateHandle()
+    ): Hub {
         val holder = FolderHubSearchStateHolder(
-            savedStateHandle = SavedStateHandle(),
+            savedStateHandle = savedStateHandle,
             foldersRepository = FakeFoldersRepository(),
             documentsRepository = repository,
             stringResourceProvider = FakeStringResourceProvider(),
