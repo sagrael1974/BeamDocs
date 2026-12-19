@@ -3,17 +3,24 @@ package com.rafaelpaula.beamdocs.settings.ui
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import java.io.File
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -179,37 +186,46 @@ class SettingsBInstrumentedTest {
         }
     }
 
-    /** P1-AC5: nothing cut on a 360 dp window at 100, 150 and 200 %, in Polish and German. */
+    /**
+     * P1-AC5: nothing cut under Redesign B on a 360 dp window at 100, 150 and 200 %, in Polish and
+     * German. Absolute: every cut text fails, whatever the old theme did (Rafael 2026-12-19).
+     */
     private fun sweep(surface: Surface) {
         open(surface, widthDp = 360)
-        val cutBy = mutableMapOf<BeamScreen?, MutableSet<String>>()
-        listOf(null, BeamScreen.Settings).forEach { design ->
-        scene.update { scene.screen = design }
-        val cut = cutBy.getOrPut(design) { mutableSetOf() }
+        val cut = mutableListOf<String>()
         listOf("pl", "de").forEach { tag ->
             listOf(1f, 1.5f, 2f).forEach { scale ->
                 scene.update { scene.localeTag = tag; scene.fontScale = scale }
                 composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
-                    node.textCut()?.let { cut += "$tag x$scale ${it.take(60)}" }
+                    node.textCut()?.let { cut += "$tag x$scale '${node.textValue().take(40)}' ${it.substringAfter("': ")}" }
                 }
             }
         }
-        }
-        val before = cutBy.getValue(null) + knownNewCuts(surface)
-        val after = cutBy.getValue(BeamScreen.Settings)
-        Log.i(TAG, "${surface.name} sweep: ${before.size} cut on the old theme, ${after.size} on Settings; new: ${after - before}")
-        assertTrue("${surface.name}: text cut under Settings that the old theme did not cut: ${(after - before).take(3)}", (after - before).isEmpty())
+        cut.forEach { Log.i(TAG, "${surface.name} cut: $it") }
+        Log.i(TAG, "${surface.name} sweep: ${cut.size} cut")
+        assertTrue("${surface.name}: ${cut.size} text cut under Settings: ${cut.take(3)}", cut.isEmpty())
     }
 
     /**
-     * Text that Redesign B cuts and the old theme did not, measured on API 33 and taken to the owner
-     * before P1 merges: the German App Lock description of the root screen at 150 % and 200 % (the
-     * row clips its subtitle at its own line limit and B's type wraps it one line longer). The root
-     * rows are rebuilt in P2 (`opcje-b` scope), whose comparison gate closes it; it is listed here so
-     * a second new cut still fails.
+     * The sweep's detector sees both kinds of cut the module uses: an ellipsized line and lines clipped
+     * at `maxLines`. The texts carry a theme style as the screens do: with the bare default style the
+     * semantics layout (API 33) came back 14 px a line and read a clipped text as whole.
      */
-    private fun knownNewCuts(surface: Surface): Set<String> =
-        if (surface === root) setOf("de x1.5 'Gerätesperre verlangen, nachdem BeamDocs kurz im Hintergrun", "de x2.0 'Gerätesperre verlangen, nachdem BeamDocs kurz im Hintergrun") else emptySet()
+    @Test fun ac5DetectorSeesEllipsisAndClip() {
+        val long = "Gerätesperre verlangen, nachdem BeamDocs kurz im Hintergrund war."
+        composeRule.setContent {
+            Column(Modifier.width(120.dp)) {
+                Text(long, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(long, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Clip)
+                Text(long, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        val nodes = composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals(3, nodes.size)
+        assertTrue("ellipsis not seen", nodes[0].textCut() != null)
+        assertTrue("clip not seen", nodes[1].textCut() != null)
+        assertNull("whole text read as cut: ${nodes[2].textCut()}", nodes[2].textCut())
+    }
 
     @Test fun ac5RootIsNotCutOn360dp() = sweep(root)
     @Test fun ac5BackupIsNotCutOn360dp() = sweep(backup)
@@ -233,6 +249,18 @@ class SettingsBInstrumentedTest {
     @Test fun capturesBackup() = capture(backup)
     @Test fun capturesSignature() = capture(signature)
     @Test fun capturesPrivacy() = capture(privacy)
+
+    /** P1-AC5 by eye: the root screen in German at 200 % on 360 dp, scrolled to the App Lock row. Never committed. */
+    @Test fun capturesRootGermanLargeText() {
+        scene.localeTag = "de"
+        scene.fontScale = 2f
+        open(root, widthDp = 360)
+        composeRule.onAllNodes(hasText(scene.string(R.string.app_lock_desc)), useUnmergedTree = true).onFirst().performScrollTo()
+        composeRule.waitForIdle()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val directory = File(composeRule.activity.getExternalFilesDir(null), "opcje-b-p1").apply { mkdirs() }
+        File(directory, "root-de-200-360.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     private fun assertNear(label: String, expected: Int, actual: Int, tolerance: Int = 2) {
         val ok = listOf(16, 8, 0).all { shift -> abs(((expected shr shift) and 0xFF) - ((actual shr shift) and 0xFF)) <= tolerance }

@@ -70,7 +70,6 @@ internal fun GroupedSettingsRow(
         val layout = groupedRowLayoutFor(
             adaptivePolicy = adaptivePolicy,
             compactRow = maxWidth < BeamUi.settingsCompactRowBreakpoint || forceExpandedText,
-            forceExpandedText = forceExpandedText,
             hasIcon = icon != null,
             trailing = trailing,
             clickable = onClick != null
@@ -173,8 +172,6 @@ internal fun GroupedSettingsRow(
 private data class GroupedRowLayout(
     val minHeight: Dp,
     val titleMaxLines: Int,
-    val subtitleMaxLines: Int,
-    val clipSubtitle: Boolean,
     val showLeadingIcon: Boolean,
     val trailingAtEnd: Boolean,
     val trailingBelowRow: Boolean,
@@ -192,7 +189,6 @@ private data class GroupedRowLayout(
 private fun groupedRowLayoutFor(
     adaptivePolicy: BeamUi.AdaptivePolicy,
     compactRow: Boolean,
-    forceExpandedText: Boolean,
     hasIcon: Boolean,
     trailing: GroupedRowTrailing,
     clickable: Boolean
@@ -205,14 +201,6 @@ private fun groupedRowLayoutFor(
     return GroupedRowLayout(
         minHeight = if (largeRows) BeamUi.largeTextRowMinHeight else BeamUi.settingsRowMinHeight,
         titleMaxLines = if (compactRow || largeRows) 3 else 2,
-        subtitleMaxLines = when {
-            forceExpandedText -> 5
-            compactRow -> 3
-            adaptivePolicy.isExtremeFontScale -> 3
-            adaptivePolicy.isVeryLargeFontScale -> 3
-            else -> 2
-        },
-        clipSubtitle = compactRow,
         showLeadingIcon = showLeadingIcon,
         trailingAtEnd = trailingAtEnd,
         trailingBelowRow = trailingBelowRow,
@@ -273,9 +261,8 @@ private fun GroupedRowLabels(
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMuted,
-                maxLines = layout.subtitleMaxLines,
-                overflow = if (layout.clipSubtitle) TextOverflow.Clip else TextOverflow.Ellipsis
+                color = palette.textMuted
+                // No line limit: a description is never cut, it wraps and the row grows (UI System, Settings).
             )
         }
         if (layout.valueInLabels) {

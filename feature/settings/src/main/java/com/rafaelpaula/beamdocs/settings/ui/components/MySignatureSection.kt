@@ -67,9 +67,8 @@ internal fun MySignatureSection(
                 Text(
                     text = stringResource(R.string.settings_my_signature_desc),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (adaptivePolicy.isVeryLargeFontScale) 4 else 3,
-                    overflow = TextOverflow.Clip
+                    // A description is never cut: it wraps and the card grows (UI System, Settings).
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
                     onClick = onAddClick,
@@ -138,9 +137,7 @@ internal fun MySignatureSection(
                 Text(
                     text = stringResource(R.string.premium_status_saved_locally),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = if (adaptivePolicy.isVeryLargeFontScale) 3 else 2,
-                    overflow = TextOverflow.Clip
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             SignatureActions(

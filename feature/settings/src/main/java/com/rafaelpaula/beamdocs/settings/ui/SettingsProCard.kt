@@ -83,9 +83,8 @@ internal fun SettingsProCard(
                     Text(
                         text = stringResource(R.string.upgrade_to_pro_desc),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textSub,
-                        maxLines = if (adaptivePolicy.isVeryLargeFontScale) 4 else 3,
-                        overflow = TextOverflow.Clip
+                        // A description is never cut: it wraps and the card grows (UI System, Settings).
+                        color = palette.textSub
                     )
                 }
                 if (!stackCta) {

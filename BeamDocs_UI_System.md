@@ -2476,6 +2476,13 @@ Settings:
   are plain 24dp icons in a 36dp slot, not a 42dp container; dividers align
   after that slot. The app version is secondary information: a caption under the
   trust footer, not a row in About BeamDocs.
+- **2026-12-19 (Options in B, P1; Rafael: „Najpierw popraw opis”):** a
+  description on the Settings screens (a `GroupedSettingsRow` subtitle, the Pro
+  card body, the signature card body and note) is never cut: it has no line
+  limit, wraps and the row or card grows with it. Titles, values and button
+  labels keep their limits unless the 360 dp / 200 % matrix (Polish and German)
+  shows them cut. Test: `SettingsBInstrumentedTest.ac5*` (nothing cut in that
+  matrix under Redesign B, absolute, not compared with the old theme).
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
   arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
   `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).
