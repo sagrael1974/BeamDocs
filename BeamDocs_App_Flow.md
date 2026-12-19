@@ -492,11 +492,29 @@ First launch may show `Poznaj BeamDocs` before Start:
   (8) Visible to everyone (D7) until the Free/Pro plan decides. Consumers:
   the search hosts only (`DocumentsListStreams` for Start, folder and
   nested search; `FolderHubSearchStateHolder` for Dokumenty); the shared
-  card's other callers are unchanged. Tests per invariant: (1, 2)
+  card's other callers are unchanged. (observed) A failing read in
+  Dokumenty's document search is not caught today: it escapes the
+  ViewModel scope and the last completed result stays on screen; P5 keeps
+  that behaviour and only withdraws the last result's match before the
+  failure passes on, so no stale line is drawn. On Start a failing read
+  shows today's error and no match. Tests per invariant: (1, 2)
   `DocumentSearchMatchFinderTest`, `DocumentSearchOracleTest`; (3, 4)
-  `DocumentSearchMatchFinderTest`; (6) `DocumentSearchMatchStreamsTest`
-  and `FolderHubSearchStateHolderTest`; (7) `DocumentSearchMatchPrivacyTest`
-  plus the device privacy check; (5) the hosted card tests of P5.
+  `DocumentSearchMatchFinderTest`, and the width cutting on the card
+  `DocumentCardSearchMatchFitInstrumentedTest` (PL, DE, long token, mixed
+  script at 100/150/200 %); (5) `SearchMatchHostsInstrumentedTest`
+  (`p5Ac3TitleHighlightAndTextLineOnEveryHost`, every host, light and
+  dark), `DocumentCardSearchMatchInstrumentedTest`
+  (`anOrdinaryCardShowsAndSpeaksNoLineAndNoHighlight`, contrast, spoken
+  once); (6) `DocumentSearchMatchStreamsTest` (both streams: late result,
+  clear, close and reopen, other folder, failing read, cancellation) and
+  `SearchMatchHostsInstrumentedTest`
+  (`p5Ac4NoLineAfterClearCloseReopenAndReturnFromDetail`,
+  `p5Ac4TheSameQueryInAnotherFolderDrawsNoLineOfTheFirst`); (7)
+  `DocumentSearchMatchPrivacyTest` (`toString` of every state and binding
+  type, `DocumentUiModel` included), `DocumentSearchMatchStreamsTest`
+  (Dokumenty's saved state holds the query, never the text) and
+  `SearchMatchPrivacyInstrumentedTest` (logcat and saved state on Start);
+  App Lock and secure window unchanged, pinned by `BeamSecurityPolicyTest`.
 
 Start is the scanner hub and first screen:
 

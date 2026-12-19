@@ -666,6 +666,24 @@ the document is a card, not a row; the Quiet Professional surface (Search) keeps
 - Day headings: the composable and the grouping rule are unchanged; under Redesign B the heading text starts
   4 dp inside the cards' start edge. Start's skeleton rows take the card container, gap, minimum and a tray slot.
 
+## 2026-12-19 Search match on the document card (szukaj-b P5)
+
+Rules of what is matched and when: `BeamDocs_App_Flow.md` -> "2026-12-19 Search match". The card draws two
+elements, only from a match its Search host hands it (`DocumentCardStatus.searchMatch`); every other caller passes
+none and the card looks as before.
+
+- Title highlight: each matched range of the title on a `primary-container` fill with `on-primary-container` text,
+  radius `BeamDocumentCard.matchHighlightRadius` (4), horizontal inset `matchHighlightInset` (2); the title keeps its
+  weight, line count and ellipsis (a match beyond the ellipsis is not shown).
+- Recognised-text line, directly under the title: a `BeamDocumentCard.textMatchIcon` (14) icon (`BeamIcons.Ocr`;
+  `BeamIcons` has no text-lines icon), `textMatchIconGap` (8), then ONE line of the text in `on-surface-variant`,
+  the match bold on the same highlight fill. When the line is too narrow, the words before the match are dropped
+  first (a leading "…"); a match wider than the line starts at the line start; the end is cut with "…".
+- Spoken: title first, then the line once as `search_text_match_spoken` ("In recognized text: %1$s", 8 locales);
+  the menu stays a separate target, click and long press unchanged.
+- Contrast >= 4.5:1 for the highlight and the line text in light and dark
+  (`DocumentCardSearchMatchInstrumentedTest`).
+
 ## 2026-09-24 saved documents are rows, not cards (fixed shell stage 5, variant B)
 
 Rafael chose variant B of the stage 4 comparison

@@ -60,7 +60,7 @@ artifacts and documentation.
 | --- | --- | --- |
 | Document binaries | PDFs, imports, signed copies, temporary exports. | App-private storage or explicit user-chosen SAF destination. |
 | Page images and thumbnails | Rendered pages, Home/List thumbnails, preview images. | Same sensitivity as document content. |
-| OCR text and artifacts | Raw OCR text, canonical layout JSON, snippets, FTS data. | Local only; never log raw values. |
+| OCR text and artifacts | Raw OCR text, canonical layout JSON, snippets, FTS data. | Local only; never log raw values. Since szukaj-b P5 (2026-12-19) one line of recognised text is shown on Search result lists; see Privacy Types And Logger baseline. |
 | Smart metadata | Issuer, dates, amounts, document type evidence, confidence evidence. | Use stable keys; never log entity values. |
 | User metadata | Titles, folder names, reminders, correction memory. | Avoid logs and crash/debug strings. |
 | Notifications | Due-date notification titles, body text, lock-screen previews. | Privacy-aware copy only; no raw OCR, entity values, paths, URIs, backup details or technical errors. |
@@ -1676,6 +1676,21 @@ Privacy Types And Logger baseline:
   dropping them.
 - `DocumentRef` is the log-safe document identity marker; raw document IDs,
   paths, URIs, OCR snippets and user labels must not be logged.
+- Recognised text on Search result lists (szukaj-b P5, 2026-12-19; rules in
+  `BeamDocs_App_Flow.md` -> "2026-12-19 Search match"): a result whose query
+  word is found only in the recognised text shows one line of that text, the
+  match highlighted, in the Search hosts only (Start and Dokumenty overlay,
+  folder and nested list search). This is the first place where recognised
+  text is visible on a list. The line follows the window's existing rules:
+  with App Lock off, or with screenshot consent given, it can appear in
+  screenshots and in the recent-apps preview, as titles do today; with App
+  Lock on and no consent the window is secure (`BeamSecurityPolicy`, unchanged,
+  pinned by `BeamSecurityPolicyTest`). Nothing is stored, logged or sent: the
+  match is derived in memory, never saved in saved state, and the state and
+  binding types of the list (`DocumentUiModel`, the list and Search UI states,
+  the card status and bindings) print no user content in `toString` (counts,
+  ids and flags only; `DocumentSearchMatchPrivacyTest`,
+  `SearchMatchPrivacyInstrumentedTest`).
 - Performance diagnostics may log timing events for app startup, list mapping,
   thumbnail cache reuse, secure PDF materialization, viewer open/render, share
   preparation, maintenance workers and scan/import commit steps. Allowed
