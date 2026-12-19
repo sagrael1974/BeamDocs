@@ -1539,12 +1539,13 @@ Current product decisions:
 ### Settings and onboarding
 
 - `Poznaj BeamDocs` has two route variants: first-run `welcome/value` and
-  Settings-owned `settings/freeProInfo`. The Settings variant is informational,
+  `settings/freeProInfo`, which has no entry point from Settings (observed); decision in step 6. That variant is informational,
   reads existing legal Pro entitlement only to display status, closes with
   back/Done, and must not mark first-run as seen.
 - Settings matches Foldery as of 2026-09-10 (Design Slice 13), without
-  reopening the root IA. Groups and the Pro card share the tonal `surfaceLow`
-  surface with no outline, row icons are plain, and the three subpages share one
+  reopening the root IA. Groups and the Pro card take `BeamSurface.groupContainer` and
+  `BeamSurface.groupBorder` (light mode white with a hairline outline, dark mode
+  `surfaceLow` without; UI System, 2026-09-14 entry), row icons are plain, and the three subpages share one
   back-arrow top bar on the canvas. The Pro card changed appearance only - its
   copy, filled action and behaviour are untouched. The build line is no longer a
   row in the About group; it is a caption under the trust footer, and About

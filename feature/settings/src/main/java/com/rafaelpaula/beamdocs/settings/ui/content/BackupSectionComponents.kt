@@ -154,7 +154,7 @@ private fun BackupSectionRecommended(
     Text(
         text = recommended,
         style = MaterialTheme.typography.labelMedium,
-        color = palette.primary,
+        color = palette.primaryLabel,
         fontWeight = FontWeight.Bold,
         maxLines = 2,
         textAlign = TextAlign.End
@@ -273,7 +273,7 @@ internal fun BackupFolderRow(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = palette.primary,
+                    color = palette.primaryLabel,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

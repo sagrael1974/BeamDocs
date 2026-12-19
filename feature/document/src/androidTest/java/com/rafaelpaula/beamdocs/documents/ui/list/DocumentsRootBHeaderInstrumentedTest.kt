@@ -67,8 +67,8 @@ import org.junit.runner.RunWith
  * S3-B2a, A1: the Dokumenty root title and its reflow. (i) the header under the system font scale of
  * the emulator (`settings put system font_scale`, run at 1.0, 1.5 and 2.0 on D1 and D2) for all
  * eight `documents_header` locales, 360 and 412 dp (412 laid out unbounded: the window is 411.43 dp),
- * one and two buttons; (ii) the production root bar; (iii) the Quiet Professional headers of
- * Terminy, Opcje and the Search overlay, which call the same composable. Every measured cell is
+ * one and two buttons; (ii) the production root bar; (iii) the headers of
+ * Terminy, Opcje and the Search overlay, which call the same composable (Opcje reads B since `opcje-b-optin`). Every measured cell is
  * appended to `s3b2a/header_<api>_<percent>.txt` in the test app's external files directory.
  */
 @RunWith(AndroidJUnit4::class)

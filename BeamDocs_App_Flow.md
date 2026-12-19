@@ -305,7 +305,7 @@ graph TD
     Settings --> Privacy
     Settings --> Backup
     Settings --> SignatureSettings
-    Settings -->|"BeamDocs Free i Pro"| Welcome
+    %% Settings has no entry point to "BeamDocs Free i Pro" (observed); decision in step 6
     SignatureSettings -->|"add / replace: draw, scan or photo"| SignatureSource
     Settings -->|"Free: upgrade / restore Pro"| Paywall
     Privacy --> Settings
@@ -369,8 +369,8 @@ First launch may show `Poznaj BeamDocs` before Start:
   Start with the welcome route removed from back stack
 - Back on first-run moves the task to the background and does not mark the flag
   as seen
-- Settings may open the same informational screen as `BeamDocs Free i Pro`, but
-  that variant only closes/navigates back and does not write the first-run flag
+- Settings has no entry point to the same informational screen as `BeamDocs Free i Pro`
+  (observed); decision in step 6. That variant only closes/navigates back and does not write the first-run flag
 - the screen explains the core benefits, local processing/privacy, Free up to
   60 saved documents and Pro as unlimited capacity; the complete feature list
   sits behind a labelled disclosure, collapsed on first run and expanded from

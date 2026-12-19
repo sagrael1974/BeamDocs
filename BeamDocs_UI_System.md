@@ -2490,7 +2490,7 @@ Settings:
   Settings page.
 - Privacy/security and backup controls should use plain language and avoid
   implying BeamDocs cloud.
-- Keep the global bottom shell treatment consistent on Settings: Ustawienia is
+- Keep the global bottom shell treatment consistent on Settings: Opcje is
   selected, Scan is hidden there with its slot reserved (2026-09-21), and
   Settings should not add extra local scan/import affordances.
 
