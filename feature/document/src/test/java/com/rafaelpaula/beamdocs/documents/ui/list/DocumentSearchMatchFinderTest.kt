@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.documents.ui.list
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,6 +64,14 @@ class DocumentSearchMatchFinderTest {
         assertEquals(listOf(DocumentSearchRange(0, 3)), positions("kaucja", "kau"))
         assertEquals(listOf(DocumentSearchRange(3, 6)), positions("kaucja", "cja"))
         assertEquals(listOf(DocumentSearchRange(3, 8)), positions("  \nUmowa ", "umowa"))
+    }
+
+    @Test
+    fun `text that starts or ends with a no-break or ideographic space still shows its line`() {
+        // The matcher trims with Kotlin's trim (Char.isWhitespace): the index must trim the same characters.
+        assertEquals(listOf(DocumentSearchRange(1, 7)), positions("\u00A0Kaucja zwrotna\u00A0", "kaucja"))
+        assertEquals(listOf(DocumentSearchRange(1, 7)), positions("\u3000Kaucja\u2028", "kaucja"))
+        assertNotNull(find("Skan 5", "Kaucja zwrotna\u00A0", "kaucja")!!.textLine)
     }
 
     // P5-AC2: the line, by where each query word is found.

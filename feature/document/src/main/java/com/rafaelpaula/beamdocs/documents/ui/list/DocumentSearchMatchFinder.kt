@@ -150,8 +150,9 @@ internal class NormalizedTextIndex private constructor(
         fun of(original: String): NormalizedTextIndex? {
             var start = 0
             var end = original.length
-            while (start < end && original[start] <= ' ') start++
-            while (end > start && original[end - 1] <= ' ') end--
+            // The same characters as `DocumentSearchMatcher.normalize`'s `trim()` (Char.isWhitespace).
+            while (start < end && original[start].isWhitespace()) start++
+            while (end > start && original[end - 1].isWhitespace()) end--
             val out = StringBuilder()
             val starts = ArrayList<Int>()
             val ends = ArrayList<Int>()
