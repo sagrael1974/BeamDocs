@@ -29,8 +29,17 @@ internal data class DocumentsScreenBinding(
     val callbacks: DocumentsListCallbacks,
     val canNavigateBackFromDocumentList: Boolean,
     val onNavigateBack: () -> Unit,
-    val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None
+    val startupReveal: DocumentsStartupReveal = DocumentsStartupReveal.None,
+    /** The presented page's Search matches ([DocumentsPresentedPage.searchMatches]); set by [presenting]. */
+    val searchMatches: Map<Long, DocumentSearchMatch> = emptyMap()
 )
+
+/**
+ * The matches a Search host draws on its result cards (szukaj-b P5): the presented page's, and none
+ * while no query applies, so a list outside Search never draws a highlight or a recognised-text line.
+ */
+internal val DocumentsScreenBinding.searchResultMatches: Map<Long, DocumentSearchMatch>
+    get() = if (filters.searchQuery.isBlank()) emptyMap() else searchMatches
 
 /**
  * What the shared list body renders beyond the documents themselves: the named card surface and
@@ -105,7 +114,9 @@ internal data class FolderHubSearchBinding(
     val uiState: FolderHubSearchUiState,
     val createdFromSearch: FolderHubCreatedFolderEvent?,
     val tabReselectionVersion: Int,
-    val onQueryChange: (String) -> Unit
+    val onQueryChange: (String) -> Unit,
+    /** Dokumenty's Search session and query revision; a match is drawn only for the current one. */
+    val searchRevision: DocumentSearchRevision = DocumentSearchRevision.Initial
 )
 
 /** One inline search field: its query, its expand/focus state and the callbacks driving it. */

@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
+import com.rafaelpaula.beamdocs.documents.ui.list.home.card.DocumentCardStatus
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -93,7 +95,8 @@ internal fun DocumentsList(
         selectedIds = selectedIds,
         callbacks = callbacks,
         remindersByDocumentId = remindersByDocumentId,
-        card = documentCardPresentationForList(presentation.card, filters.currentFilter, filters.documentListFilter)
+        card = documentCardPresentationForList(presentation.card, filters.currentFilter, filters.documentListFilter),
+        searchMatches = data.searchMatches
     )
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -199,7 +202,8 @@ private class DocumentListCards(
     val selectedIds: Set<Long>,
     val callbacks: DocumentsListCallbacks,
     val remindersByDocumentId: Map<Long, DocumentReminderUiModel>,
-    val card: DocumentCardPresentation
+    val card: DocumentCardPresentation,
+    val searchMatches: Map<Long, DocumentSearchMatch>
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -227,8 +231,11 @@ private fun LazyListScope.documentListItems(items: List<DocumentListItem>, cards
         HomeDocumentCard(
             document = doc,
             callbacks = selectableDocumentCardCallbacks(doc, selectedIds, callbacks),
+            status = DocumentCardStatus(
+                reminder = cards.remindersByDocumentId[doc.id],
+                searchMatch = cards.searchMatches[doc.id]
+            ),
             selection = documentCardSelectionOf(doc, selectedIds),
-            reminder = cards.remindersByDocumentId[doc.id],
             presentation = cards.card,
             showSeparatorAbove = gapKind == DocumentListGap.BetweenRows,
             modifier = Modifier

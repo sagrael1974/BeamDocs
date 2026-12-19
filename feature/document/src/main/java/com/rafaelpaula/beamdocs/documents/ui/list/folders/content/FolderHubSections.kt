@@ -26,6 +26,7 @@ private fun LazyListScope.folderHubSearchResultSection(
         query = search.query,
         documentSearchStatus = search.uiState.documentSearchStatus,
         remindersByDocumentId = state.remindersByDocumentId,
+        searchMatches = search.matches,
         onFolderClick = actions.onFolderClick,
         onFolderOptionsClick = actions.onFolderOptionsClick,
         onDocumentPressStart = actions.onDocumentPressStart,

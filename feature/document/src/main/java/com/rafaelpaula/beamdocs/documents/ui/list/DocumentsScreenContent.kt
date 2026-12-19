@@ -236,7 +236,7 @@ private fun DocumentsSuccessContent(
             layout = layout
         )
         else -> DocumentListSurface(
-            data = DocumentListData(success.documents, success.listItems),
+            data = DocumentListData(success.documents, success.listItems, searchMatches = binding.searchResultMatches),
             selectedIds = selectedIds,
             remindersByDocumentId = remindersByDocumentId,
             filters = binding.filters,

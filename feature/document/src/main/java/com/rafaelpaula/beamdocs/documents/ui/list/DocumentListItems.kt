@@ -253,7 +253,9 @@ internal fun buildSearchResultItems(
 /** Documents plus their prepared rows, so Compose never re-derives the grouping rule. */
 internal data class DocumentListData(
     val documents: List<DocumentUiModel>,
-    val items: List<DocumentListItem>
+    val items: List<DocumentListItem>,
+    /** Search matches by document id (szukaj-b P5); only a list showing Search results has any. */
+    val searchMatches: Map<Long, DocumentSearchMatch> = emptyMap()
 ) {
     companion object {
         val Empty = DocumentListData(documents = emptyList(), items = emptyList())

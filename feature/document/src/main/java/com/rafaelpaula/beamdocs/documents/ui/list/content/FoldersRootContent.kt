@@ -124,7 +124,8 @@ private fun FolderHubSearchBinding.toHubInput(query: String): FolderHubSearchInp
         uiState = uiState,
         isActive = false,
         createdFolder = createdFromSearch,
-        tabReselectionVersion = tabReselectionVersion
+        tabReselectionVersion = tabReselectionVersion,
+        matches = if (query.isBlank()) emptyMap() else uiState.matchesFor(searchRevision)
     )
 
 private fun folderHubActionsOf(

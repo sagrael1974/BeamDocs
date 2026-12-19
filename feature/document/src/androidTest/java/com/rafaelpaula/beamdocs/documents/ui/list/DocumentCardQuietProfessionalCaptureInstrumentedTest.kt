@@ -114,6 +114,7 @@ class DocumentCardQuietProfessionalCaptureInstrumentedTest {
                 query = "a",
                 documentSearchStatus = DocumentSearchStatus.Completed,
                 remindersByDocumentId = entries.mapNotNull { e -> e.reminder?.let { e.doc.id to it } }.toMap(),
+                searchMatches = emptyMap(),
                 onFolderClick = {},
                 onFolderOptionsClick = {},
                 onDocumentPressStart = {},

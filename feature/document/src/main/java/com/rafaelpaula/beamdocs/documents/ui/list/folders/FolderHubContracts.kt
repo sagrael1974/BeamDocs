@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders
 
+import com.rafaelpaula.beamdocs.documents.ui.list.DocumentSearchMatch
 import androidx.compose.runtime.Stable
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
@@ -29,7 +30,9 @@ internal data class FolderHubSearchInput(
     val uiState: FolderHubSearchUiState,
     val isActive: Boolean,
     val createdFolder: FolderHubCreatedFolderEvent?,
-    val tabReselectionVersion: Int
+    val tabReselectionVersion: Int,
+    /** The Search matches of the current Search by document id (szukaj-b P5); none without a query. */
+    val matches: Map<Long, DocumentSearchMatch> = emptyMap()
 )
 
 /** Sort and filter state, owned by the screen and applied to the folder rows. */
