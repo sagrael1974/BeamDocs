@@ -9,7 +9,13 @@ enum class BackupFolderSelectionIntent {
     AutoBackupEnable,
     ChangeFolder,
     RestoreAuto,
-    Neutral
+    Neutral,
+
+    /**
+     * "Utwórz kopię zapasową" without a usable folder: after the pick is granted and saved, the
+     * password dialog opens for that folder instead of a "folder saved" message.
+     */
+    CreateEncryptedBackup
 }
 
 internal object BackupFolderSelectionPolicy {
@@ -29,6 +35,17 @@ internal object BackupFolderSelectionPolicy {
             BackupFolderAction.OpenPicker(BackupFolderSelectionIntent.AutoBackupEnable)
         } else {
             BackupFolderAction.SetAutoBackup(enabled)
+        }
+
+    /**
+     * Whether creating the encrypted archive needs a folder pick first. The coordinator calls
+     * this; a pick made for it continues into the password dialog for the picked folder.
+     */
+    fun encryptedBackupAction(settings: BackupSettings): BackupFolderAction =
+        if (shouldPromptForFolder(settings)) {
+            BackupFolderAction.OpenPicker(BackupFolderSelectionIntent.CreateEncryptedBackup)
+        } else {
+            BackupFolderAction.RequestBackupPassword
         }
 
     fun changeFolderAction(): BackupFolderAction =
@@ -55,4 +72,5 @@ internal sealed interface BackupFolderAction {
     data class OpenPicker(val intent: BackupFolderSelectionIntent) : BackupFolderAction
     data class SetAutoBackup(val enabled: Boolean) : BackupFolderAction
     data object RunManualBackup : BackupFolderAction
+    data object RequestBackupPassword : BackupFolderAction
 }

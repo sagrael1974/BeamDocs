@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
@@ -18,7 +19,9 @@ import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
  *
  * The picker can be started by the screen or requested by the ViewModel, and both paths have to
  * remember which selection the result belongs to, so the pending intent is tracked in one place
- * instead of at each call site.
+ * instead of at each call site. That purpose is saved state: an activity recreation while the
+ * system picker is open must not turn the result into another task. A result that arrives with no
+ * purpose (a second delivery of one already handled) runs nothing.
  *
  * When no app on the device can pick a folder the launch throws and no result ever arrives, so
  * the pending intent is cleared again and [onNoHandler] tells the user. Nothing else changes:
@@ -46,14 +49,14 @@ internal fun rememberBackupFolderPicker(
     folder: BackupFolderBinding,
     onNoHandler: () -> Unit
 ): BackupFolderPickerController {
-    var activeIntent by remember { mutableStateOf<BackupFolderSelectionIntent?>(null) }
+    var activeIntent by rememberSaveable { mutableStateOf<BackupFolderSelectionIntent?>(null) }
     val currentFolder by rememberUpdatedState(folder)
     val currentOnNoHandler by rememberUpdatedState(onNoHandler)
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        val selectionIntent = activeIntent ?: BackupFolderSelectionIntent.Neutral
+        val selectionIntent = activeIntent ?: return@rememberLauncherForActivityResult
         activeIntent = null
         val picked = result.data?.data ?: return@rememberLauncherForActivityResult
         // Raw picker result only: persisting the grant and reading the folder name is a SAF

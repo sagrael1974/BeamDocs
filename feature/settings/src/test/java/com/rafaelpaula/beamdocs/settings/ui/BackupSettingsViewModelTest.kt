@@ -15,6 +15,8 @@ import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.privacy.PersistedSafPermissionToken
+import com.rafaelpaula.beamdocs.core.ui.R as CoreR
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -26,6 +28,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,13 +36,16 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
@@ -322,7 +328,7 @@ class BackupSettingsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(
-            BackupSettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.Neutral),
+            BackupSettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.CreateEncryptedBackup),
             viewModel.events.first()
         )
         assertEquals(
@@ -416,6 +422,330 @@ class BackupSettingsViewModelTest {
         verify(repository, never()).updateBackupFolderAccessState(any())
     }
 
+    // B2-AC1: outcomes of a pick made for "create backup".
+
+    @Test
+    fun `a saved pick for creating a backup opens the password dialog and shows no folder message`() =
+        runTestWithDispatcher {
+            val viewModel = createViewModel()
+            val dialogStates = collectDialogStates(viewModel)
+            val events = collectEvents(viewModel)
+            advanceUntilIdle()
+
+            pickForCreate(viewModel, pickedFolder())
+
+            verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), eq(false))
+            assertEquals(1, dialogStates.dialogOpenings())
+            assertEquals(emptyList<BackupSettingsEvent>(), events)
+        }
+
+    @Test
+    fun `a refused grant for creating a backup shows the failure and a later pick opens the dialog once`() =
+        runTestWithDispatcher {
+            val viewModel = createViewModel()
+            val dialogStates = collectDialogStates(viewModel)
+            val events = collectEvents(viewModel)
+            advanceUntilIdle()
+            whenever(backupRepository.persistBackupFolderAccess(any<OperationalUri>(), any()))
+                .thenReturn(BackupFolderGrant.Denied)
+
+            viewModel.onBackupFolderPicked(pickedFolder(), 3, BackupFolderSelectionIntent.CreateEncryptedBackup)
+            advanceUntilIdle()
+
+            assertEquals(listOf(BackupSettingsEvent.ShowError(CoreR.string.backup_failed)), events)
+            assertEquals(0, dialogStates.dialogOpenings())
+            verify(repository, never()).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), any())
+
+            pickForCreate(viewModel, pickedFolder())
+
+            assertEquals(1, dialogStates.dialogOpenings())
+            assertEquals(1, events.size)
+        }
+
+    @Test
+    fun `a failed save for creating a backup shows the failure, opens nothing and never creates`() =
+        runTestWithDispatcher {
+            backupSettingsFlow.value = previousFolderLost()
+            val viewModel = createViewModel()
+            val dialogStates = collectDialogStates(viewModel)
+            val events = collectEvents(viewModel)
+            val destinations = recordDestinations()
+            advanceUntilIdle()
+            repository.stub {
+                onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                    throw IllegalStateException("save failed")
+                }
+            }
+
+            pickForCreate(viewModel, pickedFolder())
+
+            assertEquals(listOf(BackupSettingsEvent.ShowError(CoreR.string.backup_failed)), events)
+            assertEquals(0, dialogStates.dialogOpenings())
+            // A create reaching the ViewModel anyway has no destination: it ends as without a pick.
+            val password = "password123".toCharArray()
+            viewModel.createEncryptedBackup(password, includeSavedSignature = false)
+            advanceUntilIdle()
+            assertEquals(BackupSettingsEvent.ShowError(CoreR.string.backup_folder_access_lost), events.last())
+            assertTrue(password.all { it == Char(0) })
+            assertEquals(emptyList<OperationalUri>(), destinations)
+
+            repository.stub {
+                onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer { Unit }
+            }
+            pickForCreate(viewModel, pickedFolder())
+
+            assertEquals(1, dialogStates.dialogOpenings())
+        }
+
+    // B2-AC2: the create that follows writes to the folder of that pick, not to the lagging settings.
+
+    @Test
+    fun `the create after a pick writes to the picked folder while the settings still hold the previous one`() =
+        runTestWithDispatcher {
+            backupSettingsFlow.value = previousFolderLost()
+            val viewModel = createViewModel()
+            collectDialogStates(viewModel)
+            val destinations = recordDestinations()
+            advanceUntilIdle()
+            val picked = pickedFolder()
+
+            pickForCreate(viewModel, picked)
+
+            // The lag exists here: the save ran, the ViewModel still sees the previous folder.
+            verify(repository).saveBackupFolder(any<OperationalUri>(), any(), anyOrNull(), eq(false))
+            assertEquals(previousFolderLost(), viewModel.backupSettings.value)
+            assertTrue(viewModel.backupSettingsState.value.encryptedBackupState.isPasswordRequested)
+
+            val password = "password123".toCharArray()
+            viewModel.createEncryptedBackup(password, includeSavedSignature = false)
+            advanceUntilIdle()
+
+            assertEquals(1, destinations.size)
+            assertSame(picked, destinations.single())
+            assertTrue(password.all { it == Char(0) })
+        }
+
+    @Test
+    fun `the picked destination is dropped on dismiss and after the create started`() = runTestWithDispatcher {
+        backupSettingsFlow.value = previousFolderLost()
+        val viewModel = createViewModel()
+        collectDialogStates(viewModel)
+        val events = collectEvents(viewModel)
+        val destinations = recordDestinations()
+        advanceUntilIdle()
+
+        pickForCreate(viewModel, pickedFolder())
+        viewModel.dismissEncryptedBackupPassword()
+        val afterDismiss = "password123".toCharArray()
+        viewModel.createEncryptedBackup(afterDismiss, includeSavedSignature = false)
+        advanceUntilIdle()
+
+        assertEquals(emptyList<OperationalUri>(), destinations)
+        assertEquals(BackupSettingsEvent.ShowError(CoreR.string.backup_folder_access_lost), events.last())
+        assertTrue(afterDismiss.all { it == Char(0) })
+
+        val picked = pickedFolder()
+        pickForCreate(viewModel, picked)
+        viewModel.createEncryptedBackup("password123".toCharArray(), includeSavedSignature = false)
+        advanceUntilIdle()
+        val secondCreate = "password456".toCharArray()
+        viewModel.createEncryptedBackup(secondCreate, includeSavedSignature = false)
+        advanceUntilIdle()
+
+        assertEquals(1, destinations.size)
+        assertSame(picked, destinations.single())
+        assertEquals(BackupSettingsEvent.ShowError(CoreR.string.backup_folder_access_lost), events.last())
+        assertTrue(secondCreate.all { it == Char(0) })
+    }
+
+    @Test
+    fun `a newer pick for creating a backup replaces the older destination, also when it is refused`() =
+        runTestWithDispatcher {
+            backupSettingsFlow.value = previousFolderLost()
+            val viewModel = createViewModel()
+            collectDialogStates(viewModel)
+            val destinations = recordDestinations()
+            advanceUntilIdle()
+            val newer = pickedFolder()
+
+            pickForCreate(viewModel, pickedFolder())
+            pickForCreate(viewModel, newer)
+            viewModel.createEncryptedBackup("password123".toCharArray(), includeSavedSignature = false)
+            advanceUntilIdle()
+
+            assertSame(newer, destinations.single())
+
+            pickForCreate(viewModel, pickedFolder())
+            whenever(backupRepository.persistBackupFolderAccess(any<OperationalUri>(), any()))
+                .thenReturn(BackupFolderGrant.Denied)
+            viewModel.onBackupFolderPicked(pickedFolder(), 3, BackupFolderSelectionIntent.CreateEncryptedBackup)
+            advanceUntilIdle()
+            val password = "password456".toCharArray()
+            viewModel.createEncryptedBackup(password, includeSavedSignature = false)
+            advanceUntilIdle()
+
+            assertEquals(1, destinations.size)
+            assertTrue(password.all { it == Char(0) })
+        }
+
+    @Test
+    fun `a resume check of the previous folder answering after the pick leaves the new folder untouched`() =
+        runTestWithDispatcher {
+            mockStatic(android.net.Uri::class.java).use { uri ->
+                uri.`when`<android.net.Uri> { android.net.Uri.parse(any()) }.thenReturn(mock<android.net.Uri>())
+                backupSettingsFlow.value = previousFolderLost()
+                val previousFolderAnswer = CompletableDeferred<Boolean>()
+                backupRepository.stub {
+                    onBlocking { validateBackupFolderAccess(any()) } doSuspendableAnswer {
+                        previousFolderAnswer.await()
+                    }
+                }
+                // The repository applies the save at once; only the ViewModel's collection lags.
+                repository.stub {
+                    onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                        backupSettingsFlow.value = newFolderSaved()
+                    }
+                }
+                val viewModel = createViewModel()
+                advanceUntilIdle()
+
+                viewModel.refreshBackupFolderAccess()
+                advanceUntilIdle()
+                verify(backupRepository).validateBackupFolderAccess(any())
+                pickForCreate(viewModel, pickedFolder())
+                previousFolderAnswer.complete(false)
+                advanceUntilIdle()
+
+                verify(repository, never()).updateBackupFolderAccessState(any())
+            }
+        }
+
+    /** The restore preview saves a folder that holds backups, so it guards the resume check as well. */
+    @Test
+    fun `a resume check of the previous folder answering after a restore pick saved a new folder changes nothing`() =
+        runTestWithDispatcher {
+            mockStatic(android.net.Uri::class.java).use { uri ->
+                uri.`when`<android.net.Uri> { android.net.Uri.parse(any()) }.thenReturn(mock<android.net.Uri>())
+                backupSettingsFlow.value = previousFolderLost()
+                val previousFolderAnswer = CompletableDeferred<Boolean>()
+                backupRepository.stub {
+                    onBlocking { validateBackupFolderAccess(any()) } doSuspendableAnswer {
+                        previousFolderAnswer.await()
+                    }
+                    onBlocking { previewAutoRestore(any()) } doReturn listOf(
+                        AutoRestorePreview(
+                            selectedRef = TestAutoRestoreSelectedRef(
+                                sourceLabel = "2026-06",
+                                sourceType = RestoreBackupSourceType.AUTO,
+                                manifestIdentity = "auto_manifest_2026-06.json",
+                                backupUpdatedAt = 1000L,
+                                entryCount = 0
+                            ),
+                            restorableCount = 1,
+                            missingCount = 0,
+                            invalidCount = 0,
+                            conflictCount = 0,
+                            folderNames = emptyList()
+                        )
+                    )
+                }
+                repository.stub {
+                    onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                        backupSettingsFlow.value = newFolderSaved()
+                    }
+                }
+                val viewModel = createViewModel()
+                advanceUntilIdle()
+
+                viewModel.refreshBackupFolderAccess()
+                advanceUntilIdle()
+                verify(backupRepository).validateBackupFolderAccess(any())
+                val folder = pickedFolder()
+                grantFolderAccess(folder, displayName = "New")
+                viewModel.onBackupFolderPicked(folder, 3, BackupFolderSelectionIntent.RestoreAuto)
+                advanceUntilIdle()
+                verify(repository).saveBackupFolder(any(), any(), anyOrNull(), any())
+                previousFolderAnswer.complete(false)
+                advanceUntilIdle()
+
+                verify(repository, never()).updateBackupFolderAccessState(any())
+            }
+        }
+
+    /** The dropped answer is not lost for good: the next resume checks the folder again. */
+    @Test
+    fun `a resume check dropped by a failed save is repeated by the next resume`() = runTestWithDispatcher {
+        mockStatic(android.net.Uri::class.java).use { uri ->
+            uri.`when`<android.net.Uri> { android.net.Uri.parse(any()) }.thenReturn(mock<android.net.Uri>())
+            backupSettingsFlow.value = previousFolderLost()
+            val firstAnswer = CompletableDeferred<Boolean>()
+            backupRepository.stub {
+                onBlocking { validateBackupFolderAccess(any()) } doSuspendableAnswer { firstAnswer.await() }
+            }
+            repository.stub {
+                onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                    throw IllegalStateException("save failed")
+                }
+            }
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            viewModel.refreshBackupFolderAccess()
+            advanceUntilIdle()
+            pickForCreate(viewModel, pickedFolder())
+            firstAnswer.complete(true)
+            advanceUntilIdle()
+            verify(repository, never()).updateBackupFolderAccessState(any())
+
+            viewModel.refreshBackupFolderAccess()
+            advanceUntilIdle()
+
+            verify(repository).updateBackupFolderAccessState(BackupFolderAccessState.AVAILABLE)
+        }
+    }
+
+    private suspend fun TestScope.pickForCreate(viewModel: BackupSettingsViewModel, folder: OperationalUri) {
+        grantFolderAccess(folder, displayName = "New")
+        viewModel.onBackupFolderPicked(folder, 3, BackupFolderSelectionIntent.CreateEncryptedBackup)
+        advanceUntilIdle()
+    }
+
+    private fun pickedFolder(): OperationalUri = OperationalUri.from(mock<android.net.Uri>())
+
+    /** Every folder the archive was asked to land in; the archive itself is not written here. */
+    private fun recordDestinations(): List<OperationalUri> {
+        val destinations = mutableListOf<OperationalUri>()
+        backupRepository.stub {
+            onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                destinations += it.getArgument<OperationalUri>(0)
+                throw IllegalStateException("archive not written in this test")
+            }
+        }
+        return destinations
+    }
+
+    private fun TestScope.collectDialogStates(viewModel: BackupSettingsViewModel): List<Boolean> {
+        val states = mutableListOf<Boolean>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.backupSettingsState.collect { states += it.encryptedBackupState.isPasswordRequested }
+        }
+        return states
+    }
+
+    /** How often the password dialog went from closed to open. */
+    private fun List<Boolean>.dialogOpenings(): Int =
+        zipWithNext().count { (before, after) -> !before && after } + if (firstOrNull() == true) 1 else 0
+
+    private fun previousFolderLost(): BackupSettings =
+        availableSettings().copy(folderAccessState = BackupFolderAccessState.ACCESS_LOST)
+
+    private fun newFolderSaved(): BackupSettings =
+        BackupSettings(
+            treeUri = PersistedSafPermissionToken.fromRawToken("content://new-backup"),
+            folderDisplayName = "New",
+            folderAccessState = BackupFolderAccessState.AVAILABLE
+        )
+
     /** The SAF grant itself lives in `:data:backup`; here it is a precondition, not the subject. */
     private suspend fun grantFolderAccess(uri: OperationalUri, displayName: String?) {
         whenever(backupRepository.persistBackupFolderAccess(any<OperationalUri>(), any()))
@@ -430,7 +760,11 @@ class BackupSettingsViewModelTest {
 
     private fun TestScope.collectEvents(viewModel: BackupSettingsViewModel): List<BackupSettingsEvent> {
         val events = mutableListOf<BackupSettingsEvent>()
-        backgroundScope.launch { viewModel.events.collect { events += it } }
+        // Unconfined: advanceUntilIdle stops once only background work is left, so a confined
+        // collector would not have received what was sent before the assertion runs.
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.events.collect { events += it }
+        }
         return events
     }
 

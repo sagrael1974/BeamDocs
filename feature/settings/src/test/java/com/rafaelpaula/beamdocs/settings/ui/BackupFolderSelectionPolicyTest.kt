@@ -26,6 +26,27 @@ class BackupFolderSelectionPolicyTest {
     }
 
     @Test
+    fun `creating a backup without a usable folder opens the picker for creating a backup`() {
+        val expected = BackupFolderAction.OpenPicker(BackupFolderSelectionIntent.CreateEncryptedBackup)
+
+        assertEquals(expected, BackupFolderSelectionPolicy.encryptedBackupAction(BackupSettings()))
+        assertEquals(
+            expected,
+            BackupFolderSelectionPolicy.encryptedBackupAction(
+                availableSettings().copy(folderAccessState = BackupFolderAccessState.ACCESS_LOST)
+            )
+        )
+    }
+
+    @Test
+    fun `creating a backup with an available folder asks for the password`() {
+        assertEquals(
+            BackupFolderAction.RequestBackupPassword,
+            BackupFolderSelectionPolicy.encryptedBackupAction(availableSettings())
+        )
+    }
+
+    @Test
     fun `manual backup with lost access opens picker`() {
         val action = BackupFolderSelectionPolicy.manualBackupAction(
             availableSettings().copy(folderAccessState = BackupFolderAccessState.ACCESS_LOST)
