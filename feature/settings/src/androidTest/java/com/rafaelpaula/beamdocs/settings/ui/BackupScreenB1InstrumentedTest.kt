@@ -8,6 +8,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.toSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
@@ -30,6 +32,7 @@ import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.ui.content.formatBackupTimestamp
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -92,6 +95,37 @@ class BackupScreenB1InstrumentedTest {
         val action = clickableBox(scene.string(R.string.backup_change_folder))
         Log.i(TAG, "ac1 folder action ${action.left / density},${action.top / density} dp, name right ${folder.right / density} bottom ${folder.bottom / density} dp")
         assertTrue("the folder action sits in the folder row: $action, name $folder, note $note", action.top >= folder.top - 1f && action.bottom <= note.top + 1f)
+        // B2: beside the name as on the board: to the end side of it, in the same row band.
+        assertTrue("the folder action sits beside the name at 412 dp 100 %: $action, name $folder", besideName(action, folder))
+    }
+
+    /**
+     * B2: at 100 % on 412 and 360 dp, in Polish and German, the folder action sits beside the name or
+     * under it, never over it, and the name is never broken inside a word to make room for it.
+     */
+    @Test fun ac1FolderActionBesideOrUnderAt100() {
+        scene.fixture.settings = ac7State()
+        scene.localeTag = "pl"
+        scene.widthDp = 412
+        scene.show { scene.Backup() }
+        val wrong = mutableListOf<String>()
+        listOf("pl", "de").forEach { tag ->
+            listOf(412, 360).forEach { width ->
+                scene.update { scene.localeTag = tag; scene.widthDp = width }
+                list().performScrollToIndex(0)
+                composeRule.waitForIdle()
+                val nameNode = composeRule.onAllNodes(hasText(scene.string(R.string.backup_shared_folder_title)) and HasTextLayout, useUnmergedTree = true)
+                    .onFirst().fetchSemanticsNode()
+                val name = nameNode.box()
+                val action = clickableBox(scene.string(R.string.backup_change_folder))
+                val beside = besideName(action, name)
+                val under = action.top >= name.bottom - 1f
+                val broken = nameNode.brokenInsideAWord()
+                Log.i(TAG, "ac1 placement $tag $width dp: ${if (beside) "beside" else if (under) "under" else "OVER"}, name ${name.width / density} x ${name.height / density} dp, broken word $broken, action ${action.width / density} dp")
+                if (!(beside || under) || broken) wrong += "$tag $width dp beside $beside under $under broken $broken"
+            }
+        }
+        assertTrue("folder action placement at 100 %: $wrong", wrong.isEmpty())
     }
 
     /** B1-AC3, on the screen: a running save shows the running text alone, even with a stored time. */
@@ -105,12 +139,16 @@ class BackupScreenB1InstrumentedTest {
         scene.show { scene.Backup() }
         listOf("pl" to "Zapisuję PDF-y", "en" to "Saving PDFs", "de" to "PDFs werden gespeichert", "fr" to "Enregistrement des PDF")
             .forEach { (tag, running) ->
-                scene.update { scene.localeTag = tag }
-                list().performScrollToIndex(1)
-                composeRule.waitForIdle()
-                val values = composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().map { it.textValue() }
-                assertTrue("$tag: the running text '$running' is shown alone: $values", values.contains(running))
-                assertTrue("$tag: a running save is dated", values.none { it.contains(AT_TEXT) })
+                // The date formatter reads the JVM locale; it follows the language shown (B2), restored after.
+                withDefaultLocale(tag) {
+                    scene.update { scene.localeTag = tag }
+                    list().performScrollToIndex(1)
+                    composeRule.waitForIdle()
+                    val values = composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().map { it.textValue() }
+                    val dated = formatBackupTimestamp(AT)
+                    assertTrue("$tag: the running text '$running' is shown alone: $values", values.contains(running))
+                    assertTrue("$tag: a running save is dated", values.none { it.contains(dated) })
+                }
             }
     }
 
@@ -213,7 +251,8 @@ class BackupScreenB1InstrumentedTest {
     }
 
     /** B1-AC7: the real screen at 412 dp in Polish, light and dark, collapsed and expanded. Never committed. */
-    @Test fun ac7Captures() {
+    @Test fun ac7Captures() = withDefaultLocale("pl") {
+        // Polish dates beside the Polish texts: the formatter reads the JVM locale (B2).
         scene.localeTag = "pl"
         scene.widthDp = 412
         scene.fixture.settings = ac7State()
@@ -235,6 +274,32 @@ class BackupScreenB1InstrumentedTest {
         }
     }
 
+    private fun <T> withDefaultLocale(tag: String, block: () -> T): T {
+        val saved = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag(tag))
+        try {
+            return block()
+        } finally {
+            Locale.setDefault(saved)
+        }
+    }
+
+    /** To the end side of the name and overlapping its row band. */
+    private fun besideName(action: Rect, name: Rect): Boolean =
+        action.left >= name.right - 1f && action.top < name.bottom && action.bottom > name.top
+
+    /** A line of this text ends between two letters: a word was broken to fit. */
+    private fun SemanticsNode.brokenInsideAWord(): Boolean {
+        val results = mutableListOf<TextLayoutResult>()
+        config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        val layout = results.first()
+        val text = layout.layoutInput.text.text
+        return (0 until layout.lineCount - 1).any { line ->
+            val end = layout.getLineEnd(line)
+            end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter()
+        }
+    }
+
     private fun toggle(): SemanticsNodeInteraction =
         composeRule.onNode(hasText(scene.string(R.string.backup_pdf_copies_title)) and hasClickAction())
 
@@ -251,7 +316,6 @@ class BackupScreenB1InstrumentedTest {
     private companion object {
         const val TAG = "BackupScreenB1"
         const val AT = 1_764_000_000_000L
-        val AT_TEXT: String = formatBackupTimestamp(AT)
 
         /** AC7: folder chosen, one finished backup of 64 documents, PDF files off. */
         fun ac7State(): BackupSettings = configuredBackupSettings().copy(

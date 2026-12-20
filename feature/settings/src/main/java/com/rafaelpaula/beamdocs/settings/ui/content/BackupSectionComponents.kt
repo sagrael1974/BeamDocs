@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -28,9 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
@@ -94,6 +91,7 @@ private fun BackupSettingsSectionBody(
                 SettingsDisclosureToggle(
                     expanded = disclosure.expanded,
                     onToggle = disclosure.onToggle,
+                    chevronOnDisc = true,
                     // The toggle insets its label by space4, so the title lines up with the rows.
                     modifier = Modifier.padding(horizontal = BeamUi.space16)
                 ) {
@@ -288,70 +286,8 @@ internal fun BackupToggleRow(
     )
 }
 
-/**
- * The save folder: its name and a tonal action at the end. The action owns the tap; when the row
- * has no room for it (narrow width, large text) the shared row puts it under the name.
- */
 @Composable
-internal fun BackupFolderRow(
-    title: String,
-    subtitle: String,
-    actionLabel: String,
-    onClick: () -> Unit
-) {
-    GroupedSettingsRow(
-        icon = BeamIcons.Folder,
-        title = title,
-        subtitle = subtitle,
-        trailing = GroupedRowTrailing(
-            content = {
-                FilledTonalButton(
-                    onClick = onClick,
-                    modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
-                    colors = backupTonalColors()
-                ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 3,
-                        overflow = TextOverflow.Clip,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            },
-            atEnd = true
-        ),
-        last = true,
-        iconDiscColor = BeamSurface.groupContainer
-    )
-}
-
-/** The inner panel of the backup card: the save folder, its note and the last backup. */
-@Composable
-internal fun BackupInnerPanel(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BeamUi.space20),
-        shape = RoundedCornerShape(BeamRadius.xl),
-        color = BeamSurface.groupInset
-    ) {
-        Column(modifier = Modifier.padding(vertical = BeamUi.space4), content = content)
-    }
-}
-
-@Composable
-internal fun BackupPanelDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(horizontal = BeamUi.space12),
-        thickness = BeamUi.borderHairline,
-        color = settingsPalette().borderSoft
-    )
-}
-
-@Composable
-private fun backupTonalColors() = settingsPalette().let { palette ->
+internal fun backupTonalColors() = settingsPalette().let { palette ->
     ButtonDefaults.filledTonalButtonColors(
         containerColor = palette.primaryCont,
         contentColor = palette.onPrimaryCont

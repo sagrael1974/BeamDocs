@@ -125,6 +125,53 @@ class SettingsBInstrumentedTest {
     @Test fun ac4IconsRoot() = icons(root, minimum = 10)
     @Test fun ac4IconsBackup() = icons(backup, minimum = 2)
     @Test fun ac4IconsSignature() = icons(signature, minimum = 1)
+
+    /**
+     * B2: the backup card's inner panel has the page fill and its disc the card fill (the board), in
+     * light and dark: the panel stays apart from the card, text on it meets 4.5:1 and the icon on the
+     * disc 3:1. The measured ratios go to `kopia-b-b2/panel-contrast.txt` in the app's files and to the log.
+     */
+    @Test fun ac4BackupPanelTone() {
+        open(backup)
+        val lines = mutableListOf<String>()
+        val low = mutableListOf<String>()
+        looks.forEach { look ->
+            inMode(look)
+            val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+            fun at(x: Float, y: Float) = image.getPixel(x.toInt(), y.toInt()) and 0xFFFFFF
+            val title = composeRule.onNode(hasText(scene.string(R.string.backup_shared_folder_title)) and HasTextLayout, useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val anchor = composeRule.onNode(hasText(scene.string(R.string.backup_beamdocs_desc)) and HasTextLayout, useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val panel = at(title.left - 3f, title.center.y)
+            val card = at(anchor.left - 3f, anchor.center.y)
+            val discX = title.left - (BeamUi.settingsGroupedRowGap.value + BeamUi.settingsRowIconDisc.value / 2f) * density
+            val disc = at(discX, title.center.y + 17f * density)
+            assertNear("${look.mode} panel is the page", look.page, panel)
+            assertNear("${look.mode} disc is the card", look.card, disc)
+            val reach = (BeamUi.iconLg.value / 2f) * density
+            var icon = 0.0
+            for (y in (title.top - reach).toInt()..(title.bottom + reach).toInt()) {
+                for (x in (discX - reach).toInt()..(discX + reach).toInt()) icon = maxOf(icon, ratio(at(x.toFloat(), y.toFloat()), disc))
+            }
+            val texts = listOf("text" to look.text, "textSub" to look.textSub, "textMuted" to look.textMuted) +
+                listOf(R.string.backup_shared_folder_title, R.string.backup_android_folder_note, R.string.backup_beamdocs_last_title)
+                    .map { id -> "on panel '${id}'" to scene.textColor(scene.string(id)) }
+            val panelVsCard = ratio(panel, card)
+            lines += "${look.mode} panel ${"%06X".format(panel)} card ${"%06X".format(card)} disc ${"%06X".format(disc)} panel/card ${"%.2f".format(panelVsCard)} icon/disc ${"%.2f".format(icon)}"
+            if (panelVsCard < 1.05) low += "${look.mode} panel/card ${"%.2f".format(panelVsCard)}"
+            if (icon < 3.0) low += "${look.mode} icon/disc ${"%.2f".format(icon)}"
+            texts.forEach { (name, color) ->
+                val r = ratio(color, panel)
+                lines += "${look.mode} $name ${"%06X".format(color)} on panel = ${"%.2f".format(r)}"
+                if (r < 4.5) low += "${look.mode} $name ${"%.2f".format(r)}"
+            }
+        }
+        lines.forEach { Log.i(TAG, "panel $it") }
+        File(composeRule.activity.getExternalFilesDir(null), "kopia-b-b2").apply { mkdirs() }
+            .resolve("panel-contrast.txt").writeText(lines.joinToString("\n"))
+        assertTrue("panel contrast: $low", low.isEmpty())
+    }
     @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 1)
 
     /**

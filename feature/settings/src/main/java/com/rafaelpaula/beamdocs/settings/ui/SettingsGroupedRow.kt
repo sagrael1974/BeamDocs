@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -78,7 +79,13 @@ internal data class GroupedRowTrailing(
     val value: String? = null,
     val content: (@Composable () -> Unit)? = null,
     /** A control placed at the end owns the tap, so the row around it must not also be clickable. */
-    val atEnd: Boolean = false
+    val atEnd: Boolean = false,
+    /**
+     * The row width at 100 % font from which the row is not compact, scaled by the font scale. Unspecified
+     * is the shared, unscaled `settingsCompactRowBreakpoint`. A row on an inset panel passes
+     * `settingsPanelRowBesideFrom`, so its control stays beside the name where the board has it.
+     */
+    val besideFrom: Dp = Dp.Unspecified
 )
 
 @Composable
@@ -95,13 +102,16 @@ internal fun GroupedSettingsRow(
 ) {
     val palette = settingsPalette()
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val adaptivePolicy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            fontScale = LocalDensity.current.fontScale
-        )
+        val fontScale = LocalDensity.current.fontScale
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(width = maxWidth, fontScale = fontScale)
+        val compactBelow = if (trailing.besideFrom.isSpecified) {
+            trailing.besideFrom * fontScale
+        } else {
+            BeamUi.settingsCompactRowBreakpoint
+        }
         val layout = groupedRowLayoutFor(
             adaptivePolicy = adaptivePolicy,
-            compactRow = maxWidth < BeamUi.settingsCompactRowBreakpoint || forceExpandedText,
+            compactRow = maxWidth < compactBelow || forceExpandedText,
             hasIcon = icon != null,
             trailing = trailing,
             clickable = onClick != null
