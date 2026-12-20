@@ -86,8 +86,16 @@ internal data class GroupedRowTrailing(
      * ([groupedRowWidthFor]), so its action stays beside the name where it fits (B1, the board).
      */
     val besideFrom: Dp = Dp.Unspecified
-)
+) {
+    /** Below this row width the row is compact: [besideFrom] when given, else the shared breakpoint. */
+    val compactBelow: Dp
+        get() = if (besideFrom.isSpecified) besideFrom else BeamUi.settingsCompactRowBreakpoint
+}
 
+/**
+ * [iconDiscColor] is the icon disc's fill; unspecified is the group inset. A row on an inset panel
+ * passes the card fill.
+ */
 @Composable
 internal fun GroupedSettingsRow(
     icon: ImageVector?,
@@ -96,7 +104,6 @@ internal fun GroupedSettingsRow(
     trailing: GroupedRowTrailing = GroupedRowTrailing(),
     forceExpandedText: Boolean = false,
     last: Boolean = false,
-    /** The icon disc's fill; unspecified is the group inset. A row on an inset panel passes the card fill. */
     iconDiscColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null
 ) {
@@ -106,14 +113,9 @@ internal fun GroupedSettingsRow(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
         )
-        val compactBelow = if (trailing.besideFrom.isSpecified) {
-            trailing.besideFrom
-        } else {
-            BeamUi.settingsCompactRowBreakpoint
-        }
         val layout = groupedRowLayoutFor(
             adaptivePolicy = adaptivePolicy,
-            compactRow = maxWidth < compactBelow || forceExpandedText,
+            compactRow = maxWidth < trailing.compactBelow || forceExpandedText,
             hasIcon = icon != null,
             trailing = trailing,
             clickable = onClick != null
