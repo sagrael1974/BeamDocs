@@ -1298,7 +1298,8 @@ Rules:
   surfaces sit on the page background with no container, shadow or resting
   border (2026-09-24 rows entry). Selected and accessibility-focused states
   retain structural borders.
-- **Supersedes, 2026-09-10 (Design Consistency Slice 13):** Settings uses the
+- **Supersedes, 2026-09-10 (Design Consistency Slice 13; for Settings
+  superseded 2026-12-20 by Options in B P2, see Settings):** Settings uses the
   Foldery group contract, not white outlined cards (group surface and outline:
   the 2026-09-14 entry below); dividers are hairline `borderSoft`. Ordinary leading icons are plain `iconSecondary` icons
   in a 36dp slot with no visible container. Only the Pro card keeps its
@@ -2483,6 +2484,35 @@ Settings:
   labels keep their limits unless the 360 dp / 200 % matrix (Polish and German)
   shows them cut. Test: `SettingsBInstrumentedTest.ac5*` (nothing cut in that
   matrix under Redesign B, absolute, not compared with the old theme).
+- **2026-12-20 (Options in B, P2; Rafael 2026-12-19 D1 „Zatwierdzam”, 2026-12-20
+  „Buduj P2”):** the Opcje root is built as its board. Supersedes the root
+  bullet above (no external headers, group order with its own Data & Backup
+  card, `BeamRadius.lg`), the 2026-09-10 row icon bullet below and, for
+  Settings, the 2026-09-10 / 09-14 group contract entries (36dp plain icon
+  slot, `BeamRadius.lg`, inner dividers). Order: Pro card (Free only,
+  today's card) -> Documents (smart naming with its mode as the trailing
+  value, signature) -> Privacy & Security (App Lock, screenshots, privacy
+  protection, Data & Backup as its fourth row) -> Appearance (theme,
+  language) -> About (privacy policy, rating, each with a leading icon and
+  the external icon) -> trust footer (shield, `labelLarge` `textSub`) and
+  version caption -> debug QA group (no heading). Each group has its heading
+  outside the card (`BeamType.sectionHeader`, `text`, a heading node, never
+  cut; keys `settings_documents_section`, `settings_privacy_security_section`,
+  `appearance`, `about`). The card keeps the `BeamSurface` group fill and
+  outline (light hairline only) with the theme's `extraLarge` corner (28dp
+  under Redesign B) and 6dp vertical padding; root rows draw no divider.
+  `GroupedSettingsRow`, the one row of every caller: minimum 64dp at 1x
+  (`settingsGroupedRowMinHeight`; large text keeps 88dp), leading icon
+  `iconPrimary` in a 44dp disc of `BeamSurface.groupInset`
+  (`settingsRowIconDisc`; icon on disc 15:1 light, 14.7:1 dark; disc on card
+  1.2:1 light, 1.08:1 dark), title `titleMedium` (16/700, up to three
+  lines), description `labelMedium` Medium `textSub` (never cut, 2026-12-19
+  entry stays), value `labelLarge` `textSub`, chevron / external icon
+  `textSub`. Every Settings switch is the shared `BeamSwitch` (`:core:ui`,
+  `docs/design.md` -> Opcje root); on a row with a switch at the end only
+  the switch owns the touch (D14, unchanged). Tests:
+  `SettingsSwitchOwnershipTest` (JVM), `GroupedSettingsRowInstrumentedTest`
+  and the P2 root tests.
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
   arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
   `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).

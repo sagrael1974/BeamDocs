@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import java.io.File
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -55,10 +56,10 @@ class SettingsBInstrumentedTest {
     /** [anchor] sits on the group card; [body] reads [body]'s colour. */
     private class Surface(
         val name: String, val title: Int, val anchor: Int, val body: Int,
-        val bodyRole: (Look) -> Int, val flat: Boolean = false, val show: @Composable (SettingsBScene) -> Unit
+        val bodyRole: (Look) -> Int, val flat: Boolean = false, val disc: Int? = null, val show: @Composable (SettingsBScene) -> Unit
     )
 
-    private val root = Surface("root", R.string.options, R.string.settings_data_backup, R.string.settings_data_backup_desc, { it.textMuted }) { it.Root() }
+    private val root = Surface("root", R.string.options, R.string.settings_data_backup, R.string.settings_data_backup_desc, { it.textSub }, disc = R.string.settings_privacy_protection) { it.Root() }
     private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_shared_folder_title, R.string.backup_beamdocs_desc, { it.textMuted }, flat = true) { it.Backup() }
     private val signature = Surface("signature", R.string.settings_my_signature, R.string.settings_my_signature_desc, R.string.settings_my_signature_desc, { it.textSub }) { it.Signature() }
     private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.textSub }, flat = true) { it.Privacy() }
@@ -130,7 +131,7 @@ class SettingsBInstrumentedTest {
      * The icons carry no semantics, so they are found in the capture: pixels that are neither the page
      * nor the card colour and lie outside every text box are grouped (8-connected); a group between
      * 5 and 32 dp each way is an icon, measured as its pixel farthest in contrast from the surface
-     * left of it. Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
+     * left of it; the root's icon disc counts as a surface (P2). Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
      */
     private fun icons(surface: Surface, minimum: Int) {
         open(surface)
@@ -141,7 +142,13 @@ class SettingsBInstrumentedTest {
             val h = image.height
             val px = IntArray(w * h).also { image.getPixels(it, 0, w, 0, 0, w, h) }
             fun far(c: Int, ref: Int) = listOf(16, 8, 0).sumOf { abs(((c shr it) and 0xFF) - ((ref shr it) and 0xFF)) } > 12
-            val ink = BooleanArray(w * h) { far(px[it] and 0xFFFFFF, look.page) && far(px[it] and 0xFFFFFF, look.card) }
+            // Since P2 the root rows carry their icon in a disc: the disc is a surface the icon sits on, sampled in its ring.
+            val surfaces = listOf(look.page, look.card) + listOfNotNull(surface.disc?.let { anchor ->
+                val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val x = title.left - (BeamUi.settingsGroupedRowGap.value + BeamUi.settingsRowIconDisc.value / 2f) * density
+                image.getPixel(x.toInt(), (title.center.y + 17f * density).toInt()) and 0xFFFFFF
+            })
+            val ink = BooleanArray(w * h) { i -> surfaces.all { far(px[i] and 0xFFFFFF, it) } }
             composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
                 val box = node.boundsInRoot
                 for (y in (box.top.toInt() - 2).coerceAtLeast(0)..(box.bottom.toInt() + 2).coerceAtMost(h - 1)) {
@@ -174,7 +181,7 @@ class SettingsBInstrumentedTest {
                 val heightDp = (maxY - minY + 1) / density
                 if (widthDp !in 5f..32f || heightDp !in 5f..32f) continue
                 val bg = px[((minY + maxY) / 2) * w + (minX - 3).coerceAtLeast(0)] and 0xFFFFFF
-                if (!listOf(look.page, look.card).any { !far(bg, it) }) { other++; continue }
+                if (!surfaces.any { !far(bg, it) }) { other++; continue }
                 found++
                 val best = members.maxOf { ratio(px[it] and 0xFFFFFF, bg) }
                 Log.i(TAG, "${surface.name} ${look.mode} icon at ${(minX / density).toInt()},${(minY / density).toInt()} dp on ${"%06X".format(bg)} = ${"%.2f".format(best)}")

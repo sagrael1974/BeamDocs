@@ -452,6 +452,7 @@
     <string name="smart_naming_mode_detailed">Dettagliato</string>
     <string name="smart_naming_mode_detailed_desc">Consente più dettagli dopo i controlli privacy. Gli importi non vengono mai aggiunti ai nomi.</string>
     <string name="smart_naming_mode_note">Imposta solo la politica dei nomi per i futuri suggerimenti Smart Naming V2.</string>
+    <string name="settings_documents_section">Documenti</string>
     <string name="settings_privacy_security_section">Privacy e sicurezza</string>
     <string name="settings_privacy_protection">Come BeamDocs protegge i tuoi dati</string>
     <string name="screenshots_allowed_title">Consenti screenshot</string>

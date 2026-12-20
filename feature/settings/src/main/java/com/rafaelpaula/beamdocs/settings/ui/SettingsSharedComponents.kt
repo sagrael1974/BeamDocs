@@ -68,6 +68,7 @@ internal fun InformationalSettingsRow(
     }
 }
 
+/** The trust line under the groups: a shield and one sentence (Options in B, P2: icon and type as the board). */
 @Composable
 internal fun SettingsTrustFooterLargeText() {
     val palette = settingsPalette()
@@ -88,15 +89,15 @@ internal fun SettingsTrustFooterLargeText() {
                 verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
             ) {
                 Icon(
-                    imageVector = BeamIcons.Lock,
+                    imageVector = BeamIcons.Policy,
                     contentDescription = null,
-                    tint = palette.textTertiary,
-                    modifier = Modifier.size(BeamUi.iconSm)
+                    tint = palette.textSub,
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
                 Text(
                     text = footerText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textTertiary,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.textSub,
                     textAlign = TextAlign.Center,
                     maxLines = adaptivePolicy.supportingMaxLines,
                     overflow = TextOverflow.Clip
@@ -111,16 +112,16 @@ internal fun SettingsTrustFooterLargeText() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = BeamIcons.Lock,
+                    imageVector = BeamIcons.Policy,
                     contentDescription = null,
-                    tint = palette.textTertiary,
-                    modifier = Modifier.size(BeamUi.iconSm)
+                    tint = palette.textSub,
+                    modifier = Modifier.size(BeamUi.iconMd)
                 )
                 Spacer(Modifier.width(BeamUi.space8))
                 Text(
                     text = footerText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.textTertiary,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.textSub,
                     maxLines = 2,
                     overflow = TextOverflow.Clip
                 )

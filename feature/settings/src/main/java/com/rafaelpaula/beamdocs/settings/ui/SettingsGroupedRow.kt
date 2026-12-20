@@ -1,8 +1,9 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -10,18 +11,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * One group of Settings rows, on the same group surface as the Foldery groups: `BeamSurface` owns
- * the fill and the single outline around the whole block. A row inside it is never outlined.
+ * the fill and the single outline around the whole block (light only). A row inside it is never
+ * outlined. The corner is the theme's `extraLarge` shape, 28 dp under Redesign B (Options in B, P2).
  */
 @Composable
 internal fun SettingsSectionCard(
@@ -29,11 +34,34 @@ internal fun SettingsSectionCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(BeamRadius.lg),
+        shape = MaterialTheme.shapes.extraLarge,
         color = BeamSurface.groupContainer,
         border = BeamSurface.groupBorder
     ) {
-        Column(content = content)
+        Column(modifier = Modifier.padding(vertical = BeamUi.space6), content = content)
+    }
+}
+
+/**
+ * A root group: its heading outside the card, then the card (Options in B, P2). The heading is a
+ * heading node for TalkBack and wraps instead of being cut.
+ */
+@Composable
+internal fun SettingsGroup(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space10)) {
+        Text(
+            text = title,
+            style = BeamType.sectionHeader,
+            color = settingsPalette().text,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BeamUi.space4)
+                .semantics { heading() }
+        )
+        SettingsSectionCard(content = content)
     }
 }
 
@@ -98,18 +126,20 @@ internal fun GroupedSettingsRow(
                         .fillMaxWidth()
                         .heightIn(min = layout.minHeight)
                         .padding(
-                            horizontal = BeamUi.space20,
-                            vertical = BeamUi.settingsRowVerticalPadding
+                            start = BeamUi.space12,
+                            end = BeamUi.space16,
+                            top = BeamUi.space8,
+                            bottom = BeamUi.space8
                         ),
                     verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
                         Alignment.Top
                     } else {
                         Alignment.CenterVertically
                     },
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                    horizontalArrangement = Arrangement.spacedBy(BeamUi.settingsGroupedRowGap)
                 ) {
                     icon?.takeIf { layout.showLeadingIcon }?.let { leadingIcon ->
-                        GroupedRowLeadingIcon(icon = leadingIcon, palette = palette)
+                        GroupedRowLeadingIcon(icon = leadingIcon)
                     }
                     GroupedRowLabels(
                         title = title,
@@ -123,8 +153,8 @@ internal fun GroupedSettingsRow(
                         Text(
                             text = trailing.value.orEmpty(),
                             modifier = Modifier.widthIn(max = BeamUi.settingsTrailingValueMaxWidth),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = palette.textMuted,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = palette.textSub,
                             textAlign = TextAlign.End,
                             maxLines = 2,
                             overflow = TextOverflow.Clip
@@ -137,7 +167,7 @@ internal fun GroupedSettingsRow(
                         Icon(
                             imageVector = trailing.icon ?: BeamIcons.ChevronRight,
                             contentDescription = null,
-                            tint = palette.textTertiary,
+                            tint = palette.textSub,
                             modifier = Modifier.size(BeamUi.iconMd)
                         )
                     }
@@ -147,8 +177,8 @@ internal fun GroupedSettingsRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = BeamUi.space20,
-                                end = BeamUi.space20,
+                                start = BeamUi.space12,
+                                end = BeamUi.space16,
                                 bottom = BeamUi.space12
                             ),
                         contentAlignment = Alignment.CenterStart
@@ -199,8 +229,9 @@ private fun groupedRowLayoutFor(
     val trailingBelowRow = trailing.content != null && !trailing.atEnd && largeRows
     val valueAtEnd = trailing.value != null && !largeRows && !compactRow
     return GroupedRowLayout(
-        minHeight = if (largeRows) BeamUi.largeTextRowMinHeight else BeamUi.settingsRowMinHeight,
-        titleMaxLines = if (compactRow || largeRows) 3 else 2,
+        minHeight = if (largeRows) BeamUi.largeTextRowMinHeight else BeamUi.settingsGroupedRowMinHeight,
+        // Three lines everywhere: beside a trailing value the long naming title needs them at 360 dp.
+        titleMaxLines = 3,
         showLeadingIcon = showLeadingIcon,
         trailingAtEnd = trailingAtEnd,
         trailingBelowRow = trailingBelowRow,
@@ -210,27 +241,30 @@ private fun groupedRowLayoutFor(
         showChevron = trailing.content == null && (trailing.icon != null || clickable) &&
             !largeRows && !compactRow,
         dividerStart = if (showLeadingIcon) {
-            BeamUi.space20 + BeamUi.settingsRowIconContainer + BeamUi.space12
+            BeamUi.space12 + BeamUi.settingsRowIconDisc + BeamUi.settingsGroupedRowGap
         } else {
-            BeamUi.space20
+            BeamUi.space12
         }
     )
 }
 
 /**
- * A plain icon in a fixed slot, as in the Foldery rows. It used to sit in a tinted container, and
- * the Sparkle icon borrowed the Pro colours there although Smart naming is not a Pro feature.
+ * The icon in a 44 dp disc (Options in B, P2). The disc is the group inset fill, one step off the
+ * card in both modes, and the icon is `iconPrimary`: 15:1 on the disc in light, 14.7:1 in dark.
+ * The disc is neutral for every row, so Smart naming does not borrow the Pro colours.
  */
 @Composable
-private fun GroupedRowLeadingIcon(icon: ImageVector, palette: SettingsPalette) {
+private fun GroupedRowLeadingIcon(icon: ImageVector) {
     Box(
-        modifier = Modifier.size(BeamUi.settingsRowIconContainer),
+        modifier = Modifier
+            .size(BeamUi.settingsRowIconDisc)
+            .background(color = BeamSurface.groupInset, shape = CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = palette.iconSecondary,
+            tint = BeamColors.current.iconPrimary,
             modifier = Modifier.size(BeamUi.iconLg)
         )
     }
@@ -251,25 +285,26 @@ private fun GroupedRowLabels(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = palette.text,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             maxLines = layout.titleMaxLines,
             overflow = TextOverflow.Clip
         )
         if (subtitle != null) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMuted
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = palette.textSub
                 // No line limit: a description is never cut, it wraps and the row grows (UI System, Settings).
             )
         }
         if (layout.valueInLabels) {
             Text(
                 text = trailing.value.orEmpty(),
-                style = MaterialTheme.typography.labelMedium,
-                color = palette.textMuted,
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.textSub,
                 maxLines = 2,
                 overflow = TextOverflow.Clip
             )

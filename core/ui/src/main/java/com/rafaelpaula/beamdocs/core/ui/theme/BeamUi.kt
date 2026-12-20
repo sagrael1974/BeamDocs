@@ -800,7 +800,11 @@ object BeamUi {
      * visible container; the slot only fixes where the title and the divider start.
      */
     val settingsRowIconContainer = 36.dp
-    val settingsRowVerticalPadding = 14.dp
+    /** Redesign B grouped Settings row (Options in B, P2): minimum height at 1x and the leading icon disc. */
+    val settingsGroupedRowMinHeight = 64.dp
+    val settingsRowIconDisc = 44.dp
+    /** Gap between the disc, the labels and the trailing part of a grouped Settings row. */
+    val settingsGroupedRowGap = 14.dp
     val largeTextRowMinHeight = 88.dp
     val stickyBottomLargeTextPadding = 64.dp
     val settingsThemePreviewHeight = 54.dp

@@ -1549,7 +1549,10 @@ Current product decisions:
   back-arrow top bar on the canvas. The Pro card changed appearance only - its
   copy, filled action and behaviour are untouched. The build line is no longer a
   row in the About group; it is a caption under the trust footer, and About
-  keeps the privacy policy and store rating.
+  keeps the privacy policy and store rating. Since 2026-12-20 (Options in B,
+  P2) the root follows its board: group headings outside the cards, row icons
+  in a 44dp disc, and Data & Backup is the fourth row of Privacy & Security
+  instead of its own group (UI System -> Settings).
 - `Poznaj BeamDocs` is short as of 2026-09-11 (Design Slice 18). One layout
   serves both routes: title (under the wordmark on first run, with a close
   button from Settings), three benefits (scan or import, organize and find, no
