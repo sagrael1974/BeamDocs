@@ -145,6 +145,25 @@ class GroupedSettingsRowInstrumentedTest {
         assertTextTapsDoNothing(scale)
     }
 
+    /**
+     * P2-AC2 (Options in B): a one-line row is 64 dp at 1x, whatever its content needs (the 44 dp
+     * disc and the padding need 60), and the large-text minimum at 2x.
+     */
+    @Test
+    fun aOneLineRow_isAtLeast64dpAt1x() = atBothScales({
+        GroupedSettingsRow(
+            icon = BeamIcons.Theme,
+            title = VALUE,
+            trailing = GroupedRowTrailing(value = VALUE),
+            last = true,
+            onClick = { rowClicks++ }
+        )
+    }) { scale ->
+        val height = composeRule.onNodeWithTag(HOST).getUnclippedBoundsInRoot().height
+        val minimum = if (scale == 1f) 64.dp else 88.dp
+        assertTrue("x$scale: row $height, minimum $minimum", height >= minimum)
+    }
+
     private fun atBothScales(row: @Composable () -> Unit, check: (Float) -> Unit) {
         composeRule.setContent {
             SettingsTestScene(fontScale = fontScale) {
