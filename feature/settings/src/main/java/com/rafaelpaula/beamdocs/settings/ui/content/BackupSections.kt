@@ -18,13 +18,15 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.BackupEncryptedBinding
 import com.rafaelpaula.beamdocs.settings.ui.BackupPdfCopiesBinding
+import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
 /**
  * The recommended flow: one encrypted archive that restores everything.
  *
  * It is the only section with a filled button, so the eye lands on the backup that actually
- * survives a reinstall rather than on the advanced PDF copies below it.
+ * survives a reinstall rather than on the PDF files below it. The save folder, its note and the last
+ * backup sit in the card's inner panel, the note directly under the folder it is about (B1, D4).
  */
 @Composable
 internal fun BackupEncryptedSection(
@@ -39,27 +41,34 @@ internal fun BackupEncryptedSection(
         description = stringResource(R.string.backup_beamdocs_desc),
         recommended = stringResource(R.string.backup_beamdocs_recommended)
     ) {
-        BackupFolderRow(
-            title = stringResource(R.string.backup_shared_folder_title),
-            subtitle = backupFolderSubtitle(settings),
-            actionLabel = backupChangeFolderLabel(settings),
-            onClick = onFolderClick
-        )
-        BackupStatusRow(
-            title = stringResource(R.string.backup_beamdocs_last_title),
-            subtitle = encryptedBackupLastRunText(settings)
-        )
+        BackupInnerPanel {
+            BackupFolderRow(
+                title = stringResource(R.string.backup_shared_folder_title),
+                subtitle = backupFolderSubtitle(settings),
+                actionLabel = backupChangeFolderLabel(settings),
+                onClick = onFolderClick
+            )
+            BackupSafetyNote()
+            BackupPanelDivider()
+            GroupedSettingsRow(
+                icon = BeamIcons.Backup,
+                title = stringResource(R.string.backup_beamdocs_last_title),
+                subtitle = encryptedBackupLastRunText(settings),
+                last = true
+            )
+        }
         BackupActionButton(
             label = stringResource(R.string.backup_beamdocs_create_action),
-            icon = BeamIcons.Backup,
+            icon = null,
+            kind = BackupButtonKind.Filled,
             enabled = !busy,
             onClick = encrypted.onRequestBackup
         )
         BackupActionButton(
             label = stringResource(R.string.backup_beamdocs_restore_action),
             icon = BeamIcons.Restore,
+            kind = BackupButtonKind.Tonal,
             enabled = !busy,
-            outlined = true,
             onClick = onRestoreFromFile
         )
     }
@@ -142,33 +151,33 @@ private fun BackupPdfCopiesControls(
             stringResource(R.string.backup_pdf_copy_now_action)
         },
         icon = BeamIcons.Backup,
+        kind = BackupButtonKind.Outlined,
         enabled = !pdfCopies.isBackupRunning,
-        outlined = true,
         onClick = pdfCopies.onBackupNow
     )
     BackupActionButton(
         label = stringResource(R.string.backup_pdf_restore_action),
         icon = BeamIcons.Restore,
-        outlined = true,
+        kind = BackupButtonKind.Outlined,
         onClick = onOpenRestorePreview
     )
 }
 
-/** Why the chosen folder is a normal Android folder the user can reach without BeamDocs. */
+/** Why a folder in phone storage is the safer save folder; it sits under the folder row. */
 @Composable
-internal fun BackupSafetyNote() {
+private fun BackupSafetyNote() {
     val palette = settingsPalette()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = BeamUi.space8, vertical = BeamUi.space12),
+            .padding(start = BeamUi.space12, end = BeamUi.space16, bottom = BeamUi.space12),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
         Icon(
             imageVector = BeamIcons.Info,
             contentDescription = null,
-            tint = palette.textTertiary,
+            tint = palette.textMuted,
             modifier = Modifier.size(BeamUi.iconSm)
         )
         Text(
@@ -176,7 +185,7 @@ internal fun BackupSafetyNote() {
             style = MaterialTheme.typography.bodySmall,
             // No line cap: the note sits in a scrolling list, and at 200 % the German text needs
             // more than the four lines it used to be clipped to.
-            color = palette.textTertiary
+            color = palette.textMuted
         )
     }
 }

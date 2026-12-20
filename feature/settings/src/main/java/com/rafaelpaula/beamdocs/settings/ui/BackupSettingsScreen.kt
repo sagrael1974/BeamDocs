@@ -34,11 +34,11 @@ import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupCreateDial
 import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupPasswordDialog
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupEncryptedSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupPdfCopiesSection
-import com.rafaelpaula.beamdocs.settings.ui.content.BackupSafetyNote
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupSectionDisclosure
 
 /**
- * The Backup screen: the recommended encrypted archive, and the advanced plain PDF copies.
+ * The Backup screen: the backup card (save folder, its note, last backup, create, restore), then
+ * the PDF files in the folder behind a disclosure (Options in B, B1).
  *
  * The screen owns the folder picker and the overlays; each section renders itself from the slice
  * of [BackupSettingsBinding] it belongs to, so no section carries an argument list of its own.
@@ -140,7 +140,7 @@ internal fun BackupSettingsContent(
                 top = BeamUi.space16,
                 bottom = metrics.adaptivePolicy.bottomBarContentPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             item {
                 BackupEncryptedSection(
@@ -161,7 +161,6 @@ internal fun BackupSettingsContent(
                     onOpenRestorePreview = onOpenRestorePreview
                 )
             }
-            item { BackupSafetyNote() }
         }
     }
 }
