@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -50,6 +51,11 @@ class BackupSettingsViewModel @Inject constructor(
     private val _events = Channel<BackupSettingsEvent>(Channel.BUFFERED)
     val events = _events.receiveAsFlow()
     private val _isBackupRunning = MutableStateFlow(false)
+
+    // Folder saves, counted on the main thread: a save bumps the generation when it starts and
+    // when it ends, so an access check that saw neither can tell its answer is still current.
+    private var folderSaveGeneration = 0
+    private var folderSavesInFlight = 0
 
     private val autoRestore = AutoRestoreCoordinator(
         scope = viewModelScope,
@@ -105,6 +111,10 @@ class BackupSettingsViewModel @Inject constructor(
         pickerResultFlags: Int,
         intent: BackupFolderSelectionIntent
     ) {
+        // The newest pick for the archive decides its destination, also when it is then refused.
+        if (intent == BackupFolderSelectionIntent.CreateEncryptedBackup) {
+            encryptedBackup.discardPendingDestination()
+        }
         viewModelScope.launch {
             when (val grant = backupRepository.persistBackupFolderAccess(uri, pickerResultFlags)) {
                 BackupFolderGrant.Denied -> _events.send(
@@ -138,14 +148,21 @@ class BackupSettingsViewModel @Inject constructor(
             autoRestore.previewNow(uri, flags, folderDisplayName)
             return
         }
-        val saveSucceeded = suspendRunCatching {
-            repository.saveBackupFolder(
-                uri = uri,
-                persistableFlags = flags,
-                folderDisplayName = folderDisplayName,
-                releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
-            )
-        }.isSuccess
+        folderSaveGeneration++
+        folderSavesInFlight++
+        val saveSucceeded = try {
+            suspendRunCatching {
+                repository.saveBackupFolder(
+                    uri = uri,
+                    persistableFlags = flags,
+                    folderDisplayName = folderDisplayName,
+                    releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
+                )
+            }.isSuccess
+        } finally {
+            folderSavesInFlight--
+            folderSaveGeneration++
+        }
         if (!saveSucceeded) {
             _events.send(
                 BackupSettingsEvent.ShowError(
@@ -174,6 +191,8 @@ class BackupSettingsViewModel @Inject constructor(
             BackupFolderSelectionIntent.Neutral -> {
                 _events.send(BackupSettingsEvent.ShowMessage(R.string.backup_folder_selected))
             }
+            // No "folder saved" message: the password dialog is the answer to the tap.
+            BackupFolderSelectionIntent.CreateEncryptedBackup -> encryptedBackup.requestPasswordFor(uri)
         }
     }
 
@@ -187,7 +206,8 @@ class BackupSettingsViewModel @Inject constructor(
         when (val action = BackupFolderSelectionPolicy.manualBackupAction(backupSettings.value)) {
             is BackupFolderAction.OpenPicker -> openPicker(action.intent)
             BackupFolderAction.RunManualBackup -> runBackupNow()
-            is BackupFolderAction.SetAutoBackup -> Unit
+            is BackupFolderAction.SetAutoBackup,
+            BackupFolderAction.RequestBackupPassword -> Unit
         }
     }
 
@@ -195,7 +215,8 @@ class BackupSettingsViewModel @Inject constructor(
         when (val action = BackupFolderSelectionPolicy.autoBackupToggleAction(backupSettings.value, enabled)) {
             is BackupFolderAction.OpenPicker -> openPicker(action.intent)
             is BackupFolderAction.SetAutoBackup -> setAutoBackupEnabled(action.enabled)
-            BackupFolderAction.RunManualBackup -> Unit
+            BackupFolderAction.RunManualBackup,
+            BackupFolderAction.RequestBackupPassword -> Unit
         }
     }
 
@@ -207,11 +228,21 @@ class BackupSettingsViewModel @Inject constructor(
      * again. Both decisions — what to check, and what the answer means — belong to
      * [BackupFolderSelectionPolicy]; this method only carries the value across the Android
      * boundary in between.
+     *
+     * The stored state carries no token, so an answer may only be written while it still belongs
+     * to the stored folder: coming back from the picker starts a check of the previous folder, and
+     * its late answer must not land on the folder that pick saved. The answer is dropped when a
+     * folder save started or finished since this call, or is still running; the next resume checks
+     * again. The target is read from the repository, not from [backupSettings], which lags behind
+     * a finished save.
      */
     fun refreshBackupFolderAccess() {
-        val uriToken = BackupFolderSelectionPolicy.refreshTarget(backupSettings.value) ?: return
+        val startedAtGeneration = folderSaveGeneration
         viewModelScope.launch {
+            val uriToken = BackupFolderSelectionPolicy.refreshTarget(repository.backupSettingsFlow.first())
+                ?: return@launch
             val hasAccess = backupRepository.validateBackupFolderAccess(uriToken.asOperationalUri())
+            if (folderSaveGeneration != startedAtGeneration || folderSavesInFlight > 0) return@launch
             repository.updateBackupFolderAccessState(
                 BackupFolderSelectionPolicy.accessStateFor(hasAccess)
             )

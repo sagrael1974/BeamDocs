@@ -13,7 +13,7 @@ import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.privacy.OperationalUri
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.settings.ui.BackupFolderSelectionIntent
+import com.rafaelpaula.beamdocs.settings.ui.BackupFolderAction
 import com.rafaelpaula.beamdocs.settings.ui.BackupFolderSelectionPolicy
 import com.rafaelpaula.beamdocs.settings.ui.BackupSettingsEvent
 import com.rafaelpaula.beamdocs.settings.ui.EncryptedBackupUiState
@@ -44,30 +44,59 @@ internal class EncryptedBackupCoordinator(
     val state: StateFlow<EncryptedBackupUiState> = _state.asStateFlow()
 
     /**
+     * The folder granted and saved by a pick made for this archive, while its password dialog is
+     * open. The settings flow lags behind that save, so the create that follows must not read the
+     * folder back from it. Cleared on dismiss, when the create starts and when a newer pick for
+     * this purpose arrives.
+     */
+    private var pendingDestination: OperationalUri? = null
+
+    /**
      * Asks for the backup folder when there is none, instead of opening the password dialog on a
-     * backup that has nowhere to land.
+     * backup that has nowhere to land. [BackupFolderSelectionPolicy] decides which.
      */
     fun requestBackup(settings: BackupSettings) {
-        if (BackupFolderSelectionPolicy.shouldPromptForFolder(settings)) {
-            scope.launch {
-                emitEvent(BackupSettingsEvent.OpenBackupFolderPicker(BackupFolderSelectionIntent.Neutral))
+        when (val action = BackupFolderSelectionPolicy.encryptedBackupAction(settings)) {
+            is BackupFolderAction.OpenPicker -> scope.launch {
+                emitEvent(BackupSettingsEvent.OpenBackupFolderPicker(action.intent))
             }
-            return
+            BackupFolderAction.RequestBackupPassword ->
+                _state.value = _state.value.copy(isPasswordRequested = true)
+            is BackupFolderAction.SetAutoBackup,
+            BackupFolderAction.RunManualBackup -> Unit
         }
+    }
+
+    /** A newer pick for this archive arrived: the older one no longer decides the destination. */
+    fun discardPendingDestination() {
+        pendingDestination = null
+    }
+
+    /**
+     * Called only after the pick made for this archive was granted AND saved: opens the password
+     * dialog for exactly that folder.
+     */
+    fun requestPasswordFor(pickedFolder: OperationalUri) {
+        pendingDestination = pickedFolder
         _state.value = _state.value.copy(isPasswordRequested = true)
     }
 
     fun dismissPassword() {
+        pendingDestination = null
         _state.value = _state.value.copy(isPasswordRequested = false)
     }
 
     /**
-     * The destination is the remembered backup folder; the archive names itself inside it.
-     * [includeSavedSignature] is this run's choice from the dialog and is not stored anywhere.
+     * The destination is the folder of the pick that opened the dialog, else the remembered backup
+     * folder; the archive names itself inside it. [includeSavedSignature] is this run's choice from
+     * the dialog and is not stored anywhere.
      */
     fun create(settings: BackupSettings, passwordChars: CharArray, includeSavedSignature: Boolean) {
+        val pickedFolder = pendingDestination
+        pendingDestination = null
         val treeUri = settings.treeUri
-        if (treeUri == null || settings.folderAccessState != BackupFolderAccessState.AVAILABLE) {
+        val storedFolder = treeUri?.takeIf { settings.folderAccessState == BackupFolderAccessState.AVAILABLE }
+        if (pickedFolder == null && storedFolder == null) {
             passwordChars.fill(Char(0))
             _state.value = _state.value.copy(isPasswordRequested = false)
             scope.launch {
@@ -98,7 +127,7 @@ internal class EncryptedBackupCoordinator(
                 suspendRunCatching {
                     backupRepository.createEncryptedBackup(
                         // Resolved first: a folder that fails to resolve never receives a password.
-                        treeUri = treeUri.asOperationalUri(),
+                        treeUri = pickedFolder ?: requireNotNull(storedFolder).asOperationalUri(),
                         password = handOver(passwordChars),
                         includeSavedSignature = includeSavedSignature
                     ) { completed, total ->
