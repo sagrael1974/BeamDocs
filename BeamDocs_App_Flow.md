@@ -2870,6 +2870,42 @@ Background process quality rules:
   validated `auto_manifest_<yyyy-MM>*.json` files; if a PDF is exported but the
   manifest write fails, the worker retries/fails instead of reporting a clean
   success.
+- **Creating a backup continues after the folder pick (2026-12-20, Options in B
+  B2; Rafael 2026-12-19 D5, 2026-12-20 „Buduj B2”; current).** Before this,
+  `Utwórz kopię zapasową` without a usable folder opened the picker as a plain
+  choice and, after the pick, showed `backup_folder_selected`; the user had to
+  tap again.
+  - **Purpose:** the pick made for creating the backup continues that task.
+  - **Invariants:** (I1) whether creating needs a pick is decided once, in
+    `BackupFolderSelectionPolicy.encryptedBackupAction` (no token, or access
+    not available); the pick has its own purpose `CreateEncryptedBackup`.
+    (I2) After that pick is granted AND saved the password dialog opens by
+    itself and no "folder saved" message is shown; a refused grant shows
+    `backup_failed`, a failed save shows `backup_failed`, a cancelled pick shows
+    nothing, no picker app shows `error_backup_folder_no_picker`; none of them
+    opens the dialog. (I3) The create that follows writes to the folder granted
+    and saved by that pick: `EncryptedBackupCoordinator` keeps it as the pending
+    destination, because the ViewModel's settings collection lags behind the
+    save. The pending destination is dropped when the dialog is dismissed, when
+    the create starts and when a newer pick for this purpose arrives (also a
+    refused one); without it the create uses the stored folder as before (the
+    dialog opened for an already stored folder). (I4) The resume access check
+    (`refreshBackupFolderAccess`) writes its answer only when no folder save
+    started, finished or is running since the check was asked for; it reads its
+    target from the repository, not from the lagging collection. A dropped
+    answer is repeated by the next resume; this also holds when the new save
+    failed. (I5) The picker keeps the purpose of an open pick across activity
+    recreation (saved state); a result with no open purpose (a second delivery)
+    runs nothing. The plain folder choice is always started as `Neutral`.
+  - **Preserved:** what the other five purposes do after a result,
+    `releasePreviousPermission` only for `ChangeFolder`, the messages, the
+    password wipe on every exit, both dialogs; no string changed.
+  - **Not covered:** a ViewModel-requested pick emitted just before a
+    recreation is still lost before the picker opens (`pendingBackupFolderIntent`
+    in `SettingsRoutes` is plain `remember`); queued as a follow-up.
+  - **Checks:** `BackupSettingsViewModelTest` (I2-I4, with mutations),
+    `BackupFolderSelectionPolicyTest` (I1); the instrumented cases for I2
+    (cancel, no picker) and I5 are added in the same slice.
 - No picker for a backup start (2026-11-28, Rafael, slice B1). Before this, a
   device with no app for `ACTION_OPEN_DOCUMENT_TREE` (the backup folder picker,
   `BackupFolderPicker`) or for `ACTION_OPEN_DOCUMENT` with the `.bdbak` MIME
@@ -2896,7 +2932,7 @@ Background process quality rules:
     are unchanged.
   - **Consumers:** `SettingsRoutes` (binding), and the unchanged request
     producers `BackupSettingsViewModel` (`ManualBackup`, `AutoBackupEnable`,
-    `ChangeFolder`), `EncryptedBackupCoordinator` (`Neutral`) and
+    `ChangeFolder`), `EncryptedBackupCoordinator` (`CreateEncryptedBackup` since B2) and
     `BackupFolderSelectionPolicy`; the screen's own `Neutral` and `RestoreAuto`
     starts; `launchImportPicker` (repointed to the helper).
   - **Checks:** I1 D0 device steps AC5-AC7; I2 `BackupPickerNoHandlerInstrumentedTest`
