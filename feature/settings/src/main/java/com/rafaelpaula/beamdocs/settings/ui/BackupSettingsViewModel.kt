@@ -144,13 +144,12 @@ class BackupSettingsViewModel @Inject constructor(
     ) {
         // A restore picker is also the shared backup-folder picker, but do not replace a
         // working folder until the selected location actually contains a restorable backup.
+        // The preview saves the folder when it holds backups, so it counts as a folder save too.
         if (intent == BackupFolderSelectionIntent.RestoreAuto) {
-            autoRestore.previewNow(uri, flags, folderDisplayName)
+            trackingFolderSave { autoRestore.previewNow(uri, flags, folderDisplayName) }
             return
         }
-        folderSaveGeneration++
-        folderSavesInFlight++
-        val saveSucceeded = try {
+        val saveSucceeded = trackingFolderSave {
             suspendRunCatching {
                 repository.saveBackupFolder(
                     uri = uri,
@@ -159,9 +158,6 @@ class BackupSettingsViewModel @Inject constructor(
                     releasePreviousPermission = intent == BackupFolderSelectionIntent.ChangeFolder
                 )
             }.isSuccess
-        } finally {
-            folderSavesInFlight--
-            folderSaveGeneration++
         }
         if (!saveSucceeded) {
             _events.send(
@@ -246,6 +242,18 @@ class BackupSettingsViewModel @Inject constructor(
             repository.updateBackupFolderAccessState(
                 BackupFolderSelectionPolicy.accessStateFor(hasAccess)
             )
+        }
+    }
+
+    /** Marks [block] as a possible folder save, so a resume check running across it drops its answer. */
+    private inline fun <T> trackingFolderSave(block: () -> T): T {
+        folderSaveGeneration++
+        folderSavesInFlight++
+        try {
+            return block()
+        } finally {
+            folderSavesInFlight--
+            folderSaveGeneration++
         }
     }
 

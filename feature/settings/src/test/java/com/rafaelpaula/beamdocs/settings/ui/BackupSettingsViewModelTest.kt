@@ -43,6 +43,7 @@ import org.junit.Test
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
@@ -612,6 +613,58 @@ class BackupSettingsViewModelTest {
                 advanceUntilIdle()
                 verify(backupRepository).validateBackupFolderAccess(any())
                 pickForCreate(viewModel, pickedFolder())
+                previousFolderAnswer.complete(false)
+                advanceUntilIdle()
+
+                verify(repository, never()).updateBackupFolderAccessState(any())
+            }
+        }
+
+    /** The restore preview saves a folder that holds backups, so it guards the resume check as well. */
+    @Test
+    fun `a resume check of the previous folder answering after a restore pick saved a new folder changes nothing`() =
+        runTestWithDispatcher {
+            mockStatic(android.net.Uri::class.java).use { uri ->
+                uri.`when`<android.net.Uri> { android.net.Uri.parse(any()) }.thenReturn(mock<android.net.Uri>())
+                backupSettingsFlow.value = previousFolderLost()
+                val previousFolderAnswer = CompletableDeferred<Boolean>()
+                backupRepository.stub {
+                    onBlocking { validateBackupFolderAccess(any()) } doSuspendableAnswer {
+                        previousFolderAnswer.await()
+                    }
+                    onBlocking { previewAutoRestore(any()) } doReturn listOf(
+                        AutoRestorePreview(
+                            selectedRef = TestAutoRestoreSelectedRef(
+                                sourceLabel = "2026-06",
+                                sourceType = RestoreBackupSourceType.AUTO,
+                                manifestIdentity = "auto_manifest_2026-06.json",
+                                backupUpdatedAt = 1000L,
+                                entryCount = 0
+                            ),
+                            restorableCount = 1,
+                            missingCount = 0,
+                            invalidCount = 0,
+                            conflictCount = 0,
+                            folderNames = emptyList()
+                        )
+                    )
+                }
+                repository.stub {
+                    onBlocking { saveBackupFolder(any(), any(), anyOrNull(), any()) } doSuspendableAnswer {
+                        backupSettingsFlow.value = newFolderSaved()
+                    }
+                }
+                val viewModel = createViewModel()
+                advanceUntilIdle()
+
+                viewModel.refreshBackupFolderAccess()
+                advanceUntilIdle()
+                verify(backupRepository).validateBackupFolderAccess(any())
+                val folder = pickedFolder()
+                grantFolderAccess(folder, displayName = "New")
+                viewModel.onBackupFolderPicked(folder, 3, BackupFolderSelectionIntent.RestoreAuto)
+                advanceUntilIdle()
+                verify(repository).saveBackupFolder(any(), any(), anyOrNull(), any())
                 previousFolderAnswer.complete(false)
                 advanceUntilIdle()
 
