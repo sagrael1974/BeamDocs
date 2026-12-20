@@ -109,7 +109,8 @@ class BackupPickerNoHandlerInstrumentedTest {
         val fixture = BackupScreenFixture().apply { settings = BackupSettings() }
         setScreen(fixture, hostState)
 
-        clickAction(string(R.string.backup_shared_folder_title))
+        // Since B1 the folder row's tonal action owns the tap, not the row.
+        clickAction(string(R.string.backup_choose_folder_action))
 
         composeRule.onAllNodesWithText(string(R.string.error_backup_folder_no_picker))
             .assertCountEquals(1)
