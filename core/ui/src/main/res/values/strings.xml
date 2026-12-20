@@ -568,7 +568,7 @@
     <string name="encrypted_backup_last_signature_skipped">· without the saved signature</string>
     <string name="encrypted_restore_action">Restore</string>
     <string name="encrypted_restore_password_title">Unlock backup</string>
-    <string name="encrypted_restore_password_body">Enter the password of this backup. Documents are added next to your current ones; no current document is overwritten. Then BeamDocs tries to recognise their text again.</string>
+    <string name="encrypted_restore_password_body">Enter the password of this backup. Documents are added next to your current ones; no current document is overwritten. Then BeamDocs tries to recognize their text again.</string>
     <string name="encrypted_restore_finished">Backup restored. Documents were added next to your current ones.</string>
     <string name="encrypted_restore_finished_with_issues">Backup restored with errors in some documents. Restored documents were added next to your current ones.</string>
     <string name="encrypted_restore_signature_kept_local">Backup restored. Documents were added next to your current ones. The saved signature on this device was kept.</string>

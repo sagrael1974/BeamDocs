@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.settings.ui.content
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -255,10 +258,27 @@ internal fun BackupActionButton(
             colors = backupTonalColors(),
             content = content
         )
-        BackupButtonKind.Outlined -> OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier, content = content)
+        // The outline is `outlineStrong`, 3:1 against the card in both modes (B3); Material's default is not.
+        BackupButtonKind.Outlined -> OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            border = if (enabled) {
+                BorderStroke(BeamUi.borderThin, settingsPalette().outlineStrong)
+            } else {
+                ButtonDefaults.outlinedButtonBorder(enabled = false)
+            },
+            content = content
+        )
     }
 }
 
+/**
+ * The automatic-save switch row. Its text lines up with the card's text column and so does its
+ * divider: the shared row insets its labels by space12 and its switch by space16, the card's text
+ * sits at space20 (B3). The switch sits at the end where the labels keep their longest word whole,
+ * under them otherwise and always at large text; the labels stay tappable (unchanged touch owners).
+ */
 @Composable
 internal fun BackupToggleRow(
     title: String,
@@ -267,23 +287,32 @@ internal fun BackupToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
-    GroupedSettingsRow(
-        icon = null,
-        title = title,
-        subtitle = subtitle,
-        // The subtitle is a status sentence, not a hint: at 200 % the lost-folder status needs four
-        // lines in every language but English, and the default three would end it in an ellipsis.
-        forceExpandedText = true,
-        trailing = GroupedRowTrailing(
-            content = {
-                BeamSwitch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange
-                )
-            }
-        ),
-        onClick = onClick
-    )
+    Column {
+        Box(modifier = Modifier.padding(start = BeamUi.space8, end = BeamUi.space4)) {
+            GroupedSettingsRow(
+                icon = null,
+                title = title,
+                subtitle = subtitle,
+                trailing = GroupedRowTrailing(
+                    content = {
+                        BeamSwitch(
+                            checked = checked,
+                            onCheckedChange = onCheckedChange
+                        )
+                    },
+                    besideFrom = switchRowBesideFrom(title, subtitle)
+                ),
+                forceExpandedText = largeFontScale(),
+                last = true,
+                onClick = onClick
+            )
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = BeamUi.space20),
+            thickness = BeamUi.borderHairline,
+            color = settingsPalette().borderSoft
+        )
+    }
 }
 
 @Composable

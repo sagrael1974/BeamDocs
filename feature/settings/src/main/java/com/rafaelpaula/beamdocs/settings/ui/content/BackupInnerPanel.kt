@@ -67,31 +67,63 @@ internal fun BackupFolderRow(
             atEnd = true,
             besideFrom = folderRowBesideFrom(title, subtitle, actionLabel)
         ),
+        forceExpandedText = largeFontScale(),
         last = true,
         iconDiscColor = BeamSurface.groupContainer
     )
 }
 
 /**
- * The row width from which the folder action fits beside the name: the action at its label's width
- * and the longest word of the name and of the folder line kept whole, measured in the current language
- * and font scale (B1: the Polish name fits beside the action at 412 dp, the German one does not).
+ * The row width from which the folder action fits beside the name: the action at its label's width,
+ * the name on ONE line and the longest word of the folder line kept whole, measured in the current
+ * language and font scale (B1, B3: Polish beside at 412 dp, under at 360 dp; German under at both).
  */
 @Composable
 private fun folderRowBesideFrom(title: String, subtitle: String, actionLabel: String): Dp {
-    val measurer = rememberTextMeasurer()
+    val actionStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val label = measuredTextWidth(actionLabel, actionStyle)
+    val padding = ButtonDefaults.ContentPadding
+    val action = label + padding.calculateLeftPadding(LayoutDirection.Ltr) + padding.calculateRightPadding(LayoutDirection.Ltr)
+    return groupedRowWidthFor(
+        labelsWidth = labelsWidthFor(title, subtitle, wholeTitle = true),
+        trailingWidth = maxOf(action, ButtonDefaults.MinWidth)
+    )
+}
+
+/**
+ * The row width from which a switch row without an icon keeps its labels beside the switch: the
+ * longest word of the title and of the status kept whole (B3). Below it the switch goes under them.
+ */
+@Composable
+internal fun switchRowBesideFrom(title: String, subtitle: String): Dp = groupedRowWidthFor(
+    labelsWidth = labelsWidthFor(title, subtitle, wholeTitle = false),
+    trailingWidth = BeamUi.settingsSwitchWidth,
+    leadingIcon = false
+)
+
+/** At large text (130 % and up) a trailing control always goes under the labels (B1-AC6). */
+@Composable
+internal fun largeFontScale(): Boolean =
+    BeamUi.adaptivePolicyFor(width = Dp.Infinity, fontScale = LocalDensity.current.fontScale).isLargeFontScale
+
+/** The width the grouped row's labels need: the title whole or its longest word, and the subtitle's longest word. */
+@Composable
+private fun labelsWidthFor(title: String, subtitle: String, wholeTitle: Boolean): Dp {
     val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     val subtitleStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
-    val actionStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
     return with(LocalDensity.current) {
-        fun longestWord(text: String, style: TextStyle) =
-            text.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width }.toDp()
-        val word = maxOf(longestWord(title, titleStyle), longestWord(subtitle, subtitleStyle))
-        val label = measurer.measure(actionLabel, actionStyle, softWrap = false).size.width.toDp()
-        val padding = ButtonDefaults.ContentPadding
-        val action = label + padding.calculateLeftPadding(LayoutDirection.Ltr) + padding.calculateRightPadding(LayoutDirection.Ltr)
-        groupedRowWidthFor(labelsWidth = word, trailingWidth = maxOf(action, ButtonDefaults.MinWidth))
+        fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false).size.width.toDp()
+        fun longestWord(text: String, style: TextStyle) = text.split(' ').maxOf { width(it, style) }
+        val titleWidth = if (wholeTitle) width(title, titleStyle) else longestWord(title, titleStyle)
+        maxOf(titleWidth, longestWord(subtitle, subtitleStyle))
     }
+}
+
+@Composable
+private fun measuredTextWidth(text: String, style: TextStyle): Dp {
+    val measurer = rememberTextMeasurer()
+    return with(LocalDensity.current) { measurer.measure(text, style, softWrap = false).size.width.toDp() }
 }
 
 /**

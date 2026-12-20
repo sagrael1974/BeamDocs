@@ -515,7 +515,7 @@
     <string name="restore_auto_updated_at">Ultimo salvataggio: %1$s</string>
     <string name="restore_auto_folders">Cartelle: %1$s</string>
     <string name="restore_auto_run">Importa</string>
-    <string name="restore_auto_running">Importazione</string>
+    <string name="restore_auto_running">Importazione in corso</string>
     <string name="restore_auto_finished">Importazione completata.</string>
     <string name="restore_auto_finished_with_issues">Importazione completata con PDF saltati o non riusciti.</string>
     <string name="restore_auto_follow_up_issues">Alcuni PDF importati non sono stati rimessi nella loro cartella, oppure non è stato possibile pianificare il riconoscimento del testo.</string>

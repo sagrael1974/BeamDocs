@@ -736,7 +736,7 @@
     <string name="backup_pdf_restore_action">Importar PDF desde la carpeta</string>
     <string name="backup_auto_initial_full_pending">Activado, pero aún no se han guardado todos los PDF.</string>
     <string name="encrypted_backup_create_action">Crear copia de seguridad</string>
-    <string name="encrypted_backup_password_title">Contraseña de la copia</string>
+    <string name="encrypted_backup_password_title">Establecer contraseña de la copia</string>
     <string name="encrypted_backup_password_body">La contraseña protege el archivo de la copia de seguridad. BeamDocs no puede recuperarla si la olvidas.</string>
     <string name="encrypted_backup_password_label">Contraseña</string>
     <string name="encrypted_backup_password_hint">Usa al menos 8 caracteres. Guárdala en un lugar seguro.</string>

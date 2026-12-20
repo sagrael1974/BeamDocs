@@ -805,6 +805,8 @@ object BeamUi {
     val settingsRowIconDisc = 44.dp
     /** Gap between the disc, the labels and the trailing part of a grouped Settings row. */
     val settingsGroupedRowGap = 14.dp
+    /** Material 3 switch width (its track); the backup switch row measures beside / under with it (B1, B3). */
+    val settingsSwitchWidth = 52.dp
     /** The round disc behind a Settings disclosure chevron (B1, the board's expand control). */
     val settingsDisclosureDisc = 48.dp
     val largeTextRowMinHeight = 88.dp

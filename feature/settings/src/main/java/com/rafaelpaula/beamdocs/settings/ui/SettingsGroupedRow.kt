@@ -84,6 +84,8 @@ internal data class GroupedRowTrailing(
      * The row width from which the row is not compact. Unspecified is the shared
      * `settingsCompactRowBreakpoint`. The backup panel's folder row passes what its own words need
      * ([groupedRowWidthFor]), so its action stays beside the name where it fits (B1, the board).
+     * A row that names it places [content] at its end from that width on even when the row itself
+     * stays the target ([atEnd] false): the backup switch row keeps its tappable labels (B1, B3).
      */
     val besideFrom: Dp = Dp.Unspecified
 ) {
@@ -217,12 +219,13 @@ internal fun GroupedSettingsRow(
 }
 
 /**
- * The width a grouped row with a leading icon needs to keep [labelsWidth] for its labels beside a
- * trailing control [trailingWidth] wide: the row's paddings, disc and gaps stay owned here.
+ * The width a grouped row needs to keep [labelsWidth] for its labels beside a trailing control
+ * [trailingWidth] wide, with or without a [leadingIcon]: the row's paddings, disc and gaps stay owned here.
  */
-internal fun groupedRowWidthFor(labelsWidth: Dp, trailingWidth: Dp): Dp =
-    BeamUi.space12 + BeamUi.settingsRowIconDisc + BeamUi.settingsGroupedRowGap * 2 +
-        labelsWidth + trailingWidth + BeamUi.space16
+internal fun groupedRowWidthFor(labelsWidth: Dp, trailingWidth: Dp, leadingIcon: Boolean = true): Dp {
+    val row = BeamUi.space12 + BeamUi.settingsGroupedRowGap + labelsWidth + trailingWidth + BeamUi.space16
+    return if (leadingIcon) row + BeamUi.settingsRowIconDisc + BeamUi.settingsGroupedRowGap else row
+}
 
 /** Where each part of a grouped row goes, once the width and the font scale are known. */
 private data class GroupedRowLayout(
@@ -251,7 +254,8 @@ private fun groupedRowLayoutFor(
 ): GroupedRowLayout {
     val largeRows = adaptivePolicy.useLargeTextRows
     val showLeadingIcon = hasIcon && !adaptivePolicy.isVeryLargeFontScale
-    val trailingAtEnd = trailing.content != null && trailing.atEnd && !largeRows && !compactRow
+    val endWhenRoom = trailing.atEnd || trailing.besideFrom.isSpecified
+    val trailingAtEnd = trailing.content != null && endWhenRoom && !largeRows && !compactRow
     val trailingBelowRow = trailing.content != null && !trailing.atEnd && largeRows
     val valueAtEnd = trailing.value != null && !largeRows && !compactRow
     return GroupedRowLayout(
