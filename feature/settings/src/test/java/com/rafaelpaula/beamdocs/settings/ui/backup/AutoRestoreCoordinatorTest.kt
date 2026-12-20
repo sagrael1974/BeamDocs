@@ -188,6 +188,56 @@ class AutoRestoreCoordinatorTest {
         newer.cancel()
     }
 
+    /*
+     * B1-AC4: "nothing found" ends at restore_auto_no_manifest on every path. The reader in
+     * :data:backup turns each cause (no manifest, an unreadable manifest, loose PDFs only, only a
+     * .bdbak, an unreadable folder) into one empty list (observed in ExternalPdfBackupReader), so
+     * the cases below pin the coordinator's answer to an empty or failed preview.
+     */
+    @Test
+    fun `nothing found after a folder pick says where to look`() = runTest {
+        whenever(backupRepository.previewAutoRestore(any())).thenReturn(emptyList())
+        val coordinator = coordinator(this)
+
+        coordinator.previewNow(URI, flags = 3, folderDisplayName = null)
+
+        assertEquals(listOf(error(R.string.restore_auto_no_manifest)), events)
+        assertEquals(AutoRestoreUiState(), coordinator.state.value)
+    }
+
+    @Test
+    fun `a folder that cannot be read says the same as one with nothing in it`() = runTest {
+        whenever(backupRepository.previewAutoRestore(any())).thenThrow(IllegalStateException("folder unreadable"))
+        val coordinator = coordinator(this)
+
+        coordinator.previewNow(URI, flags = 3, folderDisplayName = null)
+
+        assertEquals(listOf(error(R.string.restore_auto_no_manifest)), events)
+    }
+
+    @Test
+    fun `nothing found in the save folder without a picker says the same`() = runTest {
+        whenever(backupRepository.previewAutoRestore(any())).thenReturn(emptyList())
+        val coordinator = coordinator(this)
+
+        coordinator.preview(URI, flags = 0)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf(error(R.string.restore_auto_no_manifest)), events)
+    }
+
+    @Test
+    fun `a restore that finds the files gone at run time says the same`() = runTest {
+        whenever(backupRepository.runAutoRestore(any()))
+            .thenReturn(AutoRestoreResult(0, 3, 0, AutoRestoreErrorType.NO_MANIFEST))
+
+        runWith(entryCount = 3)
+
+        assertEquals(listOf(message(R.string.restore_auto_no_manifest)), events)
+    }
+
+    private fun error(res: Int): BackupSettingsEvent = BackupSettingsEvent.ShowError(res)
+
     private fun TestScope.runWith(entryCount: Int): AutoRestoreCoordinator {
         val coordinator = coordinator(this)
         coordinator.select(selectedRef(entryCount))
