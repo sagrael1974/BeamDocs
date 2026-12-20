@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.settings.ui.content
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,10 +11,15 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,10 +30,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
 import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPalette
+import com.rafaelpaula.beamdocs.settings.ui.SettingsSectionCard
 import com.rafaelpaula.beamdocs.settings.ui.components.SettingsDisclosureToggle
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
@@ -37,7 +47,8 @@ internal data class BackupSectionDisclosure(
 )
 
 /**
- * One backup section: a heading with its optional rank marker, an explanation, and the rows.
+ * One backup section on its own card: a heading with its optional rank marker, an explanation, and
+ * the rows. The card is the shared Settings group card (Options in B, B1).
  *
  * At large font scales the recommended marker stacks under the title instead of competing with it
  * for the same line, because neither the Polish nor the German marker fits beside a wrapped title.
@@ -54,7 +65,22 @@ internal fun BackupSettingsSection(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val palette = settingsPalette()
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    SettingsSectionCard {
+        BackupSettingsSectionBody(title, description, recommended, sectionLabel, disclosure, palette, content)
+    }
+}
+
+@Composable
+private fun BackupSettingsSectionBody(
+    title: String,
+    description: String,
+    recommended: String?,
+    sectionLabel: String?,
+    disclosure: BackupSectionDisclosure?,
+    palette: SettingsPalette,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(vertical = BeamUi.space12)) {
         val adaptivePolicy = BeamUi.adaptivePolicyFor(
             width = maxWidth,
             fontScale = LocalDensity.current.fontScale
@@ -68,6 +94,7 @@ internal fun BackupSettingsSection(
                 SettingsDisclosureToggle(
                     expanded = disclosure.expanded,
                     onToggle = disclosure.onToggle,
+                    chevronOnDisc = true,
                     // The toggle insets its label by space4, so the title lines up with the rows.
                     modifier = Modifier.padding(horizontal = BeamUi.space16)
                 ) {
@@ -123,8 +150,8 @@ private fun BackupSectionTitle(
     Text(
         text = title,
         modifier = modifier,
-        style = MaterialTheme.typography.titleSmall,
-        color = palette.textSub,
+        style = BeamType.sectionHeader,
+        color = palette.text,
         fontWeight = FontWeight.Bold
     )
 }
@@ -150,14 +177,20 @@ private fun BackupSectionRecommended(
     recommended: String,
     palette: SettingsPalette
 ) {
-    Text(
-        text = recommended,
-        style = MaterialTheme.typography.labelMedium,
-        color = palette.primaryLabel,
-        fontWeight = FontWeight.Bold,
-        maxLines = 2,
-        textAlign = TextAlign.End
-    )
+    Surface(
+        shape = RoundedCornerShape(BeamRadius.compactAction),
+        color = palette.primaryCont,
+        contentColor = palette.onPrimaryCont
+    ) {
+        Text(
+            text = recommended,
+            modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = BeamUi.space4),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            textAlign = TextAlign.Center
+        )
+    }
 }
 
 /** A read-only line: what the last run of this flow did. Never a control, so never clickable. */
@@ -184,19 +217,21 @@ internal fun BackupStatusRow(
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
-            color = palette.textMuted,
-            maxLines = 4,
-            overflow = TextOverflow.Clip
+            color = palette.textMuted
+            // No line limit: a status sentence is never cut (B1-AC6: the lost-folder status needs five lines at 200 %).
         )
     }
 }
 
+/** Filled for the one action the screen recommends, tonal for its pair, outlined for the PDF files. */
+internal enum class BackupButtonKind { Filled, Tonal, Outlined }
+
 @Composable
 internal fun BackupActionButton(
     label: String,
-    icon: ImageVector,
+    icon: ImageVector?,
+    kind: BackupButtonKind,
     enabled: Boolean = true,
-    outlined: Boolean = false,
     onClick: () -> Unit
 ) {
     val modifier = Modifier
@@ -204,7 +239,9 @@ internal fun BackupActionButton(
         .heightIn(min = BeamUi.buttonHeight)
         .padding(horizontal = BeamUi.space20)
     val content: @Composable RowScope.() -> Unit = {
-        Icon(imageVector = icon, contentDescription = null)
+        if (icon != null) {
+            Icon(imageVector = icon, contentDescription = null)
+        }
         Text(
             text = label,
             maxLines = 3,
@@ -212,13 +249,36 @@ internal fun BackupActionButton(
             textAlign = TextAlign.Center
         )
     }
-    if (outlined) {
-        OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier, content = content)
-    } else {
-        Button(onClick = onClick, enabled = enabled, modifier = modifier, content = content)
+    when (kind) {
+        BackupButtonKind.Filled -> Button(onClick = onClick, enabled = enabled, modifier = modifier, content = content)
+        BackupButtonKind.Tonal -> FilledTonalButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            colors = backupTonalColors(),
+            content = content
+        )
+        // The outline is `outlineStrong`, 3:1 against the card in both modes (B3); Material's default is not.
+        BackupButtonKind.Outlined -> OutlinedButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier,
+            border = if (enabled) {
+                BorderStroke(BeamUi.borderThin, settingsPalette().outlineStrong)
+            } else {
+                ButtonDefaults.outlinedButtonBorder(enabled = false)
+            },
+            content = content
+        )
     }
 }
 
+/**
+ * The automatic-save switch row. Its text lines up with the card's text column and so does its
+ * divider: the shared row insets its labels by space12 and its switch by space16, the card's text
+ * sits at space20 (B3). The switch sits at the end where the labels keep their longest word whole,
+ * under them otherwise and always at large text; the labels stay tappable (unchanged touch owners).
+ */
 @Composable
 internal fun BackupToggleRow(
     title: String,
@@ -227,51 +287,38 @@ internal fun BackupToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
-    GroupedSettingsRow(
-        icon = null,
-        title = title,
-        subtitle = subtitle,
-        // The subtitle is a status sentence, not a hint: at 200 % the lost-folder status needs four
-        // lines in every language but English, and the default three would end it in an ellipsis.
-        forceExpandedText = true,
-        trailing = GroupedRowTrailing(
-            content = {
-                BeamSwitch(
-                    checked = checked,
-                    onCheckedChange = onCheckedChange
-                )
-            }
-        ),
-        onClick = onClick
-    )
+    Column {
+        Box(modifier = Modifier.padding(start = BeamUi.space8, end = BeamUi.space4)) {
+            GroupedSettingsRow(
+                icon = null,
+                title = title,
+                subtitle = subtitle,
+                trailing = GroupedRowTrailing(
+                    content = {
+                        BeamSwitch(
+                            checked = checked,
+                            onCheckedChange = onCheckedChange
+                        )
+                    },
+                    besideFrom = switchRowBesideFrom(title, subtitle)
+                ),
+                forceExpandedText = largeFontScale(),
+                last = true,
+                onClick = onClick
+            )
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(horizontal = BeamUi.space20),
+            thickness = BeamUi.borderHairline,
+            color = settingsPalette().borderSoft
+        )
+    }
 }
 
 @Composable
-internal fun BackupFolderRow(
-    title: String,
-    subtitle: String,
-    actionLabel: String,
-    last: Boolean = false,
-    onClick: () -> Unit
-) {
-    val palette = settingsPalette()
-    GroupedSettingsRow(
-        icon = null,
-        title = title,
-        subtitle = subtitle,
-        trailing = GroupedRowTrailing(
-            content = {
-                Text(
-                    text = actionLabel,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = palette.primaryLabel,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        ),
-        last = last,
-        onClick = onClick
+internal fun backupTonalColors() = settingsPalette().let { palette ->
+    ButtonDefaults.filledTonalButtonColors(
+        containerColor = palette.primaryCont,
+        contentColor = palette.onPrimaryCont
     )
 }

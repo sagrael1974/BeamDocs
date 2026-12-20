@@ -56,8 +56,23 @@ internal fun backupFolderDisplayName(settings: BackupSettings): String =
     settings.folderDisplayName?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.backup_folder_display_fallback)
 
+/**
+ * The last PDF save, as "date · text" when its time is stored and as the text alone when it is not.
+ * A run in progress is never shown through this line, so it is never dated.
+ */
 @Composable
-internal fun backupLastOutcomeText(settings: BackupSettings): String =
+internal fun backupLastOutcomeText(settings: BackupSettings): String {
+    val text = backupLastOutcomeBody(settings)
+    val at = pdfLastOutcomeTimestamp(settings) ?: return text
+    return stringResource(R.string.backup_last_dated, formatBackupTimestamp(at), text)
+}
+
+/** The stored time of a finished PDF save; never one for a save that has not run. */
+internal fun pdfLastOutcomeTimestamp(settings: BackupSettings): Long? =
+    settings.lastOutcomeAt?.takeIf { settings.lastOutcome != BackupLastOutcomeState.NEVER_RUN }
+
+@Composable
+private fun backupLastOutcomeBody(settings: BackupSettings): String =
     when (settings.lastOutcome) {
         BackupLastOutcomeState.NEVER_RUN -> stringResource(R.string.backup_last_never)
         BackupLastOutcomeState.COMPLETED -> pluralStringResource(

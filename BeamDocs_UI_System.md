@@ -2513,6 +2513,40 @@ Settings:
   the switch owns the touch (D14, unchanged). Tests:
   `SettingsSwitchOwnershipTest` (JVM), `GroupedSettingsRowInstrumentedTest`
   and the P2 root tests.
+- **2026-12-20 (Options in B, B1; Rafael 2026-12-19 D3, D4):** the backup
+  screen is built as its board with the B1 words. Supersedes the backup screen
+  card order (two sections on the canvas, the Google Drive note below both)
+  and the folder row as a plain row with a text action. Each section is a
+  `SettingsSectionCard`. Card 1: title (`BeamType.sectionHeader`, `text`) with
+  the `Zalecane` badge (`primaryCont` / `onPrimaryCont`,
+  `BeamRadius.compactAction`), description, an inner panel
+  (the page role `MaterialTheme.colorScheme.background`, `BeamRadius.xl`)
+  holding the save folder row (the shared `GroupedSettingsRow` with the folder
+  icon and a tonal `primaryCont` action at the end that owns the tap; it moves
+  under the name when it does not fit beside it with the name on one line and
+  the longest word of the folder line whole, measured in the shown language and
+  font scale, or when the text is 130 % or larger; Rafael 2026-12-20 point 6),
+  the Google Drive note directly under it
+  (`textMuted`), a hairline and the last-backup row; then the filled create and
+  the tonal restore button (at least `buttonHeight`, labels up to three lines).
+  Card 2: label, disclosure title with its chevron on a
+  `settingsDisclosureDisc` round `groupInset` disc (decoration; the whole title
+  row stays the toggle), description, then the status or the controls. The
+  automatic-save switch row's text and divider sit on the card's text column;
+  the switch sits at the row end where the labels keep their longest word
+  whole, under them otherwise and at 130 % or larger, and the labels stay
+  tappable (Rafael 2026-12-20 point 5). Its buttons stay outlined, the outline
+  `outlineStrong` (3:1 on the card in both modes; point 7). On the panel the row's icon disc has the card fill
+  (`groupContainer`). Test: `SettingsBInstrumentedTest#ac4BackupPanelTone`,
+  `BackupScreenB1InstrumentedTest` (`ac1FolderActionBesideOrUnderAt100`,
+  `b3SwitchBesideAt100UnderAtLargeText`, `b3OutlinedButtonOutline`). **Terms table, a rule for every locale:** the screen, its entry
+  and the `.bdbak` file are "the backup" (PL "kopia zapasowa", EN / DE
+  "Backup"); the readable PDFs are "PDF files in folder"; the shared folder is
+  the "save folder"; bringing PDFs back is an import. A PDF-file text never
+  uses the locale's backup or restore word (two pointers away from the backup
+  excepted: `backup_pdf_copies_desc`, `restore_auto_no_manifest`), a status
+  value never repeats its row title, and exactly one action on the screen
+  restores. Test: `BackupSettingsCopyContractTest` (8-locale terms table).
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
   arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
   `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).

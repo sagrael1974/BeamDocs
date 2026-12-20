@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.isSpecified
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -76,9 +79,25 @@ internal data class GroupedRowTrailing(
     val value: String? = null,
     val content: (@Composable () -> Unit)? = null,
     /** A control placed at the end owns the tap, so the row around it must not also be clickable. */
-    val atEnd: Boolean = false
-)
+    val atEnd: Boolean = false,
+    /**
+     * The row width from which the row is not compact. Unspecified is the shared
+     * `settingsCompactRowBreakpoint`. The backup panel's folder row passes what its own words need
+     * ([groupedRowWidthFor]), so its action stays beside the name where it fits (B1, the board).
+     * A row that names it places [content] at its end from that width on even when the row itself
+     * stays the target ([atEnd] false): the backup switch row keeps its tappable labels (B1, B3).
+     */
+    val besideFrom: Dp = Dp.Unspecified
+) {
+    /** Below this row width the row is compact: [besideFrom] when given, else the shared breakpoint. */
+    val compactBelow: Dp
+        get() = if (besideFrom.isSpecified) besideFrom else BeamUi.settingsCompactRowBreakpoint
+}
 
+/**
+ * [iconDiscColor] is the icon disc's fill; unspecified is the group inset. A row on an inset panel
+ * passes the card fill.
+ */
 @Composable
 internal fun GroupedSettingsRow(
     icon: ImageVector?,
@@ -87,6 +106,7 @@ internal fun GroupedSettingsRow(
     trailing: GroupedRowTrailing = GroupedRowTrailing(),
     forceExpandedText: Boolean = false,
     last: Boolean = false,
+    iconDiscColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null
 ) {
     val palette = settingsPalette()
@@ -97,7 +117,7 @@ internal fun GroupedSettingsRow(
         )
         val layout = groupedRowLayoutFor(
             adaptivePolicy = adaptivePolicy,
-            compactRow = maxWidth < BeamUi.settingsCompactRowBreakpoint || forceExpandedText,
+            compactRow = maxWidth < trailing.compactBelow || forceExpandedText,
             hasIcon = icon != null,
             trailing = trailing,
             clickable = onClick != null
@@ -139,7 +159,7 @@ internal fun GroupedSettingsRow(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.settingsGroupedRowGap)
                 ) {
                     icon?.takeIf { layout.showLeadingIcon }?.let { leadingIcon ->
-                        GroupedRowLeadingIcon(icon = leadingIcon)
+                        GroupedRowLeadingIcon(icon = leadingIcon, discColor = iconDiscColor)
                     }
                     GroupedRowLabels(
                         title = title,
@@ -198,6 +218,15 @@ internal fun GroupedSettingsRow(
     }
 }
 
+/**
+ * The width a grouped row needs to keep [labelsWidth] for its labels beside a trailing control
+ * [trailingWidth] wide, with or without a [leadingIcon]: the row's paddings, disc and gaps stay owned here.
+ */
+internal fun groupedRowWidthFor(labelsWidth: Dp, trailingWidth: Dp, leadingIcon: Boolean = true): Dp {
+    val row = BeamUi.space12 + BeamUi.settingsGroupedRowGap + labelsWidth + trailingWidth + BeamUi.space16
+    return if (leadingIcon) row + BeamUi.settingsRowIconDisc + BeamUi.settingsGroupedRowGap else row
+}
+
 /** Where each part of a grouped row goes, once the width and the font scale are known. */
 private data class GroupedRowLayout(
     val minHeight: Dp,
@@ -225,7 +254,8 @@ private fun groupedRowLayoutFor(
 ): GroupedRowLayout {
     val largeRows = adaptivePolicy.useLargeTextRows
     val showLeadingIcon = hasIcon && !adaptivePolicy.isVeryLargeFontScale
-    val trailingAtEnd = trailing.content != null && trailing.atEnd && !largeRows && !compactRow
+    val endWhenRoom = trailing.atEnd || trailing.besideFrom.isSpecified
+    val trailingAtEnd = trailing.content != null && endWhenRoom && !largeRows && !compactRow
     val trailingBelowRow = trailing.content != null && !trailing.atEnd && largeRows
     val valueAtEnd = trailing.value != null && !largeRows && !compactRow
     return GroupedRowLayout(
@@ -251,14 +281,15 @@ private fun groupedRowLayoutFor(
 /**
  * The icon in a 44 dp disc (Options in B, P2). The disc is the group inset fill, one step off the
  * card in both modes, and the icon is `iconPrimary`: 15:1 on the disc in light, 14.7:1 in dark.
- * The disc is neutral for every row, so Smart naming does not borrow the Pro colours.
+ * The disc is neutral for every row, so Smart naming does not borrow the Pro colours. On the backup
+ * card's inset panel the disc takes the card fill instead (B1, the board), still one step off its ground.
  */
 @Composable
-private fun GroupedRowLeadingIcon(icon: ImageVector) {
+private fun GroupedRowLeadingIcon(icon: ImageVector, discColor: Color) {
     Box(
         modifier = Modifier
             .size(BeamUi.settingsRowIconDisc)
-            .background(color = BeamSurface.groupInset, shape = CircleShape),
+            .background(color = discColor.takeOrElse { BeamSurface.groupInset }, shape = CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(

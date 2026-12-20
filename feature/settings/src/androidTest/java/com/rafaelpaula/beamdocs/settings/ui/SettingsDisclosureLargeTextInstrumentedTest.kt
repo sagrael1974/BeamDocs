@@ -73,7 +73,8 @@ class SettingsDisclosureLargeTextInstrumentedTest(private val languageTag: Strin
             issuesText(),
             string(R.string.backup_android_folder_note)
         )
-        assertScrollsFullyIntoView(string(R.string.backup_android_folder_note))
+        // Since B1 the note sits under the folder in the first card; the last text is the collapsed status.
+        assertScrollsFullyIntoView(issuesText())
         assertLabelTap(string(R.string.backup_choose_folder_again), "folder")
         assertLabelTap(string(R.string.backup_beamdocs_create_action), "create")
         assertLabelTap(string(R.string.backup_beamdocs_restore_action), "restoreFile")
@@ -92,7 +93,7 @@ class SettingsDisclosureLargeTextInstrumentedTest(private val languageTag: Strin
             string(R.string.backup_pdf_restore_action),
             string(R.string.backup_android_folder_note)
         )
-        assertScrollsFullyIntoView(string(R.string.backup_android_folder_note))
+        assertScrollsFullyIntoView(string(R.string.backup_pdf_restore_action))
         assertLabelTap(string(R.string.backup_choose_folder_again), "folder")
         assertLabelTap(string(R.string.backup_pdf_auto_title), "auto:false")
         assertLabelTap(string(R.string.backup_auto_access_lost_enabled_desc), "auto:false")

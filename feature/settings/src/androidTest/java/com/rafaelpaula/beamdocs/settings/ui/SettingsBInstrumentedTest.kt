@@ -56,11 +56,11 @@ class SettingsBInstrumentedTest {
     /** [anchor] sits on the group card; [body] reads [body]'s colour. */
     private class Surface(
         val name: String, val title: Int, val anchor: Int, val body: Int,
-        val bodyRole: (Look) -> Int, val flat: Boolean = false, val disc: Int? = null, val show: @Composable (SettingsBScene) -> Unit
+        val bodyRole: (Look) -> Int, val flat: Boolean = false, val disc: Int? = null, val panel: Int? = null, val show: @Composable (SettingsBScene) -> Unit
     )
 
     private val root = Surface("root", R.string.options, R.string.settings_data_backup, R.string.settings_data_backup_desc, { it.textSub }, disc = R.string.settings_privacy_protection) { it.Root() }
-    private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_shared_folder_title, R.string.backup_beamdocs_desc, { it.textMuted }, flat = true) { it.Backup() }
+    private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_beamdocs_desc, R.string.backup_beamdocs_desc, { it.textMuted }, panel = R.string.backup_shared_folder_title) { it.Backup() }
     private val signature = Surface("signature", R.string.settings_my_signature, R.string.settings_my_signature_desc, R.string.settings_my_signature_desc, { it.textSub }) { it.Signature() }
     private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.textSub }, flat = true) { it.Privacy() }
     private val surfaces = listOf(root, backup, signature, privacy)
@@ -125,6 +125,54 @@ class SettingsBInstrumentedTest {
     @Test fun ac4IconsRoot() = icons(root, minimum = 10)
     @Test fun ac4IconsBackup() = icons(backup, minimum = 2)
     @Test fun ac4IconsSignature() = icons(signature, minimum = 1)
+
+    /**
+     * B2: the backup card's inner panel has the page fill and its disc the card fill (the board), in
+     * light and dark: the panel stays apart from the card, text on it meets 4.5:1 and the icon on the
+     * disc 3:1. The measured ratios go to `kopia-b-b2/panel-contrast.txt` in the app's files and to the log.
+     */
+    @Test fun ac4BackupPanelTone() {
+        open(backup)
+        val lines = mutableListOf<String>()
+        val low = mutableListOf<String>()
+        looks.forEach { look ->
+            inMode(look)
+            val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+            fun at(x: Float, y: Float) = image.getPixel(x.toInt(), y.toInt()) and 0xFFFFFF
+            val title = composeRule.onNode(hasText(scene.string(R.string.backup_shared_folder_title)) and HasTextLayout, useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val anchor = composeRule.onNode(hasText(scene.string(R.string.backup_beamdocs_desc)) and HasTextLayout, useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+            val panel = at(title.left - 3f, title.center.y)
+            val card = at(anchor.left - 3f, anchor.center.y)
+            val discX = title.left - (BeamUi.settingsGroupedRowGap.value + BeamUi.settingsRowIconDisc.value / 2f) * density
+            // In the disc's ring, clear of its 24 dp icon.
+            val disc = at(discX - 16f * density, title.bottom)
+            assertNear("${look.mode} panel is the page", look.page, panel)
+            assertNear("${look.mode} disc is the card", look.card, disc)
+            val reach = (BeamUi.iconLg.value / 2f) * density
+            var icon = 0.0
+            for (y in (title.top - reach).toInt()..(title.bottom + reach).toInt()) {
+                for (x in (discX - reach).toInt()..(discX + reach).toInt()) icon = maxOf(icon, ratio(at(x.toFloat(), y.toFloat()), disc))
+            }
+            val texts = listOf("text" to look.text, "textSub" to look.textSub, "textMuted" to look.textMuted) +
+                listOf(R.string.backup_shared_folder_title, R.string.backup_android_folder_note, R.string.backup_beamdocs_last_title)
+                    .map { id -> "on panel '${id}'" to scene.textColor(scene.string(id)) }
+            val panelVsCard = ratio(panel, card)
+            lines += "${look.mode} panel ${"%06X".format(panel)} card ${"%06X".format(card)} disc ${"%06X".format(disc)} panel/card ${"%.2f".format(panelVsCard)} icon/disc ${"%.2f".format(icon)}"
+            if (panelVsCard < 1.05) low += "${look.mode} panel/card ${"%.2f".format(panelVsCard)}"
+            if (icon < 3.0) low += "${look.mode} icon/disc ${"%.2f".format(icon)}"
+            texts.forEach { (name, color) ->
+                val r = ratio(color, panel)
+                lines += "${look.mode} $name ${"%06X".format(color)} on panel = ${"%.2f".format(r)}"
+                if (r < 4.5) low += "${look.mode} $name ${"%.2f".format(r)}"
+            }
+        }
+        lines.forEach { Log.i(TAG, "panel $it") }
+        File(composeRule.activity.getExternalFilesDir(null), "kopia-b-b2").apply { mkdirs() }
+            .resolve("panel-contrast.txt").writeText(lines.joinToString("\n"))
+        assertTrue("panel contrast: $low", low.isEmpty())
+    }
     @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 1)
 
     /**
@@ -147,6 +195,10 @@ class SettingsBInstrumentedTest {
                 val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 val x = title.left - (BeamUi.settingsGroupedRowGap.value + BeamUi.settingsRowIconDisc.value / 2f) * density
                 image.getPixel(x.toInt(), (title.center.y + 17f * density).toInt()) and 0xFFFFFF
+            }) + listOfNotNull(surface.panel?.let { anchor ->
+                // B1: the backup card's inner panel is a surface; its row discs take the card fill (the board).
+                val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                image.getPixel((title.left - 3f).toInt(), title.center.y.toInt()) and 0xFFFFFF
             })
             val ink = BooleanArray(w * h) { i -> surfaces.all { far(px[i] and 0xFFFFFF, it) } }
             composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->

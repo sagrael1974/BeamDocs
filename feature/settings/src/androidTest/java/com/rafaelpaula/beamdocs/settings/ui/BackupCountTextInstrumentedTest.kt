@@ -21,13 +21,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Backup screen's last-run lines name their counts in the word form each language needs. The
- * expected sentences are written out here, not read from resources, so a wrong plural form or a
- * plural picked by the wrong count fails the test.
+ * B1-AC3: the Backup screen's status values on fixed data and a fixed time, in Polish, English,
+ * German and French. The expected sentences are written out here, not read from resources, so a
+ * wrong plural form, a plural picked by the wrong count or a lost date fails the test. The date is
+ * the app's own formatter (`formatBackupTimestamp`), never a typed literal: JDK and API versions
+ * format some locales differently. French no-break spaces are compared as spaces.
  *
- * French takes the singular for 0, so its "one" text must still show the number. In the encrypted
- * line the form follows the saved documents, never the skipped ones: the cases pair 1 with 4 and 4
- * with 1 to tell the two counts apart.
+ * In the backup line the form follows the saved documents, never the skipped ones. The PDF line
+ * reads "date · text" when the time of a finished save is stored and the text alone when it is not;
+ * a run in progress is never dated (BackupScreenB1InstrumentedTest, on the screen).
  */
 @RunWith(AndroidJUnit4::class)
 class BackupCountTextInstrumentedTest {
@@ -36,6 +38,24 @@ class BackupCountTextInstrumentedTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private class Scene(val locale: Locale, val line: @Composable (BackupSettings) -> String)
+
+    /** The expected texts of one language; [completed] is for 1, 2 and 5. */
+    private class Pdf(
+        val locale: Locale,
+        val never: String,
+        val completed: List<String>,
+        val withIssues: String,
+        val failed: String
+    )
+
+    private class Encrypted(
+        val locale: Locale,
+        val never: String,
+        val saved: List<String>,
+        val savedFourSkippedOne: String,
+        val signatureNotIncluded: String,
+        val failed: String
+    )
 
     private var scene by mutableStateOf<Scene?>(null)
     private var settings by mutableStateOf(BackupSettings())
@@ -52,76 +72,66 @@ class BackupCountTextInstrumentedTest {
     }
 
     @Test
-    fun pdfCopiesLineDeclinesTheCopiedCount() {
-        expectPdfCopies(
-            POLISH,
-            0 to "Zakończono: skopiowano 0 PDF-ów",
-            1 to "Zakończono: skopiowano 1 PDF",
-            2 to "Zakończono: skopiowano 2 PDF-y",
-            5 to "Zakończono: skopiowano 5 PDF-ów",
-            22 to "Zakończono: skopiowano 22 PDF-y"
-        )
-    }
-
-    @Test
-    fun pdfCopiesLineInEnglishGermanAndFrench() {
-        expectPdfCopies(Locale.ENGLISH, 0 to "Completed: 0 PDFs copied", 1 to "Completed: 1 PDF copied")
-        expectPdfCopies(Locale.GERMAN, 1 to "Abgeschlossen: 1 PDF kopiert", 5 to "Abgeschlossen: 5 PDFs kopiert")
-        expectPdfCopies(Locale.FRENCH, 0 to "Terminée : 0 PDF copié", 2 to "Terminée : 2 PDF copiés")
-    }
-
-    @Test
-    fun encryptedLineDeclinesTheSavedDocumentCount() {
-        expectEncrypted(
-            POLISH,
-            Triple(1, 0, "Ostatnia kopia: $AT_TEXT, 1 dokument."),
-            Triple(2, 0, "Ostatnia kopia: $AT_TEXT, 2 dokumenty."),
-            Triple(5, 0, "Ostatnia kopia: $AT_TEXT, 5 dokumentów."),
-            Triple(1, 4, "Ostatnia kopia: $AT_TEXT, 1 dokument, pominięte: 4."),
-            Triple(4, 1, "Ostatnia kopia: $AT_TEXT, 4 dokumenty, pominięte: 1.")
-        )
-    }
-
-    @Test
-    fun encryptedLineInEnglishAndGermanSaysOneDocument() {
-        expectEncrypted(
-            Locale.ENGLISH,
-            Triple(1, 0, "Last backup: $AT_TEXT, 1 document."),
-            Triple(1, 3, "Last backup: $AT_TEXT, 1 document, 3 skipped."),
-            Triple(3, 1, "Last backup: $AT_TEXT, 3 documents, 1 skipped.")
-        )
-        expectEncrypted(
-            Locale.GERMAN,
-            Triple(1, 0, "Letzte Kopie: $AT_TEXT, 1 Dokument."),
-            Triple(2, 1, "Letzte Kopie: $AT_TEXT, 2 Dokumente, 1 übersprungen.")
-        )
-    }
-
-    private fun expectPdfCopies(locale: Locale, vararg cases: Pair<Int, String>) {
-        show(Scene(locale) { backupLastOutcomeText(it) })
-        cases.forEach { (copied, expected) ->
-            val state = BackupSettings(lastOutcome = BackupLastOutcomeState.COMPLETED, lastExportedCount = copied)
-            assertEquals("$locale, $copied copied", expected, textFor(state))
-        }
-    }
-
-    private fun expectEncrypted(locale: Locale, vararg cases: Triple<Int, Int, String>) {
-        show(Scene(locale) { encryptedBackupLastRunText(it) })
-        cases.forEach { (saved, skipped, expected) ->
-            val outcome = if (skipped > 0) {
-                BackupLastOutcomeState.COMPLETED_WITH_ISSUES
-            } else {
-                BackupLastOutcomeState.COMPLETED
+    fun pdfStatusValuesUndatedAndDated() {
+        PDF.forEach { expected ->
+            show(Scene(expected.locale) { backupLastOutcomeText(it) })
+            val tag = expected.locale.toLanguageTag()
+            assertText("$tag never", expected.never, BackupSettings())
+            assertText("$tag never with a stored time", expected.never, BackupSettings(lastOutcomeAt = AT))
+            listOf(1, 2, 5).forEachIndexed { index, count ->
+                val state = BackupSettings(lastOutcome = BackupLastOutcomeState.COMPLETED, lastExportedCount = count)
+                assertText("$tag completed $count", expected.completed[index], state)
+                assertText("$tag completed $count dated", "$AT_TEXT · ${expected.completed[index]}", state.copy(lastOutcomeAt = AT))
             }
-            val state = BackupSettings(
-                encryptedLastOutcome = outcome,
-                encryptedLastOutcomeAt = AT,
-                encryptedLastExportedCount = saved,
-                encryptedLastSkippedCount = skipped
+            val issues = BackupSettings(
+                lastOutcome = BackupLastOutcomeState.COMPLETED_WITH_ISSUES,
+                lastExportedCount = BACKUP_EXPORTED,
+                lastSkippedCount = BACKUP_SKIPPED,
+                lastFailedCount = BACKUP_FAILED
             )
-            assertEquals("$locale, $saved saved, $skipped skipped", expected, textFor(state))
+            assertText("$tag with issues", expected.withIssues, issues)
+            assertText("$tag with issues dated", "$AT_TEXT · ${expected.withIssues}", issues.copy(lastOutcomeAt = AT))
+            val failed = BackupSettings(lastOutcome = BackupLastOutcomeState.FAILED)
+            assertText("$tag failed", expected.failed, failed)
+            assertText("$tag failed dated", "$AT_TEXT · ${expected.failed}", failed.copy(lastOutcomeAt = AT))
         }
     }
+
+    @Test
+    fun backupStatusValuesFollowTheSavedDocumentCount() {
+        ENCRYPTED.forEach { expected ->
+            show(Scene(expected.locale) { encryptedBackupLastRunText(it) })
+            val tag = expected.locale.toLanguageTag()
+            assertText("$tag never", expected.never, BackupSettings())
+            listOf(1, 2, 5).forEachIndexed { index, count ->
+                assertText("$tag saved $count", expected.saved[index], encrypted(BackupLastOutcomeState.COMPLETED, count, 0))
+            }
+            assertText(
+                "$tag saved 4 skipped 1",
+                expected.savedFourSkippedOne,
+                encrypted(BackupLastOutcomeState.COMPLETED_WITH_ISSUES, 4, 1)
+            )
+            assertText(
+                "$tag signature not included",
+                expected.signatureNotIncluded,
+                encrypted(BackupLastOutcomeState.COMPLETED_WITH_ISSUES, 64, 0).copy(encryptedLastSignatureSkipped = true)
+            )
+            assertText("$tag failed", expected.failed, encrypted(BackupLastOutcomeState.FAILED, 0, 0))
+        }
+    }
+
+    private fun encrypted(outcome: BackupLastOutcomeState, saved: Int, skipped: Int) = BackupSettings(
+        encryptedLastOutcome = outcome,
+        encryptedLastOutcomeAt = AT,
+        encryptedLastExportedCount = saved,
+        encryptedLastSkippedCount = skipped
+    )
+
+    private fun assertText(label: String, expected: String, state: BackupSettings) {
+        assertEquals(label, expected.spaced(), textFor(state)?.spaced())
+    }
+
+    private fun String.spaced() = replace('\u00A0', ' ').replace('\u202F', ' ')
 
     private fun show(next: Scene) {
         composeRule.runOnIdle { scene = next }
@@ -141,5 +151,57 @@ class BackupCountTextInstrumentedTest {
         val POLISH: Locale = Locale.forLanguageTag("pl")
         const val AT = 1_764_000_000_000L
         val AT_TEXT: String = formatBackupTimestamp(AT)
+
+        val PDF = listOf(
+            Pdf(
+                POLISH, "Jeszcze nie zapisano", listOf("Zapisano 1 PDF", "Zapisano 2 PDF-y", "Zapisano 5 PDF-ów"),
+                "Zapisano 12, pominięto 3, błędów 2", "Nieudana próba"
+            ),
+            Pdf(
+                Locale.ENGLISH, "Not saved yet", listOf("Saved 1 PDF", "Saved 2 PDFs", "Saved 5 PDFs"),
+                "Saved 12, skipped 3, failed 2", "Failed attempt"
+            ),
+            Pdf(
+                Locale.GERMAN, "Noch nicht gespeichert",
+                listOf("1 PDF gespeichert", "2 PDFs gespeichert", "5 PDFs gespeichert"),
+                "12 gespeichert, 3 übersprungen, 2 fehlgeschlagen", "Fehlgeschlagener Versuch"
+            ),
+            Pdf(
+                Locale.FRENCH, "Pas encore enregistré",
+                listOf("1 PDF enregistré", "2 PDF enregistrés", "5 PDF enregistrés"),
+                "12 enregistrés, 3 ignorés, 2 en échec", "Tentative échouée"
+            )
+        )
+
+        val ENCRYPTED = listOf(
+            Encrypted(
+                POLISH, "Jeszcze nie utworzono",
+                listOf("$AT_TEXT · 1 dokument", "$AT_TEXT · 2 dokumenty", "$AT_TEXT · 5 dokumentów"),
+                "$AT_TEXT · 4 dokumenty, pominięte: 1",
+                "$AT_TEXT · 64 dokumenty · bez zapisanego podpisu",
+                "Nieudana próba · $AT_TEXT"
+            ),
+            Encrypted(
+                Locale.ENGLISH, "Not created yet",
+                listOf("$AT_TEXT · 1 document", "$AT_TEXT · 2 documents", "$AT_TEXT · 5 documents"),
+                "$AT_TEXT · 4 documents, 1 skipped",
+                "$AT_TEXT · 64 documents · without the saved signature",
+                "Failed attempt · $AT_TEXT"
+            ),
+            Encrypted(
+                Locale.GERMAN, "Noch nicht erstellt",
+                listOf("$AT_TEXT · 1 Dokument", "$AT_TEXT · 2 Dokumente", "$AT_TEXT · 5 Dokumente"),
+                "$AT_TEXT · 4 Dokumente, 1 übersprungen",
+                "$AT_TEXT · 64 Dokumente · ohne gespeicherte Unterschrift",
+                "Fehlgeschlagener Versuch · $AT_TEXT"
+            ),
+            Encrypted(
+                Locale.FRENCH, "Pas encore créée",
+                listOf("$AT_TEXT · 1 document", "$AT_TEXT · 2 documents", "$AT_TEXT · 5 documents"),
+                "$AT_TEXT · 4 documents, ignorés : 1",
+                "$AT_TEXT · 64 documents · sans la signature enregistrée",
+                "Tentative échouée · $AT_TEXT"
+            )
+        )
     }
 }

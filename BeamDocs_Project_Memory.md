@@ -1701,11 +1701,12 @@ Current product decisions:
 ### Backup and restore
 
 - Backup settings keep the PDF copies behind a disclosure as of 2026-09-13
-  (Design Slice 19). `Backup BeamDocs` (folder, last backup, the filled Create
-  and the outlined Restore) stays fully visible. Under `Zaawansowane`, the
-  `Kopie PDF do folderu` heading is a button with an expanded/collapsed state;
-  its explanation that these are readable copies, not the library backup, shows
-  in both states. Collapsed, the section still shows the automatic-copies status
+  (Design Slice 19). The backup card `Kopia biblioteki w jednym pliku` (save
+  folder with its Google Drive note, last backup, the filled Create and the
+  tonal Restore; words and order since B1, 2026-12-20) stays fully visible.
+  Under `Dodatkowo`, the `Pliki PDF w folderze` heading is a button with an
+  expanded/collapsed state; its explanation that these are plain PDF files, not
+  the backup, shows in both states. Collapsed, the section still shows the automatic-copies status
   in every case (no folder, first full copy still pending, on, off, and a lost
   folder, which says copies are not being made when they are switched on and
   how to enable them when they are off) and the last copy when it is running,
@@ -1719,8 +1720,9 @@ Current product decisions:
 - Current plaintext folder backup is compatibility-oriented and must not be
   expanded or marketed as secure backup. The secure backup format is
   `.bdbak`; default restore mode remains merge-as-new.
-- Backup settings now present `Backup BeamDocs` as the recommended recovery
-  path and `Kopie PDF do folderu` as an advanced readable-copy path. Both use
+- Backup settings present `Kopia biblioteki w jednym pliku` as the recommended
+  recovery path and `Pliki PDF w folderze` as an additional plain-PDF path
+  (words since B1, 2026-12-20; terms table in UI System -> Settings). Both use
   the shared backup folder; the screen also states the incomplete initial PDF
   copy state and calmly explains the Free-cap consequence after restore.
 - `.bdbak` restore commit is prepare-then-commit. Before Room commit, any
@@ -2972,7 +2974,8 @@ all eight locales are complete.
 
 Two copy decisions supersede the S2.2 canonization pass:
 
-- **Backup naming.** "Backup BeamDocs" is the section heading in
+- **Backup naming.** Superseded 2026-12-20 (Options in B, B1): one word per
+  thing, terms table in UI System -> Settings. Before: "Backup BeamDocs" is the section heading in
   Settings, and only that. The controls and messages inside the section say
   plain "backup": repeating the product name under its own heading adds
   nothing. The name is kept where it works -- the section title, which
