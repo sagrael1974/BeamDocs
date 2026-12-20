@@ -56,11 +56,11 @@ class SettingsBInstrumentedTest {
     /** [anchor] sits on the group card; [body] reads [body]'s colour. */
     private class Surface(
         val name: String, val title: Int, val anchor: Int, val body: Int,
-        val bodyRole: (Look) -> Int, val flat: Boolean = false, val disc: Int? = null, val show: @Composable (SettingsBScene) -> Unit
+        val bodyRole: (Look) -> Int, val flat: Boolean = false, val disc: Int? = null, val panel: Int? = null, val show: @Composable (SettingsBScene) -> Unit
     )
 
     private val root = Surface("root", R.string.options, R.string.settings_data_backup, R.string.settings_data_backup_desc, { it.textSub }, disc = R.string.settings_privacy_protection) { it.Root() }
-    private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_shared_folder_title, R.string.backup_beamdocs_desc, { it.textMuted }, flat = true) { it.Backup() }
+    private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_beamdocs_desc, R.string.backup_beamdocs_desc, { it.textMuted }, panel = R.string.backup_shared_folder_title) { it.Backup() }
     private val signature = Surface("signature", R.string.settings_my_signature, R.string.settings_my_signature_desc, R.string.settings_my_signature_desc, { it.textSub }) { it.Signature() }
     private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.textSub }, flat = true) { it.Privacy() }
     private val surfaces = listOf(root, backup, signature, privacy)
@@ -147,6 +147,10 @@ class SettingsBInstrumentedTest {
                 val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 val x = title.left - (BeamUi.settingsGroupedRowGap.value + BeamUi.settingsRowIconDisc.value / 2f) * density
                 image.getPixel(x.toInt(), (title.center.y + 17f * density).toInt()) and 0xFFFFFF
+            }) + listOfNotNull(surface.panel?.let { anchor ->
+                // B1: the backup card's inner panel is a surface; its row discs take the card fill (the board).
+                val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                image.getPixel((title.left - 3f).toInt(), title.center.y.toInt()) and 0xFFFFFF
             })
             val ink = BooleanArray(w * h) { i -> surfaces.all { far(px[i] and 0xFFFFFF, it) } }
             composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->

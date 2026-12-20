@@ -108,13 +108,14 @@ internal fun backupSettingsWithIssues(): BackupSettings = configuredBackupSettin
 )
 
 internal const val BACKUP_TREE = "content://com.android.externalstorage.documents/tree/primary%3ABackup"
-internal const val BACKUP_FOLDER = "Backup"
+/** Synthetic; never a word the screen itself shows ("Backup" is the EN and DE screen title since B1). */
+internal const val BACKUP_FOLDER = "Skany"
 internal const val BACKUP_EXPORTED = 12
 internal const val BACKUP_SKIPPED = 3
 internal const val BACKUP_FAILED = 2
 
-/** Encrypted section, PDF copies, safety note. A text walk over them fails if one is never seen. */
-internal const val BACKUP_LIST_ITEMS = 3
+/** Backup card (with the folder and its note), PDF files card (B1). A text walk over them fails if one is never seen. */
+internal const val BACKUP_LIST_ITEMS = 2
 
 internal val HasTextLayout = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
 

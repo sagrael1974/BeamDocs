@@ -8,6 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -87,6 +89,8 @@ internal fun GroupedSettingsRow(
     trailing: GroupedRowTrailing = GroupedRowTrailing(),
     forceExpandedText: Boolean = false,
     last: Boolean = false,
+    /** The icon disc's fill; unspecified is the group inset. A row on an inset panel passes the card fill. */
+    iconDiscColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null
 ) {
     val palette = settingsPalette()
@@ -139,7 +143,7 @@ internal fun GroupedSettingsRow(
                     horizontalArrangement = Arrangement.spacedBy(BeamUi.settingsGroupedRowGap)
                 ) {
                     icon?.takeIf { layout.showLeadingIcon }?.let { leadingIcon ->
-                        GroupedRowLeadingIcon(icon = leadingIcon)
+                        GroupedRowLeadingIcon(icon = leadingIcon, discColor = iconDiscColor)
                     }
                     GroupedRowLabels(
                         title = title,
@@ -251,14 +255,15 @@ private fun groupedRowLayoutFor(
 /**
  * The icon in a 44 dp disc (Options in B, P2). The disc is the group inset fill, one step off the
  * card in both modes, and the icon is `iconPrimary`: 15:1 on the disc in light, 14.7:1 in dark.
- * The disc is neutral for every row, so Smart naming does not borrow the Pro colours.
+ * The disc is neutral for every row, so Smart naming does not borrow the Pro colours. On the backup
+ * card's inset panel the disc takes the card fill instead (B1, the board), still one step off its ground.
  */
 @Composable
-private fun GroupedRowLeadingIcon(icon: ImageVector) {
+private fun GroupedRowLeadingIcon(icon: ImageVector, discColor: Color) {
     Box(
         modifier = Modifier
             .size(BeamUi.settingsRowIconDisc)
-            .background(color = BeamSurface.groupInset, shape = CircleShape),
+            .background(color = discColor.takeOrElse { BeamSurface.groupInset }, shape = CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(

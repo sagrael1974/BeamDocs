@@ -216,9 +216,8 @@ internal fun BackupStatusRow(
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
-            color = palette.textMuted,
-            maxLines = 4,
-            overflow = TextOverflow.Clip
+            color = palette.textMuted
+            // No line limit: a status sentence is never cut (B1-AC6: the lost-folder status needs five lines at 200 %).
         )
     }
 }
@@ -323,7 +322,8 @@ internal fun BackupFolderRow(
             },
             atEnd = true
         ),
-        last = true
+        last = true,
+        iconDiscColor = BeamSurface.groupContainer
     )
 }
 

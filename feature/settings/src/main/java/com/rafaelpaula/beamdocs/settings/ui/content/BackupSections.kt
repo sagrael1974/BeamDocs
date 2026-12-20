@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.settings.BackupSettings
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.BackupEncryptedBinding
 import com.rafaelpaula.beamdocs.settings.ui.BackupPdfCopiesBinding
@@ -54,7 +55,8 @@ internal fun BackupEncryptedSection(
                 icon = BeamIcons.Backup,
                 title = stringResource(R.string.backup_beamdocs_last_title),
                 subtitle = encryptedBackupLastRunText(settings),
-                last = true
+                last = true,
+                iconDiscColor = BeamSurface.groupContainer
             )
         }
         BackupActionButton(
