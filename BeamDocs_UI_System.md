@@ -2513,6 +2513,30 @@ Settings:
   the switch owns the touch (D14, unchanged). Tests:
   `SettingsSwitchOwnershipTest` (JVM), `GroupedSettingsRowInstrumentedTest`
   and the P2 root tests.
+- **2026-12-20 (Options in B, B1; Rafael 2026-12-19 D3, D4):** the backup
+  screen is built as its board with the B1 words. Supersedes the backup screen
+  card order (two sections on the canvas, the Google Drive note below both)
+  and the folder row as a plain row with a text action. Each section is a
+  `SettingsSectionCard`. Card 1: title (`BeamType.sectionHeader`, `text`) with
+  the `Zalecane` badge (`primaryCont` / `onPrimaryCont`,
+  `BeamRadius.compactAction`), description, an inner panel
+  (`BeamSurface.groupInset`, `BeamRadius.xl`) holding the save folder row (the
+  shared `GroupedSettingsRow` with the folder icon and a tonal `primaryCont`
+  action at the end that owns the tap and moves under the name when the row is
+  compact or the text large), the Google Drive note directly under it
+  (`textMuted`), a hairline and the last-backup row; then the filled create and
+  the tonal restore button (at least `buttonHeight`, labels up to three lines).
+  Card 2: label, disclosure title, description, then the status or the
+  controls; its buttons stay outlined. Inside the inset panel the row's icon
+  disc has the panel colour (the shared row's disc role); the icon contrast is
+  unchanged. **Terms table, a rule for every locale:** the screen, its entry
+  and the `.bdbak` file are "the backup" (PL "kopia zapasowa", EN / DE
+  "Backup"); the readable PDFs are "PDF files in folder"; the shared folder is
+  the "save folder"; bringing PDFs back is an import. A PDF-file text never
+  uses the locale's backup or restore word (two pointers away from the backup
+  excepted: `backup_pdf_copies_desc`, `restore_auto_no_manifest`), a status
+  value never repeats its row title, and exactly one action on the screen
+  restores. Test: `BackupSettingsCopyContractTest` (8-locale terms table).
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
   arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
   `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).

@@ -70,8 +70,9 @@ recorded in their sections below with `supersedes 2026-11-28`:
   Free/Pro plan (First Launch / Welcome Value).
   *(withdrawn 2026-12-06: first run stays one screen, see First Launch /
   Welcome Value)*
-- Group 2: wrong-password error inside the restore dialog, tonal "Przywróć z
-  kopii", navy App Lock screen, spinner inside "Utwórz backup" (Settings).
+- Group 2: wrong-password error inside the restore dialog, tonal "Przywróć
+  kopię zapasową" (current since B1, 2026-12-20), navy App Lock screen, spinner
+  inside "Utwórz kopię zapasową" (Settings).
 
 Not superseded: routes, tab order, selected origin, Scan/import ownership, the
 full-screen search overlay and its Back behaviour (Back and ESC superseded
@@ -935,15 +936,38 @@ slices):**
   place for that result. The message text, the `WRONG_PASSWORD` /
   `DAMAGED_ARCHIVE` / invalid-archive split and the guarantee that the library
   is unchanged stay as in Encrypted backup (.bdbak).
-- `Przywróć z kopii` is a tonal button, not a filled one; creating a backup
-  stays the filled primary action.
-- Backup creation shows no progress bar: a spinner inside the `Utwórz backup`
+- `Przywróć kopię zapasową` is a tonal button, not a filled one; creating a
+  backup stays the filled primary action. **Current since 2026-12-20 (B1).**
+- Backup creation shows no progress bar: a spinner inside the `Utwórz kopię zapasową`
   button while it runs, the button keeps its colour, and the fields and
   `Anuluj` are disabled. A percentage bar comes back only if a device
   measurement shows a backup over 10 s.
 - The App Lock screen uses the navy `#0B1640` background of the splash. Only
   its look changes: the App Lock policy, what is composed under it and the
   secure-window rules are unchanged.
+
+**2026-12-20 (Options in B, B1; Rafael 2026-12-19 D3, D4; 2026-12-20 „Buduj
+B1”) - backup screen words and order (current):** the screen `Kopia zapasowa`
+is two cards. Card 1, `Kopia biblioteki w jednym pliku` with the `Zalecane`
+badge: the description, then an inner panel with the save folder row
+(`Folder zapisu`, the folder name and the action `Wybierz` / `Zmień folder` /
+`Wybierz ponownie`), the Google Drive note directly under that row (it is about
+the folder) and `Ostatnia kopia zapasowa` with a value such as „19 gru 2026,
+14:05 · 64 dokumenty”; then the filled `Utwórz kopię zapasową` and the tonal
+`Przywróć kopię zapasową`. Card 2, `Dodatkowo` / `Pliki PDF w folderze`, keeps
+the disclosure rules of Project Memory (Backup and restore): collapsed it shows
+the automatic status; expanded `Zapisuj PDF-y automatycznie`, `Ostatni zapis
+PDF` (as "date · text" when the time of the last save is stored, the text alone
+without one), `Zapisz PDF-y teraz` and `Importuj PDF-y z folderu`. One word per
+thing in every locale: the backup is the password-protected `.bdbak` file, the
+readable PDFs are "pliki PDF w folderze", the shared folder is the save folder
+("folder zapisu"), bringing PDFs back is an import; only `Przywróć kopię
+zapasową` says "Przywróć" on the screen. When the import finds nothing to bring
+back, the message says where to look (a folder with the `BeamDocs` subfolder)
+and names the restore button for a `.bdbak`. Restored and imported documents
+are added beside the current ones; nothing is overwritten. Words and order
+only: every callback, enabled condition, both dialogs, the import sheet and the
+folder picker behave as before.
 
 ### Folders -> Dokumenty
 
