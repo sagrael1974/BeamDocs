@@ -16,6 +16,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onRoot
@@ -33,6 +34,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.ui.content.formatBackupTimestamp
 import java.io.File
 import java.util.Locale
+import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -100,9 +102,10 @@ class BackupScreenB1InstrumentedTest {
     }
 
     /**
-     * B2: at 100 % on 412 and 360 dp, in Polish and German, the folder action sits beside the name or
-     * under it, never over it, and the name is never broken inside a word to make room for it.
-     * Measured on D2: Polish beside at 412 dp, German under (its one-word name does not fit beside).
+     * B2, B3: at 100 % on 412 and 360 dp, in Polish and German, the folder action sits beside the name
+     * only when the title fits on one line next to it, else under it; never over it, and the name is
+     * never broken inside a word. Expected (Rafael 2026-12-20, point 6): Polish beside at 412 dp and
+     * under at 360 dp, German under at both.
      */
     @Test fun ac1FolderActionBesideOrUnderAt100() {
         scene.fixture.settings = ac7State()
@@ -110,6 +113,7 @@ class BackupScreenB1InstrumentedTest {
         scene.widthDp = 412
         scene.show { scene.Backup() }
         val wrong = mutableListOf<String>()
+        val expectedBeside = mapOf("pl 412" to true, "pl 360" to false, "de 412" to false, "de 360" to false)
         listOf("pl", "de").forEach { tag ->
             listOf(412, 360).forEach { width ->
                 scene.update { scene.localeTag = tag; scene.widthDp = width }
@@ -124,9 +128,92 @@ class BackupScreenB1InstrumentedTest {
                 val broken = nameNode.brokenInsideAWord()
                 Log.i(TAG, "ac1 placement $tag $width dp: ${if (beside) "beside" else if (under) "under" else "OVER"}, name ${name.width / density} x ${name.height / density} dp, broken word $broken, action ${action.width / density} dp")
                 if (!(beside || under) || broken) wrong += "$tag $width dp beside $beside under $under broken $broken"
+                if (beside != expectedBeside.getValue("$tag $width")) wrong += "$tag $width dp beside $beside, expected ${expectedBeside["$tag $width"]}"
             }
         }
         assertTrue("folder action placement at 100 %: $wrong", wrong.isEmpty())
+    }
+
+    /**
+     * B3 (point 5): expanded, the automatic-save switch sits at the end beside its labels at 100 % on
+     * 412 and 360 dp in Polish and German, and under them at 150 and 200 %. Its title starts on the
+     * card's text column (the description above it and the last-save row below it).
+     */
+    @Test fun b3SwitchBesideAt100UnderAtLargeText() {
+        scene.fixture.settings = ac7State()
+        scene.localeTag = "pl"
+        scene.widthDp = 412
+        scene.show { scene.Backup() }
+        list().performScrollToNode(hasText(scene.string(R.string.backup_pdf_copies_title)))
+        toggle().performClick()
+        composeRule.waitForIdle()
+        val wrong = mutableListOf<String>()
+        listOf("pl", "de").forEach { tag ->
+            listOf(412, 360).forEach { width ->
+                listOf(1f, 1.5f, 2f).forEach { scale ->
+                    scene.update { scene.localeTag = tag; scene.widthDp = width; scene.fontScale = scale }
+                    val label = "$tag $width dp x$scale"
+                    list().performScrollToNode(isToggleable())
+                    composeRule.waitForIdle()
+                    val switch = switchBox()
+                    val titleNode = composeRule.onAllNodes(hasText(scene.string(R.string.backup_pdf_auto_title)) and HasTextLayout, useUnmergedTree = true)
+                        .onFirst().fetchSemanticsNode()
+                    val title = titleNode.box()
+                    val beside = besideName(switch, title)
+                    val under = switch.top >= title.bottom - 1f
+                    val description = textBox(scene.string(R.string.backup_pdf_copies_desc))
+                    val lastTitle = textBox(scene.string(R.string.backup_pdf_last_title))
+                    Log.i(TAG, "b3 switch $label: ${if (beside) "beside" else if (under) "under" else "OVER"}, title left ${title.left / density} dp, description ${description.left / density}, last ${lastTitle.left / density}, switch right ${switch.right / density}, description right ${description.right / density}")
+                    if (scale == 1f && !beside) wrong += "$label not beside"
+                    if (scale > 1f && !under) wrong += "$label not under"
+                    if (titleNode.brokenInsideAWord()) wrong += "$label title broken inside a word"
+                    if (abs(title.left - description.left) > density || abs(title.left - lastTitle.left) > density) {
+                        wrong += "$label title left ${title.left / density} vs description ${description.left / density} / last ${lastTitle.left / density} dp"
+                    }
+                }
+            }
+        }
+        assertTrue("switch placement: $wrong", wrong.isEmpty())
+    }
+
+    /**
+     * B3 (point 7): the outline of the two outlined PDF buttons against the card, light and dark, at
+     * least 3:1 (a UI component boundary, WCAG 1.4.11). Measured in the capture: the strongest pixel
+     * across the left edge against the card beside it. Ratios go to `kopia-b-b3/outline-contrast.txt`.
+     */
+    @Test fun b3OutlinedButtonOutline() {
+        scene.fixture.settings = ac7State()
+        scene.localeTag = "pl"
+        scene.widthDp = 412
+        scene.show { scene.Backup() }
+        list().performScrollToNode(hasText(scene.string(R.string.backup_pdf_copies_title)))
+        toggle().performClick()
+        composeRule.waitForIdle()
+        val lines = mutableListOf<String>()
+        val low = mutableListOf<String>()
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { mode ->
+            scene.update { scene.mode = mode }
+            listOf(R.string.backup_pdf_copy_now_action, R.string.backup_pdf_restore_action).forEach { id ->
+                list().performScrollToNode(hasText(scene.string(id)) and hasClickAction())
+                composeRule.waitForIdle()
+                val box = clickableBox(scene.string(id))
+                val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
+                fun at(x: Float) = image.getPixel(x.toInt(), box.center.y.toInt()) and 0xFFFFFF
+                val card = at(box.left - 6f * density)
+                var outline = card
+                var best = 1.0
+                for (x in (box.left - 2f).toInt()..(box.left + 3f * density).toInt()) {
+                    val r = contrast(at(x.toFloat()), card)
+                    if (r > best) { best = r; outline = at(x.toFloat()) }
+                }
+                lines += "$mode ${scene.string(id).take(12)} outline ${"%06X".format(outline)} card ${"%06X".format(card)} = ${"%.2f".format(best)}"
+                if (best < 3.0) low += "$mode $id ${"%.2f".format(best)}"
+            }
+        }
+        lines.forEach { Log.i(TAG, "outline $it") }
+        File(composeRule.activity.getExternalFilesDir(null), "kopia-b-b3").apply { mkdirs() }
+            .resolve("outline-contrast.txt").writeText(lines.joinToString("\n"))
+        assertTrue("outline under 3:1: $low", low.isEmpty())
     }
 
     /** B1-AC3, on the screen: a running save shows the running text alone, even with a stored time. */
@@ -236,7 +323,14 @@ class BackupScreenB1InstrumentedTest {
                                 val action = clickableBox(scene.string(R.string.backup_choose_folder_again))
                                 val beside = action.left >= name.right - 1f
                                 val under = action.top >= name.bottom - 1f
-                                if (!(beside || under) || (scale >= 2f && !under)) placement += "$label action $action name $name"
+                                if (!under) placement += "$label action $action name $name"
+                            }
+                            // B3: the automatic-save switch stays under its labels at large text.
+                            val switches = composeRule.onAllNodes(isToggleable()).fetchSemanticsNodes()
+                            if (expanded && switches.isNotEmpty()) {
+                                val title = textBox(scene.string(R.string.backup_pdf_auto_title))
+                                val switch = switches.first().box()
+                                if (switch.top < title.bottom - 1f) placement += "$label switch $switch title $title"
                             }
                         }
                     }
@@ -273,6 +367,25 @@ class BackupScreenB1InstrumentedTest {
                 File(directory, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
+        // B3: expanded at 360 dp, Polish, light (points 5 and 6 at the narrow width).
+        scene.update { scene.mode = ThemeMode.LIGHT; scene.widthDp = 360 }
+        list().performScrollToIndex(1)
+        composeRule.waitForIdle()
+        val narrow = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        File(directory, "backup-expanded-360-light.png").outputStream().use { narrow.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        list().performScrollToIndex(0)
+        composeRule.waitForIdle()
+        val narrowTop = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        File(directory, "backup-collapsed-360-light-top.png").outputStream().use { narrowTop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun switchBox(): Rect = composeRule.onAllNodes(isToggleable()).onFirst().fetchSemanticsNode().box()
+
+    private fun contrast(a: Int, b: Int): Double {
+        fun channel(v: Int): Double = (v / 255.0).let { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+        fun lum(c: Int) = 0.2126 * channel(c shr 16 and 0xFF) + 0.7152 * channel(c shr 8 and 0xFF) + 0.0722 * channel(c and 0xFF)
+        val (hi, lo) = lum(a).let { la -> lum(b).let { lb -> maxOf(la, lb) to minOf(la, lb) } }
+        return (hi + 0.05) / (lo + 0.05)
     }
 
     private fun <T> withDefaultLocale(tag: String, block: () -> T): T {
