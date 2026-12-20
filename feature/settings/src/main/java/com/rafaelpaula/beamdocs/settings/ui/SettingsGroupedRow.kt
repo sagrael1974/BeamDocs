@@ -81,9 +81,9 @@ internal data class GroupedRowTrailing(
     /** A control placed at the end owns the tap, so the row around it must not also be clickable. */
     val atEnd: Boolean = false,
     /**
-     * The row width at 100 % font from which the row is not compact, scaled by the font scale. Unspecified
-     * is the shared, unscaled `settingsCompactRowBreakpoint`. A row on an inset panel passes
-     * `settingsPanelRowBesideFrom`, so its control stays beside the name where the board has it.
+     * The row width from which the row is not compact. Unspecified is the shared
+     * `settingsCompactRowBreakpoint`. The backup panel's folder row passes what its own words need
+     * ([groupedRowWidthFor]), so its action stays beside the name where it fits (B1, the board).
      */
     val besideFrom: Dp = Dp.Unspecified
 )
@@ -102,10 +102,12 @@ internal fun GroupedSettingsRow(
 ) {
     val palette = settingsPalette()
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val fontScale = LocalDensity.current.fontScale
-        val adaptivePolicy = BeamUi.adaptivePolicyFor(width = maxWidth, fontScale = fontScale)
+        val adaptivePolicy = BeamUi.adaptivePolicyFor(
+            width = maxWidth,
+            fontScale = LocalDensity.current.fontScale
+        )
         val compactBelow = if (trailing.besideFrom.isSpecified) {
-            trailing.besideFrom * fontScale
+            trailing.besideFrom
         } else {
             BeamUi.settingsCompactRowBreakpoint
         }
@@ -211,6 +213,14 @@ internal fun GroupedSettingsRow(
         }
     }
 }
+
+/**
+ * The width a grouped row with a leading icon needs to keep [labelsWidth] for its labels beside a
+ * trailing control [trailingWidth] wide: the row's paddings, disc and gaps stay owned here.
+ */
+internal fun groupedRowWidthFor(labelsWidth: Dp, trailingWidth: Dp): Dp =
+    BeamUi.space12 + BeamUi.settingsRowIconDisc + BeamUi.settingsGroupedRowGap * 2 +
+        labelsWidth + trailingWidth + BeamUi.space16
 
 /** Where each part of a grouped row goes, once the width and the font scale are known. */
 private data class GroupedRowLayout(

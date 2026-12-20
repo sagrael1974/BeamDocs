@@ -805,11 +805,6 @@ object BeamUi {
     val settingsRowIconDisc = 44.dp
     /** Gap between the disc, the labels and the trailing part of a grouped Settings row. */
     val settingsGroupedRowGap = 14.dp
-    /**
-     * A grouped row on an inset panel (the backup card, B1): the row width, at 100 % font, from which
-     * its control sits beside the labels. Scaled by the font scale, so large text puts it under them.
-     */
-    val settingsPanelRowBesideFrom = 300.dp
     /** The round disc behind a Settings disclosure chevron (B1, the board's expand control). */
     val settingsDisclosureDisc = 48.dp
     val largeTextRowMinHeight = 88.dp

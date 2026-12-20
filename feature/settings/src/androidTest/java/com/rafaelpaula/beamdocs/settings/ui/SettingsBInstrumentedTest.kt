@@ -146,7 +146,8 @@ class SettingsBInstrumentedTest {
             val panel = at(title.left - 3f, title.center.y)
             val card = at(anchor.left - 3f, anchor.center.y)
             val discX = title.left - (BeamUi.settingsGroupedRowGap.value + BeamUi.settingsRowIconDisc.value / 2f) * density
-            val disc = at(discX, title.center.y + 17f * density)
+            // In the disc's ring, clear of its 24 dp icon.
+            val disc = at(discX - 16f * density, title.bottom)
             assertNear("${look.mode} panel is the page", look.page, panel)
             assertNear("${look.mode} disc is the card", look.card, disc)
             val reach = (BeamUi.iconLg.value / 2f) * density

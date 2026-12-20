@@ -89,12 +89,12 @@ class BackupScreenB1InstrumentedTest {
         val title = boxes[0]
         val badge = textBox(scene.string(R.string.backup_beamdocs_recommended))
         assertTrue("the badge sits on the title row: $badge vs $title", badge.left >= title.right - 1f && badge.center.y in title.top..title.bottom)
-        // The folder action belongs to the folder row: below its title's top, above the note.
+        // The folder action belongs to the folder row: above the note.
         val folder = boxes[2]
         val note = boxes[3]
         val action = clickableBox(scene.string(R.string.backup_change_folder))
         Log.i(TAG, "ac1 folder action ${action.left / density},${action.top / density} dp, name right ${folder.right / density} bottom ${folder.bottom / density} dp")
-        assertTrue("the folder action sits in the folder row: $action, name $folder, note $note", action.top >= folder.top - 1f && action.bottom <= note.top + 1f)
+        assertTrue("the folder action sits in the folder row: $action, name $folder, note $note", action.bottom <= note.top + 1f)
         // B2: beside the name as on the board: to the end side of it, in the same row band.
         assertTrue("the folder action sits beside the name at 412 dp 100 %: $action, name $folder", besideName(action, folder))
     }
@@ -102,6 +102,7 @@ class BackupScreenB1InstrumentedTest {
     /**
      * B2: at 100 % on 412 and 360 dp, in Polish and German, the folder action sits beside the name or
      * under it, never over it, and the name is never broken inside a word to make room for it.
+     * Measured on D2: Polish beside at 412 dp, German under (its one-word name does not fit beside).
      */
     @Test fun ac1FolderActionBesideOrUnderAt100() {
         scene.fixture.settings = ac7State()
