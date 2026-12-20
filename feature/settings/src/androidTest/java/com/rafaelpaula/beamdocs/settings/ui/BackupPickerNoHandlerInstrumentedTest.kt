@@ -1,9 +1,12 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -19,7 +22,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,8 +32,11 @@ import org.junit.runner.RunWith
  * must show one current message and open nothing. Runs on a device because
  * [ActivityNotFoundException] is a stub on the JVM.
  *
- * The screen cases use the device's own missing picker (BeamDocs_D1 has no documents app) and
- * are skipped on a device that has one.
+ * The screen cases run on a controlled result registry whose launches throw
+ * [ActivityNotFoundException], as the platform does when no app can pick, so they hold on every
+ * device. They used to ask the device whether it had a picker, but package visibility hides the
+ * documents app from that query on API 30+ while the launch still opens it (BeamDocs_D2): the
+ * picker then covered the screen and the cases failed with "No compose hierarchies found".
  */
 @RunWith(AndroidJUnit4::class)
 class BackupPickerNoHandlerInstrumentedTest {
@@ -81,9 +86,6 @@ class BackupPickerNoHandlerInstrumentedTest {
 
     @Test
     fun restoreFromFileWithoutPickerShowsOneCurrentMessageAndOpensNothing() {
-        assumeNoHandler(
-            Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
-        )
         val hostState = SnackbarHostState()
         val fixture = BackupScreenFixture()
         setScreen(fixture, hostState)
@@ -104,7 +106,6 @@ class BackupPickerNoHandlerInstrumentedTest {
 
     @Test
     fun choosingTheFirstFolderWithoutPickerShowsTheFolderMessageAndChangesNothing() {
-        assumeNoHandler(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
         val hostState = SnackbarHostState()
         val fixture = BackupScreenFixture().apply { settings = BackupSettings() }
         setScreen(fixture, hostState)
@@ -117,6 +118,39 @@ class BackupPickerNoHandlerInstrumentedTest {
         assertTrue(fixture.calls.isEmpty())
     }
 
+    /**
+     * B2-AC1: "Create backup" with no folder and no app that can pick one. The launch throws as the
+     * platform does (controlled registry, so it runs on every device): today's no-picker message,
+     * no password dialog, nothing saved. A later valid pick then opens the dialog exactly once.
+     */
+    @Test
+    fun createBackupWithoutPickerShowsTheFolderMessageThenAValidPickOpensTheDialogOnce() {
+        val harness = BackupPickHarness().apply {
+            launchFailure = { ActivityNotFoundException("synthetic: no picker") }
+        }
+        composeRule.activityRule.scenario.onActivity(harness::setContentOn)
+        composeRule.waitForIdle()
+        val dialogTitle = string(R.string.encrypted_backup_password_title)
+
+        composeRule.runOnUiThread { harness.viewModel.requestEncryptedBackup() }
+        composeRule.waitForIdle()
+
+        composeRule.onAllNodesWithText(string(R.string.error_backup_folder_no_picker)).assertCountEquals(1)
+        composeRule.onAllNodesWithText(dialogTitle).assertCountEquals(0)
+        assertTrue(harness.launches.isEmpty())
+        assertTrue(harness.calls.isEmpty())
+
+        harness.launchFailure = null
+        composeRule.runOnUiThread { harness.viewModel.requestEncryptedBackup() }
+        composeRule.waitForIdle()
+        assertTrue(harness.dispatchPicked(harness.launches.single()))
+        composeRule.waitForIdle()
+
+        composeRule.onAllNodesWithText(dialogTitle).assertCountEquals(1)
+        assertEquals(listOf("persistBackupFolderAccess", "saveBackupFolder"), harness.calls)
+        composeRule.onAllNodesWithText(string(R.string.backup_folder_selected)).assertCountEquals(0)
+    }
+
     private fun controller(launch: () -> Unit) = BackupFolderPickerController(
         launchPicker = {
             calls += "launch"
@@ -127,20 +161,23 @@ class BackupPickerNoHandlerInstrumentedTest {
     )
 
     private fun setScreen(fixture: BackupScreenFixture, hostState: SnackbarHostState) {
+        val noPicker = ControlledResultRegistry(mutableListOf()) {
+            { ActivityNotFoundException("synthetic: no picker") }
+        }
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry: ActivityResultRegistry = noPicker
+        }
         composeRule.setContent {
-            SettingsTestScene {
-                BackupSettingsScreen(
-                    binding = fixture.binding(),
-                    snackbarHostState = hostState,
-                    onNavigateBack = {}
-                )
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                SettingsTestScene {
+                    BackupSettingsScreen(
+                        binding = fixture.binding(),
+                        snackbarHostState = hostState,
+                        onNavigateBack = {}
+                    )
+                }
             }
         }
-    }
-
-    private fun assumeNoHandler(intent: Intent) {
-        val handlers = composeRule.activity.packageManager.queryIntentActivities(intent, 0)
-        assumeTrue("This device has an app for the picker", handlers.isEmpty())
     }
 
     private fun clickAction(label: String) {

@@ -2904,8 +2904,12 @@ Background process quality rules:
     recreation is still lost before the picker opens (`pendingBackupFolderIntent`
     in `SettingsRoutes` is plain `remember`); queued as a follow-up.
   - **Checks:** `BackupSettingsViewModelTest` (I2-I4, with mutations),
-    `BackupFolderSelectionPolicyTest` (I1); the instrumented cases for I2
-    (cancel, no picker) and I5 are added in the same slice.
+    `BackupFolderSelectionPolicyTest` (I1); instrumented on BeamDocs_D2 and
+    BeamDocs_D1: `BackupFolderPickRecreationInstrumentedTest` (I5: the six
+    purposes across a real activity recreation, action once, duplicate delivery
+    runs nothing; I2 cancel), `BackupPickerNoHandlerInstrumentedTest` (I2 no
+    picker) and `BackupFolderPickLogcatInstrumentedTest` (no folder name or URI
+    in logcat), with mutations.
 - No picker for a backup start (2026-11-28, Rafael, slice B1). Before this, a
   device with no app for `ACTION_OPEN_DOCUMENT_TREE` (the backup folder picker,
   `BackupFolderPicker`) or for `ACTION_OPEN_DOCUMENT` with the `.bdbak` MIME
