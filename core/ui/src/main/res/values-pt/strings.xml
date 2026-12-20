@@ -452,6 +452,7 @@
     <string name="smart_naming_mode_detailed">Detalhado</string>
     <string name="smart_naming_mode_detailed_desc">Permite mais detalhe após verificações de privacidade. Valores nunca são adicionados aos nomes.</string>
     <string name="smart_naming_mode_note">Isto define apenas a política de nomes para futuras sugestões do Smart Naming V2.</string>
+    <string name="settings_documents_section">Documentos</string>
     <string name="settings_privacy_security_section">Privacidade e segurança</string>
     <string name="settings_privacy_protection">Como o BeamDocs protege seus dados</string>
     <string name="screenshots_allowed_title">Permitir capturas</string>

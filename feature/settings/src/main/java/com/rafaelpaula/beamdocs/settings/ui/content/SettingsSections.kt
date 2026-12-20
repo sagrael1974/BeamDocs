@@ -5,15 +5,16 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
@@ -27,23 +28,32 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsPlatformHost
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPrivacyBinding
 import com.rafaelpaula.beamdocs.settings.ui.SettingsProBinding
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsPeriod
+import com.rafaelpaula.beamdocs.settings.ui.SettingsGroup
 import com.rafaelpaula.beamdocs.settings.ui.SettingsSectionCard
 
-/** Smart naming and the saved signature: what a scanned document becomes. */
+/**
+ * Smart naming and the saved signature: what a scanned document becomes.
+ *
+ * The root groups draw no divider between rows (board, Options in B P2): every row is `last`, the
+ * row padding separates them.
+ */
 @Composable
 internal fun SettingsDocumentsSection(
     general: SettingsGeneralBinding,
     entries: SettingsEntriesBinding,
     onOpenNamingSheet: () -> Unit
 ) {
-    SettingsSectionCard {
+    SettingsGroup(title = stringResource(R.string.settings_documents_section)) {
         GroupedSettingsRow(
             icon = BeamIcons.Sparkle,
             title = stringResource(R.string.smart_naming_mode_title),
-            subtitle = when (general.documentNamingMode) {
-                DocumentNamingMode.PRIVATE -> stringResource(R.string.smart_naming_mode_private)
-                DocumentNamingMode.DETAILED -> stringResource(R.string.smart_naming_mode_detailed)
-            },
+            trailing = GroupedRowTrailing(
+                value = when (general.documentNamingMode) {
+                    DocumentNamingMode.PRIVATE -> stringResource(R.string.smart_naming_mode_private)
+                    DocumentNamingMode.DETAILED -> stringResource(R.string.smart_naming_mode_detailed)
+                }
+            ),
+            last = true,
             onClick = onOpenNamingSheet
         )
         GroupedSettingsRow(
@@ -61,30 +71,33 @@ internal fun SettingsDocumentsSection(
 }
 
 /**
- * App Lock, the screenshot permission and the way into the informational privacy screen.
+ * App Lock, the screenshot permission, the way into the informational privacy screen and the way
+ * into Data and Backup (its fourth row since Options in B, P2; it had a card of its own).
  *
  * The screenshot switch and its row lead to the same decision, so the policy is consulted once and
- * both affordances call the result.
+ * both affordances call the result. Only the switch owns the touch (`atEnd`).
  */
 @Composable
 internal fun SettingsPrivacySection(
     privacy: SettingsPrivacyBinding,
+    entries: SettingsEntriesBinding,
     onScreenshotToggleRequested: (Boolean) -> Unit
 ) {
-    SettingsSectionCard {
+    SettingsGroup(title = stringResource(R.string.settings_privacy_security_section)) {
         GroupedSettingsRow(
             icon = if (privacy.appLockEnabled) BeamIcons.Lock else BeamIcons.Unlock,
             title = stringResource(R.string.app_lock_title),
             subtitle = stringResource(R.string.app_lock_desc),
             trailing = GroupedRowTrailing(
                 content = {
-                    Switch(
+                    BeamSwitch(
                         checked = privacy.appLockEnabled,
                         onCheckedChange = privacy.onAppLockChanged
                     )
                 },
                 atEnd = true
             ),
+            last = true,
             onClick = { privacy.onAppLockChanged(!privacy.appLockEnabled) }
         )
         GroupedSettingsRow(
@@ -93,13 +106,14 @@ internal fun SettingsPrivacySection(
             subtitle = stringResource(R.string.screenshots_allowed_desc),
             trailing = GroupedRowTrailing(
                 content = {
-                    Switch(
+                    BeamSwitch(
                         checked = privacy.screenshotsAllowed,
                         onCheckedChange = onScreenshotToggleRequested
                     )
                 },
                 atEnd = true
             ),
+            last = true,
             onClick = { onScreenshotToggleRequested(!privacy.screenshotsAllowed) }
         )
         GroupedSettingsRow(
@@ -108,13 +122,6 @@ internal fun SettingsPrivacySection(
             last = true,
             onClick = privacy.onPrivacyClick
         )
-    }
-}
-
-/** The way into Data and Backup. */
-@Composable
-internal fun SettingsBackupSection(entries: SettingsEntriesBinding) {
-    SettingsSectionCard {
         GroupedSettingsRow(
             icon = BeamIcons.Backup,
             title = stringResource(R.string.settings_data_backup),
@@ -132,7 +139,7 @@ internal fun SettingsAppearanceSection(
     onOpenThemeSheet: () -> Unit,
     onOpenLanguageSheet: () -> Unit
 ) {
-    SettingsSectionCard {
+    SettingsGroup(title = stringResource(R.string.appearance)) {
         GroupedSettingsRow(
             icon = BeamIcons.Theme,
             title = stringResource(R.string.theme),
@@ -143,6 +150,7 @@ internal fun SettingsAppearanceSection(
                     ThemeMode.DARK -> stringResource(R.string.theme_dark)
                 }
             ),
+            last = true,
             onClick = onOpenThemeSheet
         )
         GroupedSettingsRow(
@@ -160,15 +168,16 @@ internal fun SettingsAppearanceSection(
 /** The two external destinations. The build line is not a setting and sits under the footer. */
 @Composable
 internal fun SettingsAboutSection(platform: SettingsPlatformHost) {
-    SettingsSectionCard {
+    SettingsGroup(title = stringResource(R.string.about)) {
         GroupedSettingsRow(
-            icon = null,
+            icon = BeamIcons.Document,
             title = stringResource(R.string.privacy_policy),
             trailing = GroupedRowTrailing(icon = BeamIcons.External),
+            last = true,
             onClick = platform.openPrivacyPolicy
         )
         GroupedSettingsRow(
-            icon = null,
+            icon = BeamIcons.Favorite,
             title = stringResource(R.string.rate_app),
             trailing = GroupedRowTrailing(icon = BeamIcons.External),
             last = true,
@@ -194,13 +203,15 @@ internal fun SettingsVersionCaption(about: SettingsAboutBinding) {
     ) {
         Text(
             text = stringResource(R.string.version),
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textTertiary
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Normal,
+            color = palette.textSub
         )
         Text(
             text = stringResource(R.string.version_with_build, about.versionName, about.versionCode),
-            style = MaterialTheme.typography.labelSmall,
-            color = palette.textTertiary
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Normal,
+            color = palette.textSub
         )
     }
 }
@@ -216,7 +227,7 @@ internal fun SettingsQaSection(pro: SettingsProBinding) {
             last = pro.shadowStatsHistory == null,
             trailing = GroupedRowTrailing(
                 content = {
-                    Switch(
+                    BeamSwitch(
                         checked = pro.qaOverrideEnabled,
                         onCheckedChange = pro.onQaOverrideChanged
                     )

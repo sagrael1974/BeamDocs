@@ -13,8 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
 import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
@@ -228,7 +227,6 @@ internal fun BackupToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     onClick: () -> Unit
 ) {
-    val palette = settingsPalette()
     GroupedSettingsRow(
         icon = null,
         title = title,
@@ -238,16 +236,9 @@ internal fun BackupToggleRow(
         forceExpandedText = true,
         trailing = GroupedRowTrailing(
             content = {
-                Switch(
+                BeamSwitch(
                     checked = checked,
-                    onCheckedChange = onCheckedChange,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = palette.onPrimary,
-                        checkedTrackColor = palette.primary,
-                        uncheckedThumbColor = palette.textMuted,
-                        uncheckedTrackColor = palette.surfaceVar,
-                        uncheckedBorderColor = palette.borderSoft
-                    )
+                    onCheckedChange = onCheckedChange
                 )
             }
         ),

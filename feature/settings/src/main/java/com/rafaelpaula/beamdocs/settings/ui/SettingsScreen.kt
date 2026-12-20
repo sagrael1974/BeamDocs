@@ -27,7 +27,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsAboutSection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsAppearanceSection
-import com.rafaelpaula.beamdocs.settings.ui.content.SettingsBackupSection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsDocumentsSection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsPrivacySection
 import com.rafaelpaula.beamdocs.settings.ui.content.SettingsQaSection
@@ -96,10 +95,10 @@ internal fun SettingsScreen(
                 item {
                     SettingsPrivacySection(
                         privacy = binding.privacy,
+                        entries = binding.entries,
                         onScreenshotToggleRequested = onScreenshotToggleRequested
                     )
                 }
-                item { SettingsBackupSection(entries = binding.entries) }
                 item {
                     SettingsAppearanceSection(
                         general = binding.general,

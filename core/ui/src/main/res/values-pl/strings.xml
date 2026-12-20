@@ -468,6 +468,7 @@
     <string name="smart_naming_mode_detailed">Szczegółowy</string>
     <string name="smart_naming_mode_detailed_desc">Pozwala na więcej szczegółów po kontroli prywatności. Kwoty nadal nigdy nie trafiają do nazw.</string>
     <string name="smart_naming_mode_note">To ustawia tylko politykę nazw dla przyszłych sugestii Smart Naming V2.</string>
+    <string name="settings_documents_section">Dokumenty</string>
     <string name="settings_privacy_security_section">Prywatność i bezpieczeństwo</string>
     <string name="settings_privacy_protection">Jak BeamDocs chroni Twoje dane</string>
     <string name="screenshots_allowed_title">Zezwalaj na zrzuty ekranu</string>

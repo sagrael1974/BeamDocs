@@ -452,6 +452,7 @@
     <string name="smart_naming_mode_detailed">Détaillé</string>
     <string name="smart_naming_mode_detailed_desc">Autorise plus de détails après contrôle de confidentialité. Les montants ne sont jamais ajoutés aux noms.</string>
     <string name="smart_naming_mode_note">Cela définit uniquement la politique de nommage pour les futures suggestions Smart Naming V2.</string>
+    <string name="settings_documents_section">Documents</string>
     <string name="settings_privacy_security_section">Confidentialité et sécurité</string>
     <string name="settings_privacy_protection">Comment BeamDocs protège vos données</string>
     <string name="screenshots_allowed_title">Autoriser les captures</string>

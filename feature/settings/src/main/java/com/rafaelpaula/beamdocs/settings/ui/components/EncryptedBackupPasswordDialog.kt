@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +23,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
@@ -84,17 +83,10 @@ private fun IncludeSignatureSwitch(checked: Boolean, enabled: Boolean, onChecked
             color = palette.text,
             modifier = Modifier.weight(1f)
         )
-        Switch(
+        BeamSwitch(
             checked = checked,
             onCheckedChange = null,
-            enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = palette.onPrimary,
-                checkedTrackColor = palette.primary,
-                uncheckedThumbColor = palette.textMuted,
-                uncheckedTrackColor = palette.surfaceVar,
-                uncheckedBorderColor = palette.borderSoft
-            )
+            enabled = enabled
         )
     }
 }
