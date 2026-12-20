@@ -2520,16 +2520,19 @@ Settings:
   `SettingsSectionCard`. Card 1: title (`BeamType.sectionHeader`, `text`) with
   the `Zalecane` badge (`primaryCont` / `onPrimaryCont`,
   `BeamRadius.compactAction`), description, an inner panel
-  (`BeamSurface.groupInset`, `BeamRadius.xl`) holding the save folder row (the
-  shared `GroupedSettingsRow` with the folder icon and a tonal `primaryCont`
-  action at the end that owns the tap and moves under the name when the row is
-  compact or the text large), the Google Drive note directly under it
+  (the page role `MaterialTheme.colorScheme.background`, `BeamRadius.xl`)
+  holding the save folder row (the shared `GroupedSettingsRow` with the folder
+  icon and a tonal `primaryCont` action at the end that owns the tap; it moves
+  under the name when it does not fit beside it with the longest word of the
+  name and of the folder line whole, measured in the shown language and font
+  scale, or when the text is large), the Google Drive note directly under it
   (`textMuted`), a hairline and the last-backup row; then the filled create and
   the tonal restore button (at least `buttonHeight`, labels up to three lines).
-  Card 2: label, disclosure title, description, then the status or the
-  controls; its buttons stay outlined. Inside the inset panel the row's icon
-  disc has the panel colour (the shared row's disc role); the icon contrast is
-  unchanged. **Terms table, a rule for every locale:** the screen, its entry
+  Card 2: label, disclosure title with its chevron on a
+  `settingsDisclosureDisc` round `groupInset` disc (decoration; the whole title
+  row stays the toggle), description, then the status or the controls; its
+  buttons stay outlined. On the panel the row's icon disc has the card fill
+  (`groupContainer`). Test: `SettingsBInstrumentedTest#ac4BackupPanelTone`. **Terms table, a rule for every locale:** the screen, its entry
   and the `.bdbak` file are "the backup" (PL "kopia zapasowa", EN / DE
   "Backup"); the readable PDFs are "PDF files in folder"; the shared folder is
   the "save folder"; bringing PDFs back is an import. A PDF-file text never
