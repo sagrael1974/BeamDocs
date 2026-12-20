@@ -346,7 +346,7 @@ class BackupScreenB1InstrumentedTest {
     }
 
     /** B1-AC7: the real screen at 412 dp in Polish, light and dark, collapsed and expanded. Never committed. */
-    @Test fun ac7Captures() = withDefaultLocale("pl") {
+    @Test fun ac7Captures(): Unit = withDefaultLocale("pl") {
         // Polish dates beside the Polish texts: the formatter reads the JVM locale (B2).
         scene.localeTag = "pl"
         scene.widthDp = 412
