@@ -48,8 +48,9 @@ prevent.
   `device-ok/<yyyy-mm-dd>` and push the tag. Defects here surface on hardware,
   so a known-good build must stay findable.
 - `scripts/finish_slice.py --pr <n> --head-sha <sha>` merges and cleans up
-  (worktree, local and remote branch). The coordinator runs it only after
-  Rafael's explicit "scal" (`COMMANDS.md` -> Finish Slice).
+  (worktree, local and remote branch, then the slice's other agent worktrees
+  and old log folders). The coordinator runs it only after Rafael's explicit
+  "scal" (`COMMANDS.md` -> Finish Slice).
 - A branch that is merged or abandoned gets deleted, locally and on `origin`.
   Keep a superseded line of work as `archive/codex/<original-name>`.
 
