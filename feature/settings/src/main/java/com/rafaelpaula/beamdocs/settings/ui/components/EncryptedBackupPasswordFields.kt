@@ -125,7 +125,9 @@ private fun BdbakPasswordField(
                     Text(
                         text = text,
                         modifier = if (announceError) {
-                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                            // Its own merge boundary: merged into the field, the live region would
+                            // sit on the editable node and could announce while the user types.
+                            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                         } else {
                             Modifier
                         }
