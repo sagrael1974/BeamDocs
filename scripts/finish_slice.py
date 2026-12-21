@@ -46,6 +46,7 @@ LOG_DIR_PATTERNS = ("codex-*", "*-qa", "*-qa-check", "*-worker", "*-mutations*",
                     "*-trace", "*-timing*")
 LOG_DIR_NUMBERED = re.compile(r".*-worker\d+")
 PROTECTED_FILE_PATTERNS = ("*scope*.md", "*brief*.md")
+HOLDS_GIT = "holds a .git entry"
 
 
 class Fail(Exception):
@@ -68,7 +69,7 @@ class Ctx:
                  now=time.time, rmtree=None, disk_free=None):
         self.run = run
         self.dry_run = dry_run
-        self.out = out if out is not None else print
+        self.out = out if out is not None else (lambda line: print(line, flush=True))
         self.exists = exists
         self.cwd = cwd or os.getcwd()
         self.repo = repo or str(ROOT)  # commands run here, whatever directory the script started in
@@ -420,14 +421,17 @@ def stamp(st):
     return max(st.st_mtime, st.st_ctime if birth is None else birth)
 
 
-def stay_reason(path, cutoff, protect=False):
-    """Why a folder stays: it or something in it was created or changed after `cutoff`, or, with
-    `protect`, it holds working material (a `boards` folder, a scope or brief file). None when
-    nothing speaks for keeping it. Raises OSError when the folder cannot be read."""
+def stay_reason(path, cutoff, protect=False, repo=False):
+    """Why a folder stays: it or something in it was created or changed after `cutoff`; with
+    `protect`, it holds working material (a `boards` folder, a scope or brief file); with `repo`,
+    it holds a `.git` entry at any depth. None when nothing speaks for keeping it. Raises OSError
+    when the folder cannot be read."""
     if stamp(os.stat(extended(path))) > cutoff:
         return "changed too recently"
     for entry in walk(path):
         name = entry.name.lower()
+        if repo and name == ".git":
+            return HOLDS_GIT
         if protect and entry.is_dir(follow_symlinks=False) and name == "boards":
             return "holds a boards folder"
         if protect and any(fnmatch.fnmatchcase(name, p) for p in PROTECTED_FILE_PATTERNS):
@@ -448,6 +452,7 @@ def pr_commits(view):
     oids = {c.get("oid") for c in view.get("commits") or [] if isinstance(c, dict)}
     oids.add(view.get("headRefOid"))
     oids.discard(None)
+    oids.discard(merge_oid(view))
     return oids
 
 
@@ -485,31 +490,36 @@ def judge_worktree(ctx, entry, commits):
     return True, "clean, HEAD in origin/main, older than 24 hours"
 
 
-def is_registered(ctx, path):
-    """Whether git still lists a usable worktree at `path`. An unreadable list counts as yes."""
-    code, out, _ = ctx.read(["git", "worktree", "list", "--porcelain"])
+def current_entry(ctx, path):
+    """The usable worktree git lists at `path` right now, or None. Raises Fail on an unreadable list."""
+    code, out, err = ctx.read(["git", "worktree", "list", "--porcelain"])
     if code != 0:
-        return True
-    return any(norm(e["path"]) == norm(path) and not e["prunable"] for e in parse_worktrees(out))
+        raise Fail(f"git worktree list failed: {err.strip()}")
+    return next((e for e in parse_worktrees(out) if norm(e["path"]) == norm(path) and not e["prunable"]), None)
 
 
-def remove_swept_worktree(ctx, path, main_path):
-    """Remove one judged worktree. Raises Refused; returns None when gone, else what went wrong.
+def remove_swept_worktree(ctx, entry, main_path):
+    """Remove one judged worktree. Raises Refused or Fail; returns None when gone, else what went wrong.
 
-    `git worktree remove` runs without --force, so git checks once more that the worktree is clean
-    and unlocked. When it refuses, the worktree is still registered and nothing is deleted here.
-    When it fails halfway (long paths), git has dropped the registration and the rest is deleted."""
+    The list is read again first: judging the worktrees before this one took time, and a worker may
+    have committed, switched branch or been locked since. `git worktree remove` runs without --force,
+    so git checks once more that the worktree is clean and unlocked. When it refuses, the worktree is
+    still registered and nothing is deleted here. When it fails halfway (long paths), git has dropped
+    the registration and the rest is deleted. `git worktree prune` is never run: it acts on the whole
+    repository, worktrees outside the cleanup roots included."""
+    path = entry["path"]
     reason = delete_refusal(ctx, path, main_path)
     if reason:
         raise Refused(reason)
+    now = current_entry(ctx, path)
+    if now is None or any(now[key] != entry[key] for key in ("head", "branch", "locked")):
+        raise Refused("changed while it was judged")
     code, _, err = ctx.mutate(["git", "worktree", "remove", path])
     if ctx.dry_run or (code == 0 and not ctx.exists(path)):
         return None
-    if is_registered(ctx, path):
+    if current_entry(ctx, path) is not None:
         return f"git worktree remove refused: {err.strip()}"
-    problem = safe_delete(ctx, path, main_path)
-    ctx.mutate(["git", "worktree", "prune"])
-    return problem
+    return safe_delete(ctx, path, main_path)
 
 
 def sweep_one(ctx, sweep, label, path, why, remove):
@@ -519,6 +529,8 @@ def sweep_one(ctx, sweep, label, path, why, remove):
     except Refused as r:
         ctx.out(f"{label}: kept {path} (refused: {r})")
         return False
+    except Fail as f:
+        problem = str(f)
     if problem:
         sweep.leftovers.append(path)
         ctx.out(f"{label}: leftover {path} ({problem})")
@@ -536,13 +548,11 @@ def sweep_worktrees(ctx, sweep, main_path, commits, skip_path):
     code, out, err = ctx.read(["git", "worktree", "list", "--porcelain"])
     if code != 0:
         raise Fail(f"git worktree list failed: {err.strip()}")
-    registered, stale = set(), False
-    for entry in parse_worktrees(out):
+    listed = [e for e in parse_worktrees(out) if not e["prunable"]]  # a prunable entry is one git cannot
+    registered = set()                                                # find: its folder is a leftover
+    for entry in listed:
         path = entry["path"] = os.path.normpath(entry["path"])
         if not is_child(root, path):
-            continue
-        if entry["prunable"]:
-            stale = True  # git no longer finds it; the folder, if any, is judged as a leftover below
             continue
         registered.add(norm(path))
         if skip_path and norm(path) == norm(skip_path):
@@ -550,27 +560,26 @@ def sweep_worktrees(ctx, sweep, main_path, commits, skip_path):
         remove, why = judge_worktree(ctx, entry, commits)
         if not remove:
             ctx.out(f"worktree: kept {path} ({why})")
-        elif sweep_one(ctx, sweep, "worktree", path, why, lambda: remove_swept_worktree(ctx, path, main_path)):
+        elif sweep_one(ctx, sweep, "worktree", path, why, lambda: remove_swept_worktree(ctx, entry, main_path)):
             sweep.worktrees += 1
             drop_agent_branch(ctx, path, quiet=True)
-    if stale:
-        ctx.mutate(["git", "worktree", "prune"])
     for item in sorted(os.scandir(root), key=lambda d: d.name):
         path = item.path
         if not item.is_dir(follow_symlinks=False) or norm(path) in registered:
             continue
         if skip_path and norm(path) == norm(skip_path):
             continue
-        if os.path.lexists(os.path.join(path, ".git")):
-            ctx.out(f"folder: kept {path} (not a registered worktree, but has a .git entry)")
+        if any(contains(path, e["path"]) for e in listed):
+            ctx.out(f"folder: kept {path} (holds a registered worktree)")
             continue
         try:
-            recent = stay_reason(path, ctx.now() - WORKTREE_MIN_AGE)
+            reason = stay_reason(path, ctx.now() - WORKTREE_MIN_AGE, repo=True)
         except OSError as e:
             ctx.out(f"folder: kept {path} (cannot be read: {e})")
             continue
-        if recent:
-            ctx.out(f"folder: kept {path} (not a registered worktree, younger than 24 hours)")
+        if reason:
+            detail = "but holds a .git entry" if reason == HOLDS_GIT else "younger than 24 hours"
+            ctx.out(f"folder: kept {path} (not a registered worktree, {detail})")
             continue
         why = "not a registered worktree, no .git entry, older than 24 hours"
         if sweep_one(ctx, sweep, "folder", path, why, lambda: safe_delete(ctx, path, main_path)):
@@ -717,6 +726,9 @@ def main(argv=None):
         ap.error("--prune-only takes no --pr, --head-sha, --skip-ci or --keep-remote")
     if not args.prune_only and (args.pr is None or not args.head_sha):
         ap.error("--pr and --head-sha are required (or use --prune-only)")
+    for stream in (sys.stdout, sys.stderr):  # a folder name outside the console code page must not
+        if hasattr(stream, "reconfigure"):   # raise in the middle of the cleanup
+            stream.reconfigure(errors="backslashreplace")
     ctx = Ctx(dry_run=args.dry_run)
     try:
         if args.prune_only:

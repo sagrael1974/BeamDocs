@@ -450,6 +450,8 @@ class SweepFake:
         self.lists_before_failure = None
         self.fetch_code = 0
         self.state = "MERGED"
+        self.lists = 0
+        self.after_list = {}  # number of the list call -> what happens right after it
 
     def __call__(self, argv, cwd=None):
         self.calls.append(list(argv))
@@ -465,6 +467,7 @@ class SweepFake:
                 if self.lists_before_failure == 0:
                     return 1, "", "boom"
                 self.lists_before_failure -= 1
+            self.lists += 1
             out = f"worktree {self.main_path}\nHEAD {OLD}\nbranch refs/heads/main\n\n"
             for path, w in self.wts.items():
                 out += f"worktree {path}\nHEAD {w['head']}\n"
@@ -474,6 +477,7 @@ class SweepFake:
                 if w["prunable"]:
                     out += "prunable gitdir file points to non-existent location\n"
                 out += "\n"
+            self.after_list.pop(self.lists, lambda: None)()
             return 0, out, ""
         if a[:2] == ["git", "-C"]:
             return 0, self.wts[a[2]]["dirty"], ""
@@ -486,14 +490,15 @@ class SweepFake:
             w = self.wts[path]
             if w["remove"] == "refuse":
                 return 128, "", "fatal: contains modified or untracked files"
-            del self.wts[path]
-            if w["remove"] == "partial":  # git dropped the registration and left files behind
+            if w["remove"] in ("partial", "partial-listed"):  # git failed halfway and left files behind
                 os.remove(os.path.join(path, ".git"))
+                if w["remove"] == "partial":
+                    del self.wts[path]      # the registration is gone
+                else:
+                    w["prunable"] = True    # the registration is left, but git cannot find the worktree
                 return 255, "", "error: failed to delete: Filename too long"
+            del self.wts[path]
             shutil.rmtree(path)
-            return 0, "", ""
-        if a[:3] == ["git", "worktree", "prune"]:
-            self.wts = {p: w for p, w in self.wts.items() if not w["prunable"]}
             return 0, "", ""
         if a[:3] == ["git", "branch", "-D"]:
             self.branches.discard(a[3])
@@ -645,6 +650,34 @@ class SweepWorktreesTest(SweepCase):
         path = self.wt("agent-b9", head=PRC)
         self.finish(cwd=str(path / "src"))
         self.assertKept(path, "holds the current directory")
+        self.assertFalse(self.said("refused"), "the worktree got as far as the delete guard")
+
+    def test_worktree_holding_the_running_script_is_refused_before_git_removes_it(self):
+        path = self.wt("agent-b9b", head=PRC)
+        self.finish(repo=str(path))
+        self.assertKept(path, "refused: holds the running script")
+
+    def test_worktree_that_changed_while_it_was_judged_stays(self):
+        for name, change in (("agent-b9c", {"branch": "codex/live"}), ("agent-b9d", {"head": OUT}),
+                             ("agent-b9e", {"locked": "claude agent"})):
+            with self.subTest(change=change):
+                path = self.wt(name, head=PRC)
+                # list 1 is finish(), list 2 the judging pass; the worker moves right after it
+                self.fake.lists, self.fake.after_list = 0, {2: lambda: self.fake.wts[str(path)].update(change)}
+                self.finish()
+                self.assertKept(path, "refused: changed while it was judged")
+
+    def test_registered_worktree_outside_the_root_is_not_judged(self):
+        outside = self.base / "BeamDocs-tools"
+        outside.mkdir()
+        (outside / ".git").write_text("gitdir: elsewhere")
+        self.fake.wts[str(outside)] = {"head": PRC, "branch": None, "locked": None, "dirty": "",
+                                       "remove": "ok", "prunable": False}
+        self.finish()
+        self.assertTrue(outside.exists())
+        self.assertEqual(self.fake.ran("git", "-C"), [])
+        self.assertEqual(self.fake.ran("git", "worktree", "remove"), [])
+        self.assertFalse(self.said("BeamDocs-tools"))
 
     def test_registered_worktree_without_git_entry_stays(self):
         path = self.wt("agent-b10", head=PRC, git=False)
@@ -665,19 +698,36 @@ class SweepWorktreesTest(SweepCase):
         self.assertTrue(self.said(f"worktree: leftover {path} (git worktree remove refused"))
         self.assertEqual(line, f"merged #7 merge={MERGE[:8]} head={PRC[:8]} cleanup=partial")
 
-    def test_half_removed_worktree_is_finished_and_pruned(self):
-        path = self.wt("agent-c2", head=PRC, remove="partial")
-        line = self.finish()
-        self.assertFalse(path.exists())
-        self.assertTrue(self.fake.ran("git", "worktree", "prune"))
-        self.assertTrue(line.endswith("cleanup=ok"))
+    def test_half_removed_worktree_is_finished(self):
+        for name, mode in (("agent-c2", "partial"), ("agent-c2b", "partial-listed")):
+            with self.subTest(mode=mode):
+                path = self.wt(name, head=PRC, remove=mode)
+                line = self.finish()
+                self.assertFalse(path.exists())
+                self.assertTrue(line.endswith("cleanup=ok"))
+        self.assertEqual(self.fake.ran("git", "worktree", "prune"), [])  # it would act on the whole repository
 
-    def test_prunable_entry_is_pruned_and_its_old_folder_removed(self):
+    def test_folder_of_a_prunable_entry_is_judged_as_a_leftover(self):
         path = self.wt("agent-c3", head=PRC, git=False, prunable=True)
         self.finish()
         self.assertFalse(path.exists())
-        self.assertTrue(self.fake.ran("git", "worktree", "prune"))
+        self.assertTrue(self.said(f"folder: removed {path} ("))
         self.assertEqual(self.fake.ran("git", "worktree", "remove"), [])
+        self.assertEqual(self.fake.ran("git", "worktree", "prune"), [])
+
+    def test_unreadable_list_after_a_failed_remove_deletes_nothing(self):
+        path = self.wt("agent-c4", head=PRC, remove="refuse")
+        self.fake.lists_before_failure = 3  # finish(), the judging pass, the re-read before the remove
+        line = self.finish()
+        self.assertTrue((path / "src" / "a.kt").exists())
+        self.assertTrue(self.said(f"worktree: leftover {path} (git worktree list failed"))
+        self.assertTrue(line.endswith("cleanup=partial"))
+
+    def test_left_over_pr_worktree_is_not_swept_as_a_folder(self):
+        path = self.wt("agent-pr", head=PRC, branch=BRANCH, remove="partial")
+        line = self.finish()  # git fails halfway, the rd fallback (a no-op in the fake) leaves the folder
+        self.assertTrue((path / "src" / "a.kt").exists())
+        self.assertEqual(line, f"merged #7 merge={MERGE[:8]} head={PRC[:8]} cleanup=leftover:{path}")
 
 
 class SweepFoldersTest(SweepCase):
@@ -696,7 +746,24 @@ class SweepFoldersTest(SweepCase):
     def test_unregistered_folder_with_git_entry_stays(self):
         path = self.wt("agent-d3", registered=False, git=True)
         self.prune()
-        self.assertKept(path, "has a .git entry")
+        self.assertKept(path, "not a registered worktree, but holds a .git entry")
+
+    def test_folder_holding_a_clone_at_any_depth_stays(self):
+        path = self.root / "group"
+        (path / "deep" / "clone" / ".git").mkdir(parents=True)
+        (path / "deep" / "clone" / ".git" / "HEAD").write_text("ref: refs/heads/main")
+        self.prune()
+        self.assertKept(path, "not a registered worktree, but holds a .git entry")
+
+    def test_folder_holding_a_registered_worktree_stays(self):
+        path = self.root / "group"
+        nested = path / "agent-n"
+        (nested / "src").mkdir(parents=True)
+        self.fake.wts[str(nested)] = {"head": OUT, "branch": "codex/live", "locked": "live", "dirty": " M a\n",
+                                      "remove": "ok", "prunable": False}
+        self.prune()
+        self.assertKept(path, "holds a registered worktree")
+        self.assertEqual(self.fake.ran("git", "-C"), [])  # only direct children of the root are judged
 
     def test_file_in_the_worktrees_root_stays(self):
         note = self.root / "agent-d4"
@@ -759,6 +826,32 @@ class DeleteGuardTest(SweepCase):
         self.prune()
         self.assertTrue((target / "keep.txt").exists())
         self.assertTrue((inside / "run.log").exists())
+
+    @unittest.skipUnless(os.name == "nt", "junctions are Windows only")
+    def test_root_that_is_a_junction_to_elsewhere_is_left_alone(self):
+        import _winapi
+        target = self.base / "other-drive"
+        (target / "s1-qa").mkdir(parents=True)
+        (target / "s1-qa" / "run.log").write_text("x")
+        self.tmp.rmdir()
+        _winapi.CreateJunction(str(target), str(self.tmp))
+        self.addCleanup(os.rmdir, str(self.tmp))
+        self.prune()
+        self.assertTrue((target / "s1-qa" / "run.log").exists())
+        self.assertTrue(self.said("refused: not a direct child"))
+
+    @unittest.skipUnless(os.name == "nt", "junctions are Windows only")
+    def test_junction_inside_a_folder_is_not_followed(self):
+        import _winapi
+        target = self.base / "outside"
+        target.mkdir()
+        (target / "fresh.txt").write_text("x")
+        os.utime(target / "fresh.txt", (self.clock - 3600, self.clock - 3600))
+        path = self.log_dir("s8-qa")
+        _winapi.CreateJunction(str(target), str(path / "link"))
+        self.prune()
+        self.assertFalse(path.exists())  # the fresh file behind the junction is not this folder's
+        self.assertTrue((target / "fresh.txt").exists())
 
     def test_dry_run_deletes_nothing(self):
         path = self.log_dir("s3-qa")
@@ -848,6 +941,22 @@ class PruneTmpTest(SweepCase):
         self.prune()
         self.assertKept(path, "changed too recently")
 
+    def test_fresh_copy_with_old_modification_times_stays(self):
+        self.clock = time.time()  # real time: the folder was created just now
+        path = self.log_dir("codex-topic", "run.log")
+        old = self.clock - 60 * fs.DAY
+        for target in (path / "run.log", path):
+            os.utime(target, (old, old))  # what shutil.copy2 leaves behind
+        self.prune()
+        self.assertKept(path, "changed too recently")
+
+    def test_folder_without_files_is_judged_by_its_own_time(self):
+        self.clock = time.time()
+        path = self.tmp / "s1-qa"
+        path.mkdir()
+        self.prune()
+        self.assertKept(path, "changed too recently")
+
     def test_top_level_file_stays(self):
         for name in ("codex-topic", "s1-qa", "s1-worker.log"):
             (self.tmp / name).write_text("a file, never a folder to prune")
@@ -923,6 +1032,40 @@ class SweepModesTest(SweepCase):
         self.assertFalse(log.exists())
         self.assertTrue(self.said("disk: "))
         self.assertEqual(line, f"merged #7 merge={MERGE[:8]} head={PRC[:8]} cleanup=partial")
+
+    def test_unexpected_error_in_a_step_is_partial_not_a_crash(self):
+        def broken(path):
+            raise ValueError("no such drive")
+        line = self.finish(disk_free=broken)
+        self.assertTrue(self.said("cleanup: step 'disk report' failed: ValueError"))
+        self.assertEqual(line, f"merged #7 merge={MERGE[:8]} head={PRC[:8]} cleanup=partial")
+
+    def test_merge_commit_is_not_one_of_the_prs_commits(self):
+        view = {"headRefOid": PRC, "commits": [{"oid": OLD}, {"oid": PRC}], "mergeCommit": {"oid": MERGE}}
+        self.assertEqual(fs.pr_commits(view), {OLD, PRC})
+        view["mergeCommit"] = {"oid": PRC}  # merged by fast-forward: the head is the tip of main
+        self.assertEqual(fs.pr_commits(view), {OLD})
+
+    def test_name_outside_the_console_code_page_does_not_fail_the_run(self):
+        import contextlib
+        import io
+        path = self.log_dir("s1\u2192-qa")
+        self.young(path)
+        fake, orig = self.fake, fs.Ctx
+
+        class C(orig):
+            def __init__(self, **kw):
+                super().__init__(run=fake, **kw)
+        fs.Ctx = C
+        self.addCleanup(setattr, fs, "Ctx", orig)
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="cp1250")
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = fs.main(["--prune-only"])
+        out.flush()
+        self.assertEqual(code, 0)
+        self.assertIn(b"tmp: kept s1\\u2192-qa (changed too recently)", raw.getvalue())
+        self.assertIn(b"pruned worktrees=0 folders=0 tmp=0 cleanup=ok", raw.getvalue())
 
     def test_prune_only_has_no_pr_commit_exception(self):
         young = self.wt("agent-g5", head=PRC)
