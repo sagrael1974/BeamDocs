@@ -142,7 +142,10 @@ internal fun EncryptedBackupPasswordDialog(
                     onConfirm(chars)
                 }
             },
-            enabled = canConfirm
+            enabled = canConfirm,
+            // While the work runs the dialog stays, its fields empty and disabled, and the confirm
+            // shows that it works instead of looking switched off.
+            busy = isRunning
         ),
         dismissEnabled = !isRunning
     ) {

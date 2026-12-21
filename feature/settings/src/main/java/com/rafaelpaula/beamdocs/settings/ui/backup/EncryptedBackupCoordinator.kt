@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -92,8 +93,12 @@ internal class EncryptedBackupCoordinator(
      * the dialog and is not stored anywhere.
      */
     fun create(settings: BackupSettings, passwordChars: CharArray, includeSavedSignature: Boolean) {
+        // A create that does not start changes nothing: it keeps the picked folder and the dialog.
+        if (isBusy()) {
+            passwordChars.fill(Char(0))
+            return
+        }
         val pickedFolder = pendingDestination
-        pendingDestination = null
         val treeUri = settings.treeUri
         val storedFolder = treeUri?.takeIf { settings.folderAccessState == BackupFolderAccessState.AVAILABLE }
         if (pickedFolder == null && storedFolder == null) {
@@ -112,17 +117,13 @@ internal class EncryptedBackupCoordinator(
             }
             return
         }
-        if (isBusy()) {
-            passwordChars.fill(Char(0))
-            return
-        }
+        pendingDestination = null
+        // Busy from this call on, not from the launch: a second confirm that arrives before the
+        // launch runs is refused above. The dialog stays open, busy, until the one reset below.
+        _state.update { it.copy(isCreating = true, completedDocuments = 0, totalDocuments = 0) }
+        var started = false
         scope.launch {
-            _state.value = _state.value.copy(
-                isCreating = true,
-                isPasswordRequested = false,
-                completedDocuments = 0,
-                totalDocuments = 0
-            )
+            started = true
             val result = try {
                 suspendRunCatching {
                     backupRepository.createEncryptedBackup(
@@ -143,7 +144,12 @@ internal class EncryptedBackupCoordinator(
                 stopCreating()
             }
             reportCreated(result)
-        }.invokeOnCompletion { passwordChars.fill(Char(0)) }
+        }.invokeOnCompletion {
+            passwordChars.fill(Char(0))
+            // A launch that never ran never reached its reset; nothing newer could start meanwhile,
+            // because this create held the busy state.
+            if (!started) stopCreating()
+        }
     }
 
     fun restore(source: OperationalUri, passwordChars: CharArray) {
@@ -214,8 +220,11 @@ internal class EncryptedBackupCoordinator(
         )
     }
 
+    /** Ends a create, whatever its result: the dialog closes and stops being busy in one write. */
     private fun stopCreating() {
-        _state.value = _state.value.copy(isCreating = false, completedDocuments = 0, totalDocuments = 0)
+        _state.update {
+            it.copy(isCreating = false, isPasswordRequested = false, completedDocuments = 0, totalDocuments = 0)
+        }
     }
 
     private fun isBusy(): Boolean = _state.value.isCreating || _state.value.isRestoring
