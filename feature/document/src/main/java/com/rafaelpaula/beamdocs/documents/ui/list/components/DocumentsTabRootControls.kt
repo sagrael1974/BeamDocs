@@ -9,17 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -28,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -36,8 +31,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamOptionLabelAndCount
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSegmentOption
+import com.rafaelpaula.beamdocs.core.ui.components.BeamSegmentedSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -60,18 +57,8 @@ internal fun DocumentsSegmentSwitch(
     onSelect: (DocumentsSegment) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamRootControls.switchTrackMinHeight)
-            .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(BeamRootControls.switchTrackRadius))
-            .background(BeamColors.current.surfaceLow)
-            .padding(BeamRootControls.switchPadding)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(BeamRootControls.switchGap)
-    ) {
-        DocumentsSegment.entries.forEach { segment ->
+    BeamSegmentedSwitch(
+        options = DocumentsSegment.entries.map { segment ->
             val label = stringResource(segment.labelRes)
             val count = if (segment == DocumentsSegment.All) documentCount else folderCount
             val description = when {
@@ -80,67 +67,18 @@ internal fun DocumentsSegmentSwitch(
                     pluralStringResource(R.plurals.documents_option_documents_a11y, count, label, count)
                 else -> pluralStringResource(R.plurals.documents_option_folders_a11y, count, label, count)
             }
-            SwitchSegment(
+            BeamSegmentOption(
                 label = label,
-                count = count,
-                description = description,
                 selected = segment == selected,
-                enabled = enabled,
-                onClick = { onSelect(segment) },
-                modifier = Modifier.weight(1f).testTag(segment.testTag)
+                count = count,
+                contentDescription = description,
+                modifier = Modifier.testTag(segment.testTag)
             )
-        }
-    }
-}
-
-@Composable
-private fun SwitchSegment(
-    label: String,
-    count: Int?,
-    description: String,
-    selected: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val palette = BeamColors.current
-    val shape = RoundedCornerShape(BeamRootControls.segmentRadius)
-    val labelColor = when {
-        !enabled -> palette.disabledContent
-        selected -> palette.text
-        else -> palette.textSub
-    }
-    Box(
+        },
+        enabled = enabled,
+        onSelect = { index -> onSelect(DocumentsSegment.entries[index]) },
         modifier = modifier
-            .fillMaxHeight()
-            .heightIn(min = BeamRootControls.segmentMinHeight)
-            .then(
-                if (selected) {
-                    Modifier.shadow(
-                        elevation = BeamElevation.raised,
-                        shape = shape,
-                        ambientColor = BeamRootControls.segmentSelectedShadowColor,
-                        spotColor = BeamRootControls.segmentSelectedShadowColor
-                    )
-                } else {
-                    Modifier
-                }
-            )
-            .clip(shape)
-            .then(if (selected) Modifier.background(palette.surface) else Modifier)
-            .semantics { contentDescription = description }
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = BeamUi.space8),
-        contentAlignment = Alignment.Center
-    ) {
-        OptionLabelAndCount(
-            label = label,
-            count = count,
-            labelStyle = if (selected) BeamRootControls.optionLabelSelected else BeamRootControls.optionLabelIdle,
-            labelColor = labelColor,
-            countColor = if (enabled) palette.textSub else palette.disabledContent
-        )
-    }
+    )
 }
 
 /**
@@ -240,7 +178,7 @@ private fun RootChip(
                 ImportantChipStar(selected = selected, enabled = enabled, selectedColor = palette.onPrimary)
                 Spacer(Modifier.width(BeamRootControls.optionCountGap))
             }
-            OptionLabelAndCount(
+            BeamOptionLabelAndCount(
                 label = label,
                 count = count,
                 labelStyle = BeamRootControls.optionLabelIdle,
