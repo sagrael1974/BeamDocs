@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui.backup
 
 import android.net.Uri
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
@@ -28,10 +29,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
+import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doSuspendableAnswer
 import org.mockito.kotlin.mock
@@ -272,6 +275,195 @@ class EncryptedBackupCoordinatorTest {
         }
     }
 
+    /** B3-AC1: the dialog stays, busy, while the repository works; a second confirm starts nothing. */
+    @Test
+    fun `while creating the dialog stays shown and busy and a second create starts nothing`() = runTest {
+        val running = CompletableDeferred<EncryptedBackupResult>()
+        var calls = 0
+        backupRepository.stub {
+            onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                calls++
+                running.await()
+            }
+        }
+        val coordinator = coordinator(this)
+        coordinator.requestPasswordFor(PICKED)
+
+        coordinator.create(AVAILABLE, "Synthetic-Marker-0001".toCharArray(), includeSavedSignature = false)
+        runCurrent()
+
+        assertTrue(coordinator.state.value.isPasswordRequested)
+        assertTrue(coordinator.state.value.isCreating)
+        val second = "Synthetic-Marker-0002".toCharArray()
+        coordinator.create(AVAILABLE, second, includeSavedSignature = false)
+        runCurrent()
+        assertTrue(second.all { it == Char(0) })
+        assertEquals(1, calls)
+        assertTrue(coordinator.state.value.isPasswordRequested)
+        assertTrue(coordinator.state.value.isCreating)
+
+        running.complete(EncryptedBackupResult(exported = 1, skipped = 0, error = null))
+        advanceUntilIdle()
+        assertFalse(coordinator.state.value.isPasswordRequested)
+        assertFalse(coordinator.state.value.isCreating)
+    }
+
+    /**
+     * B3-AC1 on a non-immediate dispatcher: a second confirm that lands before the first launch
+     * ran is refused, so the repository never sees a second (in the app: empty) password.
+     */
+    @Test
+    fun `two creates before the first launch runs reach the repository once with the first password`() = runTest {
+        val handed = mutableListOf<String>()
+        backupRepository.stub {
+            onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                handed += String(it.getArgument<WipeablePassword>(1).useCopy())
+                EncryptedBackupResult(exported = 1, skipped = 0, error = null)
+            }
+        }
+        val coordinator = coordinator(this)
+        coordinator.requestPasswordFor(PICKED)
+        val second = "Synthetic-Marker-0002".toCharArray()
+
+        coordinator.create(AVAILABLE, "Synthetic-Marker-0001".toCharArray(), includeSavedSignature = false)
+        coordinator.create(AVAILABLE, second, includeSavedSignature = false)
+
+        assertTrue(second.all { it == Char(0) })
+        advanceUntilIdle()
+        assertEquals(listOf("Synthetic-Marker-0001"), handed)
+        assertFalse(coordinator.state.value.isCreating)
+    }
+
+    @Test
+    fun `a create whose launch never runs leaves nothing busy for a later operation`() = runTest {
+        val passwordChars = "Synthetic-Marker-0001".toCharArray()
+        val deadScope = CoroutineScope(Job().apply { cancel() } + StandardTestDispatcher(testScheduler))
+        val coordinator = coordinator(deadScope)
+        coordinator.requestPasswordFor(PICKED)
+
+        coordinator.create(AVAILABLE, passwordChars, includeSavedSignature = false)
+        runCurrent()
+
+        assertTrue(passwordChars.all { it == Char(0) })
+        assertFalse(coordinator.state.value.isCreating)
+    }
+
+    /** B3-AC2: every result closes the dialog, then today's message and today's stored outcome. */
+    @Test
+    fun `every create result closes the dialog and reports and stores what it did before`() = runTest {
+        data class Case(
+            val result: EncryptedBackupResult?,
+            val message: Int,
+            val outcome: BackupLastOutcomeState,
+            val skipped: Int = 0,
+            val signatureSkipped: Boolean = false,
+            val errorType: String? = null
+        )
+        val exported = 2
+        val cases = listOf(
+            Case(EncryptedBackupResult(exported, 0, null), R.string.encrypted_backup_finished, BackupLastOutcomeState.COMPLETED),
+            Case(
+                EncryptedBackupResult(exported, 1, null),
+                R.string.encrypted_backup_finished_with_issues,
+                BackupLastOutcomeState.COMPLETED_WITH_ISSUES,
+                skipped = 1
+            ),
+            Case(
+                EncryptedBackupResult(exported, 0, null, signatureSkipped = true),
+                R.string.encrypted_backup_finished_signature_skipped,
+                BackupLastOutcomeState.COMPLETED_WITH_ISSUES,
+                signatureSkipped = true
+            ),
+            Case(
+                EncryptedBackupResult(exported, 1, null, signatureSkipped = true),
+                R.string.encrypted_backup_finished_pdfs_and_signature_skipped,
+                BackupLastOutcomeState.COMPLETED_WITH_ISSUES,
+                skipped = 1,
+                signatureSkipped = true
+            )
+        ) + EncryptedBackupError.entries.map { error ->
+            Case(EncryptedBackupResult(exported, 0, error), error.expectedMessage(), BackupLastOutcomeState.FAILED, errorType = error.name)
+        } + Case(null, R.string.encrypted_backup_failed, BackupLastOutcomeState.FAILED, errorType = "CREATE_FAILED")
+
+        cases.forEach { case ->
+            events.clear()
+            clearInvocations(settings)
+            backupRepository.stub {
+                onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                    case.result ?: throw IllegalStateException("synthetic create failure")
+                }
+            }
+            val coordinator = coordinator(this)
+            coordinator.requestPasswordFor(PICKED)
+
+            coordinator.create(AVAILABLE, "Synthetic-Marker-0001".toCharArray(), includeSavedSignature = true)
+            advanceUntilIdle()
+
+            val label = case.toString()
+            assertFalse(label, coordinator.state.value.isPasswordRequested)
+            assertFalse(label, coordinator.state.value.isCreating)
+            assertEquals(label, listOf(BackupSettingsEvent.ShowMessage(case.message)), events)
+            verify(settings).updateEncryptedBackupOutcome(
+                outcome = case.outcome,
+                exportedCount = if (case.result == null) 0 else exported,
+                skippedCount = case.skipped,
+                signatureSkipped = case.signatureSkipped,
+                errorType = case.errorType
+            )
+            if (case.result?.error == EncryptedBackupError.FOLDER_UNAVAILABLE) {
+                verify(settings).updateBackupFolderAccessState(BackupFolderAccessState.ACCESS_LOST)
+            } else {
+                verify(settings, never()).updateBackupFolderAccessState(any())
+            }
+        }
+    }
+
+    /** B3-AC3: Cancel before the confirm closes the dialog and hands nothing on. */
+    @Test
+    fun `cancel before confirm closes the dialog and starts nothing`() = runTest {
+        val coordinator = coordinator(this)
+        coordinator.requestPasswordFor(PICKED)
+
+        coordinator.dismissPassword()
+        advanceUntilIdle()
+
+        assertFalse(coordinator.state.value.isPasswordRequested)
+        assertFalse(coordinator.state.value.isCreating)
+        verify(backupRepository, never()).createEncryptedBackup(any(), any(), any(), any())
+        assertEquals(emptyList<BackupSettingsEvent>(), events)
+    }
+
+    /** B2 (c): a create refused while busy changes nothing, so the next confirm still uses the pick. */
+    @Test
+    fun `a create refused while busy keeps the picked folder and the open dialog`() = runTest {
+        val restoring = CompletableDeferred<EncryptedRestoreResult>()
+        var destination: OperationalUri? = null
+        backupRepository.stub {
+            onBlocking { restoreEncryptedBackup(any(), any()) } doSuspendableAnswer { restoring.await() }
+            onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                destination = it.getArgument(0)
+                EncryptedBackupResult(exported = 1, skipped = 0, error = null)
+            }
+        }
+        val coordinator = coordinator(this)
+        coordinator.restore(OperationalUri.from(mock<Uri>()), "Synthetic-Marker-0003".toCharArray())
+        runCurrent()
+        coordinator.requestPasswordFor(PICKED)
+        val refused = "Synthetic-Marker-0001".toCharArray()
+
+        coordinator.create(AVAILABLE, refused, includeSavedSignature = false)
+        runCurrent()
+
+        assertTrue(refused.all { it == Char(0) })
+        assertTrue(coordinator.state.value.isPasswordRequested)
+        assertFalse(coordinator.state.value.isCreating)
+        restoring.complete(EncryptedRestoreResult(restored = 1, failed = 0, error = null))
+        advanceUntilIdle()
+        coordinator.create(AVAILABLE, "Synthetic-Marker-0002".toCharArray(), includeSavedSignature = false)
+        advanceUntilIdle()
+        assertSame(PICKED, destination)
+    }
+
     private suspend fun TestScope.backupMessageFor(result: EncryptedBackupResult): Int {
         mockStatic(Uri::class.java).use { uri ->
             uri.`when`<Uri> { Uri.parse(any()) }.thenReturn(mock<Uri>())
@@ -297,5 +489,20 @@ class EncryptedBackupCoordinatorTest {
             folderDisplayName = "BeamDocs",
             folderAccessState = BackupFolderAccessState.AVAILABLE
         )
+
+        /** The folder of the pick that opened the dialog: no `Uri.parse` needed to reach it. */
+        val PICKED: OperationalUri = OperationalUri.from(mock<Uri>())
+
+        /** Today's message per create error, written out so a changed mapping turns this red. */
+        fun EncryptedBackupError.expectedMessage(): Int = when (this) {
+            EncryptedBackupError.EMPTY_LIBRARY -> R.string.encrypted_backup_no_documents
+            EncryptedBackupError.TOO_MANY_DOCUMENTS -> R.string.encrypted_backup_too_many_documents
+            EncryptedBackupError.DOCUMENT_TOO_LARGE -> R.string.encrypted_backup_document_too_large
+            EncryptedBackupError.LIBRARY_TOO_LARGE -> R.string.encrypted_backup_library_too_large
+            EncryptedBackupError.NOT_ENOUGH_SPACE -> R.string.encrypted_backup_not_enough_space
+            EncryptedBackupError.FOLDER_UNAVAILABLE -> R.string.encrypted_backup_folder_unavailable
+            EncryptedBackupError.CREATE_FAILED,
+            EncryptedBackupError.WRITE_FAILED -> R.string.encrypted_backup_failed
+        }
     }
 }
