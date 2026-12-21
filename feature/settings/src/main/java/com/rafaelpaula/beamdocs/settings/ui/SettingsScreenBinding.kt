@@ -66,7 +66,6 @@ data class SettingsAboutBinding(
  * kept as separate flags, because each is opened by its own row and closed by its own dismiss.
  */
 class SettingsScreenState {
-    var themeSheetVisible by mutableStateOf(false)
     var languageSheetVisible by mutableStateOf(false)
     var documentNamingSheetVisible by mutableStateOf(false)
     var screenshotConsentVisible by mutableStateOf(false)

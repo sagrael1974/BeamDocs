@@ -145,12 +145,7 @@ internal fun GroupedSettingsRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = layout.minHeight)
-                        .padding(
-                            start = BeamUi.space12,
-                            end = BeamUi.space16,
-                            top = BeamUi.space8,
-                            bottom = BeamUi.space8
-                        ),
+                        .padding(GroupedRowPadding),
                     verticalAlignment = if (adaptivePolicy.useLargeTextRows) {
                         Alignment.Top
                     } else {
@@ -227,6 +222,18 @@ internal fun groupedRowWidthFor(labelsWidth: Dp, trailingWidth: Dp, leadingIcon:
     return if (leadingIcon) row + BeamUi.settingsRowIconDisc + BeamUi.settingsGroupedRowGap else row
 }
 
+/** The padding around a grouped row's line; a row that is a column (the theme choice) pads with it too. */
+internal val GroupedRowPadding = PaddingValues(
+    start = BeamUi.space12,
+    end = BeamUi.space16,
+    top = BeamUi.space8,
+    bottom = BeamUi.space8
+)
+
+/** A grouped row drops its leading icon from a very large font scale on, so the title keeps its width. */
+internal fun groupedRowShowsIcon(adaptivePolicy: BeamUi.AdaptivePolicy): Boolean =
+    !adaptivePolicy.isVeryLargeFontScale
+
 /** Where each part of a grouped row goes, once the width and the font scale are known. */
 private data class GroupedRowLayout(
     val minHeight: Dp,
@@ -253,7 +260,7 @@ private fun groupedRowLayoutFor(
     clickable: Boolean
 ): GroupedRowLayout {
     val largeRows = adaptivePolicy.useLargeTextRows
-    val showLeadingIcon = hasIcon && !adaptivePolicy.isVeryLargeFontScale
+    val showLeadingIcon = hasIcon && groupedRowShowsIcon(adaptivePolicy)
     val endWhenRoom = trailing.atEnd || trailing.besideFrom.isSpecified
     val trailingAtEnd = trailing.content != null && endWhenRoom && !largeRows && !compactRow
     val trailingBelowRow = trailing.content != null && !trailing.atEnd && largeRows
@@ -285,7 +292,7 @@ private fun groupedRowLayoutFor(
  * card's inset panel the disc takes the card fill instead (B1, the board), still one step off its ground.
  */
 @Composable
-private fun GroupedRowLeadingIcon(icon: ImageVector, discColor: Color) {
+internal fun GroupedRowLeadingIcon(icon: ImageVector, discColor: Color = Color.Unspecified) {
     Box(
         modifier = Modifier
             .size(BeamUi.settingsRowIconDisc)
@@ -314,14 +321,7 @@ private fun GroupedRowLabels(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.text,
-            fontWeight = FontWeight.Bold,
-            maxLines = layout.titleMaxLines,
-            overflow = TextOverflow.Clip
-        )
+        GroupedRowTitle(title = title, maxLines = layout.titleMaxLines)
         if (subtitle != null) {
             Text(
                 text = subtitle,
@@ -351,4 +351,18 @@ private fun GroupedRowLabels(
             }
         }
     }
+}
+
+/** The bold title of a grouped row, the one look every row title and the theme choice's title share. */
+@Composable
+internal fun GroupedRowTitle(title: String, maxLines: Int, modifier: Modifier = Modifier) {
+    Text(
+        text = title,
+        modifier = modifier,
+        style = MaterialTheme.typography.titleMedium,
+        color = settingsPalette().text,
+        fontWeight = FontWeight.Bold,
+        maxLines = maxLines,
+        overflow = TextOverflow.Clip
+    )
 }
