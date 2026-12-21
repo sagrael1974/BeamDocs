@@ -953,8 +953,11 @@ slices):**
   opened it stay. Each password field (create and restore) has a show / hide
   button (`Pokaż hasło` / `Ukryj hasło`), hidden by default and hidden again
   whenever the dialog opens and after a recreation; it is not offered while the
-  dialog is busy. A shown password can be captured only when the user allowed
-  screenshots; with the default setting the dialog's window is secure. The
+  dialog is busy. Each password field declares itself to the keyboard as
+  password input, shown or hidden, so the keyboard offers no suggestions for it
+  and is asked not to learn what is typed. A shown password can be captured
+  only when the user allowed screenshots; with the default setting the
+  dialog's window is secure. The
   create rule (at least 8 characters, both fields equal) and the restore rule
   (at least 8 characters) have one owner, `BdbakPasswordRules`.
 - The App Lock screen uses the navy `#0B1640` background of the splash. Only

@@ -1183,6 +1183,10 @@ below only for the new revision-aware format. Legacy readers remain supported.
   `withContext`, because a cancelled caller never enters the block. Kept
   limit: if WorkManager drops the work before it runs while nobody waits, the
   request stays in the process-local registry until the process ends.
+- The backup password fields (create and restore) declare themselves to the
+  keyboard as password input, whether the password is shown or hidden, so the
+  keyboard offers no suggestions for them and is asked not to learn what is
+  typed (the keyboard app decides; it cannot be enforced).
 - Backup UI consumes clean domain models plus the platform backup repository
   contract; SAF readers/writers, manifest refs, `.bdbak` staging and raw Android
   URI details remain inside `:data:backup`. Restore preview selected refs expose
