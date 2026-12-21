@@ -294,6 +294,19 @@ reviewer. Every brief, the QA agent's included, says so.
 - Gradle and adb output goes to a log file. Only a grep or tail summary enters
   the context.
 
+## A Slice Ends Clean
+
+What a slice created on disk disappears at the merge (Rafael, 2026-12-21: 38
+stale agent worktrees and 188 old log folders had left drive C: with 12 GiB
+free). These rules bind every agent in a slice; `scripts/finish_slice.py`
+removes what follows them (`COMMANDS.md` -> Finish Slice):
+
+- No checkout or copy of the repository outside `.claude/worktrees`.
+- Whoever creates an emulator snapshot or a copy of an AVD removes it before
+  its report.
+- Worker and QA logs go only to `tmp/codex-<branch>/` and `tmp/<slice>-qa/`,
+  so the finishing script can recognise them.
+
 ## Verification
 
 Done criteria come from `ACCEPTANCE_CRITERIA.md`. The tier sets how much

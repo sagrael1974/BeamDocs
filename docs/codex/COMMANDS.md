@@ -521,6 +521,7 @@ coordinator runs it only after Rafael's explicit "scal" for that PR.
 
 ```powershell
 python -I scripts/finish_slice.py --pr <n> --head-sha <sha> [--skip-ci] [--keep-remote] [--dry-run]
+python -I scripts/finish_slice.py --prune-only [--dry-run]
 python -I scripts/test_finish_slice.py
 ```
 
@@ -541,10 +542,41 @@ python -I scripts/test_finish_slice.py
 - It also deletes the throwaway `worktree-agent-<id>` branch of an isolated
   agent worktree (`.claude/worktrees/agent-<id>`) when it is an ancestor of
   `origin/main`; otherwise it keeps it and says so.
-- `--dry-run` prints the commands it would run and runs only read-only ones.
+- Then it clears what the slice left on disk (`WORKER_BRIEF.md` -> A Slice
+  Ends Clean). A problem in this pass never fails a finished merge:
+  - **Agent worktrees** under `<main checkout>/.claude/worktrees` are removed
+    with `git worktree remove` (no `--force`) when they are registered, clean,
+    detached or on their own `worktree-agent-<id>` branch, not locked, with
+    HEAD in `origin/main`, and either at a commit of the merged PR or with
+    nothing created or changed in them for 24 hours. A worker of another
+    running slice sits clean at the tip of `main` before its first commit;
+    the 24 hours protect it. Every worktree that stays is printed with the
+    reason.
+  - **Leftover folders** there are removed when they are not a registered
+    worktree, have no `.git` entry and hold nothing newer than 24 hours.
+  - **Log folders** in `<main checkout>/tmp` are removed when they are
+    top-level directories named `codex-*`, `*-qa`, `*-qa-check`, `*-worker`,
+    `*-worker<n>`, `*-mutations*`, `*-red`, `*-green`, `*-trace` or
+    `*-timing*`, hold nothing newer than 14 days, and contain no `boards`
+    folder and no `*scope*.md` or `*brief*.md` file at any depth. Files and
+    folders with other names are never touched.
+  - Before every delete the resolved path must be a direct child of one of
+    those two folders, not a link, and hold neither the main checkout, the
+    current directory nor the running script; otherwise the folder stays.
+  - It ends with the size of both folders and the drive's free space, and a
+    `WARNING` line when the two hold more than 5 GiB together or the drive
+    has under 30 GiB free. A warning is text only.
+- `--prune-only` runs that pass without a merge and takes no `--pr`. With no
+  merged PR the 24-hour rule decides for every worktree. Last line:
+  `pruned worktrees=<n> folders=<n> tmp=<n> cleanup=ok|partial`.
+- `--dry-run` prints the commands it would run and every folder it would
+  remove, and runs only read-only ones. Before the merge it counts the PR's
+  commits as merged, so the list matches the real run.
 - Last stdout line, for the report:
-  `merged #<n> merge=<sha8> head=<sha8> cleanup=ok` or
-  `cleanup=leftover:<path>` (exit 0; remove the folder by hand).
+  `merged #<n> merge=<sha8> head=<sha8> cleanup=ok`, `cleanup=partial` (the
+  pass above left something; its `leftover` lines name each folder) or
+  `cleanup=leftover:<path>` (the PR branch's own worktree). All three are
+  exit 0; remove what is left by hand.
 
 Run it from a checkout at current `origin/main`: it uses that checkout's
 `scripts/codex_check.ps1`, and the main checkout often sits on an older
