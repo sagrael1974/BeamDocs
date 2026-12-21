@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui.components
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +13,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -122,6 +126,15 @@ private fun BdbakPasswordField(
             // typing and stays silent.
             supportingText = errorText?.let { text ->
                 {
+                    val requester = remember { BringIntoViewRequester() }
+                    if (announceError) {
+                        // A result error appears while the field may sit scrolled away at large text:
+                        // scroll it into view once laid out. No focus request, so no keyboard opens.
+                        LaunchedEffect(Unit) {
+                            withFrameNanos { }
+                            requester.bringIntoView()
+                        }
+                    }
                     Text(
                         text = text,
                         modifier = if (announceError) {
@@ -130,7 +143,7 @@ private fun BdbakPasswordField(
                             Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
                         } else {
                             Modifier
-                        }
+                        }.bringIntoViewRequester(requester)
                     )
                 }
             },

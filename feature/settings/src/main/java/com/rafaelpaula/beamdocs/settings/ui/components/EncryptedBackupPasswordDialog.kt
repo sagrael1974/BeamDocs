@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogMessage
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.backup.BdbakPasswordRules
@@ -155,7 +156,6 @@ internal fun EncryptedBackupPasswordDialog(
     BeamDialog(
         title = title,
         onDismissRequest = { if (!isRunning) dismiss() },
-        message = body,
         confirm = BeamDialogAction(
             label = confirmLabel,
             onClick = {
@@ -175,11 +175,14 @@ internal fun EncryptedBackupPasswordDialog(
         dismissEnabled = !isRunning
     ) {
         // The dialog frame keeps its buttons on screen by shrinking the body but does not scroll
-        // it; at large font sizes the scope note and the switch need to scroll into view.
+        // it. The message is therefore not the frame's: it is the first item of this column, so at
+        // large font sizes the message, the fields, their error or hint and the extra content all
+        // scroll together and the long text cannot squeeze the field out of view.
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
+            BeamDialogMessage(body)
             EncryptedBackupPasswordFields(
                 password = password,
                 confirmation = confirmation,
