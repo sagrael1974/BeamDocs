@@ -6,9 +6,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,16 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.settings.ui.backup.BdbakPasswordRules
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
-
-/** The archive password is only ever held in memory here, and cleared as soon as it is handed on. */
-private const val MIN_BDBAK_PASSWORD_LENGTH = 8
 
 /**
  * The create dialog (BK2c): the password, a note on what the backup includes and, only when a
@@ -73,6 +70,7 @@ private fun IncludeSignatureSwitch(checked: Boolean, enabled: Boolean, onChecked
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = BeamUi.minTouchTarget)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
@@ -111,11 +109,14 @@ internal fun EncryptedBackupPasswordDialog(
 ) {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
-    val matches = !requireConfirmation || confirmation == password
-    // The mismatch is only reported once the user has actually typed into the second field, not
-    // while it is still empty by definition.
-    val showMismatch = requireConfirmation && confirmation.isNotEmpty() && !matches
-    val canConfirm = password.length >= MIN_BDBAK_PASSWORD_LENGTH && matches && !isRunning
+    // The rule is BdbakPasswordRules'; this dialog only says which of its questions applies.
+    fun inputAccepted(): Boolean = if (requireConfirmation) {
+        BdbakPasswordRules.canCreate(password, confirmation)
+    } else {
+        BdbakPasswordRules.canRestore(password)
+    }
+    val showMismatch = requireConfirmation && BdbakPasswordRules.showsMismatch(password, confirmation)
+    val canConfirm = inputAccepted() && !isRunning
     val clear = {
         password = ""
         confirmation = ""
@@ -133,11 +134,18 @@ internal fun EncryptedBackupPasswordDialog(
         confirm = BeamDialogAction(
             label = confirmLabel,
             onClick = {
-                val chars = password.toCharArray()
-                clear()
-                onConfirm(chars)
+                // Decided at click time, not only by `enabled`: a second click that lands before
+                // recomposition finds the fields already cleared and hands nothing on.
+                if (inputAccepted()) {
+                    val chars = password.toCharArray()
+                    clear()
+                    onConfirm(chars)
+                }
             },
-            enabled = canConfirm
+            enabled = canConfirm,
+            // While the work runs the dialog stays, its fields empty and disabled, and the confirm
+            // shows that it works instead of looking switched off.
+            busy = isRunning
         ),
         dismissEnabled = !isRunning
     ) {
@@ -158,50 +166,5 @@ internal fun EncryptedBackupPasswordDialog(
             )
             extraContent()
         }
-    }
-}
-
-@Composable
-private fun EncryptedBackupPasswordFields(
-    password: String,
-    confirmation: String,
-    requireConfirmation: Boolean,
-    showMismatch: Boolean,
-    isRunning: Boolean,
-    onPasswordChanged: (String) -> Unit,
-    onConfirmationChanged: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
-        OutlinedTextField(
-            value = password,
-            onValueChange = onPasswordChanged,
-            label = { Text(stringResource(R.string.encrypted_backup_password_label)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            enabled = !isRunning,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (requireConfirmation) {
-            OutlinedTextField(
-                value = confirmation,
-                onValueChange = onConfirmationChanged,
-                label = { Text(stringResource(R.string.encrypted_backup_password_confirm_label)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                enabled = !isRunning,
-                isError = showMismatch,
-                supportingText = if (showMismatch) {
-                    { Text(stringResource(R.string.encrypted_backup_password_mismatch)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Text(
-            text = stringResource(R.string.encrypted_backup_password_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = settingsPalette().textSub
-        )
     }
 }

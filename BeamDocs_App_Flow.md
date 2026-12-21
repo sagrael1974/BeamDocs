@@ -72,7 +72,7 @@ recorded in their sections below with `supersedes 2026-11-28`:
   Welcome Value)*
 - Group 2: wrong-password error inside the restore dialog, tonal "Przywróć
   kopię zapasową" (current since B1, 2026-12-20), navy App Lock screen, spinner
-  inside "Utwórz kopię zapasową" (Settings).
+  inside "Utwórz kopię zapasową" (Settings; current since B3, 2026-12-21).
 
 Not superseded: routes, tab order, selected origin, Scan/import ownership, the
 full-screen search overlay and its Back behaviour (Back and ESC superseded
@@ -941,7 +941,25 @@ slices):**
 - Backup creation shows no progress bar: a spinner inside the `Utwórz kopię zapasową`
   button while it runs, the button keeps its colour, and the fields and
   `Anuluj` are disabled. A percentage bar comes back only if a device
-  measurement shows a backup over 10 s.
+  measurement shows a backup over 10 s. **Current since 2026-12-21 (B3):** on
+  confirm the typed characters are handed over and both fields are cleared; the
+  create dialog then stays open, busy, until the create ended: empty disabled
+  fields, the signature switch and `Anuluj` disabled, the confirm showing the
+  spinner in its normal colour and not clickable; Back and a tap outside do not
+  close it, and a second confirm starts nothing. Every result (each success,
+  each error, an exception) closes the dialog, then the message and the stored
+  last-run outcome are as before. A create refused because another backup or
+  restore runs changes nothing: the dialog and the folder of the pick that
+  opened it stay. Each password field (create and restore) has a show / hide
+  button (`Pokaż hasło` / `Ukryj hasło`), hidden by default and hidden again
+  whenever the dialog opens and after a recreation; it is not offered while the
+  dialog is busy. Each password field declares itself to the keyboard as
+  password input, shown or hidden, so the keyboard offers no suggestions for it
+  and is asked not to learn what is typed. A shown password can be captured
+  only when the user allowed screenshots; with the default setting the
+  dialog's window is secure. The
+  create rule (at least 8 characters, both fields equal) and the restore rule
+  (at least 8 characters) have one owner, `BdbakPasswordRules`.
 - The App Lock screen uses the navy `#0B1640` background of the splash. Only
   its look changes: the App Lock policy, what is composed under it and the
   secure-window rules are unchanged.

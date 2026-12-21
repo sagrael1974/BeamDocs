@@ -57,7 +57,8 @@ data class AutoRestoreUiState(
 )
 
 data class EncryptedBackupUiState(
-    // The password dialog is state, not a picker result: the destination is the remembered folder.
+    // The create dialog is state, not a picker result. It stays shown from its opening until the
+    // create ended; while [isCreating] it is busy. Both are cleared together, by one reset.
     val isPasswordRequested: Boolean = false,
     val isCreating: Boolean = false,
     val isRestoring: Boolean = false,

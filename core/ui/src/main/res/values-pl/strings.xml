@@ -574,6 +574,8 @@
     <string name="encrypted_backup_failed">Nie udało się utworzyć kopii zapasowej. Wybierz inne miejsce i sprawdź dostęp do pamięci.</string>
     <string name="encrypted_backup_password_confirm_label">Powtórz hasło</string>
     <string name="encrypted_backup_password_mismatch">Hasła nie są takie same.</string>
+    <string name="encrypted_backup_password_show">Pokaż hasło</string>
+    <string name="encrypted_backup_password_hide">Ukryj hasło</string>
     <string name="encrypted_backup_last_never">Jeszcze nie utworzono</string>
     <plurals name="encrypted_backup_last_completed">
         <item quantity="one">%1$s · %2$d dokument</item>

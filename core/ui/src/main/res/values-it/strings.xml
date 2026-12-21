@@ -755,6 +755,8 @@
     <string name="encrypted_backup_failed">Backup non riuscito. Prova un’altra destinazione e controlla l’accesso allo spazio di archiviazione.</string>
     <string name="encrypted_backup_password_confirm_label">Ripeti la password</string>
     <string name="encrypted_backup_password_mismatch">Le password non coincidono.</string>
+    <string name="encrypted_backup_password_show">Mostra password</string>
+    <string name="encrypted_backup_password_hide">Nascondi password</string>
     <string name="encrypted_backup_last_never">Non ancora creato</string>
     <plurals name="encrypted_backup_last_completed">
         <item quantity="one">%1$s · %2$d documento</item>

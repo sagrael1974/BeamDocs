@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -147,7 +151,8 @@ internal fun BeamDialogConfirmButton(
     label: String,
     onClick: () -> Unit,
     tone: BeamDialogConfirmTone,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    busy: Boolean = false
 ) {
     val palette = BeamColors.current
     // A neutral confirm is plain primary text (the label role). Only a destructive one carries a
@@ -156,17 +161,39 @@ internal fun BeamDialogConfirmButton(
         BeamDialogConfirmTone.Neutral -> palette.primaryLabel to Color.Transparent
         BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont
     }
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(BeamRadius.pill),
-        colors = ButtonDefaults.textButtonColors(
+    // Busy is not disabled: the button cannot be pressed (and says so to accessibility, beside
+    // the spinner's progress), but it keeps its colours while its work runs.
+    val colors = if (busy) {
+        ButtonDefaults.textButtonColors(
+            contentColor = content,
+            containerColor = container,
+            disabledContentColor = content,
+            disabledContainerColor = container
+        )
+    } else {
+        ButtonDefaults.textButtonColors(
             contentColor = content,
             containerColor = container,
             disabledContentColor = palette.disabledContent
         )
+    }
+    TextButton(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        colors = colors
     ) {
+        if (busy) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .size(BeamUi.iconSm)
+                    .testTag(BEAM_DIALOG_CONFIRM_SPINNER_TAG),
+                color = content,
+                strokeWidth = BeamUi.borderThin * 2
+            )
+            Spacer(Modifier.width(BeamUi.space8))
+        }
         BeamDialogButtonLabel(label)
     }
 }

@@ -755,6 +755,8 @@
     <string name="encrypted_backup_failed">No se pudo crear el backup. Prueba otro destino y comprueba el acceso al almacenamiento.</string>
     <string name="encrypted_backup_password_confirm_label">Repetir contraseña</string>
     <string name="encrypted_backup_password_mismatch">Las contraseñas no coinciden.</string>
+    <string name="encrypted_backup_password_show">Mostrar contraseña</string>
+    <string name="encrypted_backup_password_hide">Ocultar contraseña</string>
     <string name="encrypted_backup_last_never">Aún no creada</string>
     <plurals name="encrypted_backup_last_completed">
         <item quantity="one">%1$s · %2$d documento</item>
