@@ -190,10 +190,9 @@
     <string name="options">Ajustes</string>
     <string name="appearance">Aparência</string>
     <string name="theme">Tema</string>
-    <string name="theme_system">Padrão</string>
+    <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>
-    <string name="choose_theme">Escolher tema</string>
     <string name="about">Sobre</string>
     <string name="version">Versão</string>
     <string name="version_with_build">%1$s (compilação %2$d)</string>

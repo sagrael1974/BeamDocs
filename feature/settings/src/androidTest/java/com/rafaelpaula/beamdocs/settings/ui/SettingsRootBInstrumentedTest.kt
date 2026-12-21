@@ -21,6 +21,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -87,6 +88,9 @@ class SettingsRootBInstrumentedTest {
 
     private fun s(id: Int) = scene.string(id)
 
+    private fun themeGroup(): SemanticsNode =
+        composeRule.onNode(hasContentDescription(s(R.string.theme)), useUnmergedTree = true).fetchSemanticsNode()
+
     private fun text(id: Int): SemanticsNode = composeRule.onAllNodes(hasText(s(id)) and HasTextLayout, useUnmergedTree = true)
         .fetchSemanticsNodes().also { assertEquals("'${s(id)}' text nodes", 1, it.size) }.single()
 
@@ -140,7 +144,8 @@ class SettingsRootBInstrumentedTest {
         )
         val proTop = composeRule.onAllNodes(hasText(s(R.string.upgrade_to_pro)) and HasTextLayout, useUnmergedTree = true)
             .fetchSemanticsNodes().minOf { it.boundsInRoot.top }
-        val tops = listOf("Pro card" to proTop) + order.map { s(it) to text(it).boundsInRoot.top }
+        // The theme row's visible title is hidden from accessibility; its group carries the name (M1).
+        val tops = listOf("Pro card" to proTop) + order.map { s(it) to (if (it == R.string.theme) themeGroup() else text(it)).boundsInRoot.top }
         tops.zipWithNext().forEach { (a, b) -> assertTrue("'${b.first}' (${b.second}) not below '${a.first}' (${a.second})", b.second > a.second) }
         // Today's values: naming mode as the trailing value, the saved signature, theme and language "system".
         listOf(R.string.smart_naming_mode_private, R.string.settings_my_signature_state_saved, R.string.theme_system, R.string.language_system, R.string.app_lock_desc, R.string.settings_data_backup_desc)

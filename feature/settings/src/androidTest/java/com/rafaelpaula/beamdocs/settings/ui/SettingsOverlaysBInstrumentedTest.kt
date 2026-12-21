@@ -77,9 +77,6 @@ class SettingsOverlaysBInstrumentedTest {
     }
 
     @Test
-    fun themeSheet() = check("theme sheet", R.string.choose_theme, R.string.theme_light, { openFromRoot(R.string.theme) }) { scene.Root() }
-
-    @Test
     fun languageSheet() = check("language sheet", R.string.choose_language, R.string.language_pl, { openFromRoot(R.string.language) }) { scene.Root() }
 
     @Test

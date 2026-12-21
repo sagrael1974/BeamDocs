@@ -188,10 +188,9 @@
     <string name="options">Réglages</string>
     <string name="appearance">Apparence</string>
     <string name="theme">Thème</string>
-    <string name="theme_system">Par défaut</string>
+    <string name="theme_system">Système</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
-    <string name="choose_theme">Choisir le thème</string>
     <string name="about">À propos</string>
     <string name="version">Version</string>
     <string name="version_with_build">%1$s (build %2$d)</string>
