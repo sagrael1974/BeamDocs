@@ -102,13 +102,7 @@ internal fun BeamDialogFrame(
                         .padding(top = BeamUi.space12),
                     verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
                 ) {
-                    message?.let { text ->
-                        Text(
-                            text = text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSub
-                        )
-                    }
+                    message?.let { text -> BeamDialogMessage(text) }
                     content?.invoke(this)
                 }
                 Spacer(Modifier.height(BeamUi.space12))
@@ -121,6 +115,21 @@ internal fun BeamDialogFrame(
             }
         }
     }
+}
+
+/**
+ * A dialog's message text, as the frame renders its `message`. The frame's body shrinks but does
+ * not scroll, so a dialog whose message must scroll together with its own content passes no
+ * `message` and renders this as the first item of its scrolling content instead.
+ */
+@Composable
+fun BeamDialogMessage(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        color = BeamColors.current.textSub
+    )
 }
 
 /** What a dialog's confirm button means. The frame owns how each one looks. */
