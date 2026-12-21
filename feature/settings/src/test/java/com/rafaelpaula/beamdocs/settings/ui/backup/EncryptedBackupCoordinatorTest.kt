@@ -69,7 +69,7 @@ class EncryptedBackupCoordinatorTest {
         val passwordChars = "password123".toCharArray()
         val deadScope = CoroutineScope(Job().apply { cancel() } + StandardTestDispatcher(testScheduler))
 
-        coordinator(deadScope).restore(OperationalUri.from(mock<Uri>()), passwordChars)
+        coordinator(deadScope).pickAndRestore(passwordChars)
         runCurrent()
 
         assertTrue(passwordChars.all { it == Char(0) })
@@ -166,9 +166,9 @@ class EncryptedBackupCoordinatorTest {
             emitEvent = { reporting.await() }
         )
 
-        coordinator.restore(OperationalUri.from(mock<Uri>()), "first".toCharArray())
+        coordinator.pickAndRestore("first".toCharArray())
         runCurrent()
-        coordinator.restore(OperationalUri.from(mock<Uri>()), "second".toCharArray())
+        coordinator.pickAndRestore("second".toCharArray())
         runCurrent()
         reporting.complete(Unit)
         runCurrent()
@@ -186,7 +186,7 @@ class EncryptedBackupCoordinatorTest {
         }
         val coordinator = coordinator(this)
 
-        coordinator.restore(OperationalUri.from(mock<Uri>()), "password123".toCharArray())
+        coordinator.pickAndRestore("password123".toCharArray())
         advanceUntilIdle()
 
         assertEquals(emptyList<BackupSettingsEvent>(), events)
@@ -261,14 +261,13 @@ class EncryptedBackupCoordinatorTest {
                 R.string.encrypted_restore_finished_with_issues,
             EncryptedRestoreResult(0, 0, EncryptedRestoreError.INVALID_ARCHIVE, EncryptedRestoreSignatureOutcome.KEPT_LOCAL) to
                 R.string.encrypted_restore_failed,
-            EncryptedRestoreResult(0, 0, EncryptedRestoreError.WRONG_PASSWORD) to R.string.encrypted_restore_wrong_password,
             EncryptedRestoreResult(0, 0, EncryptedRestoreError.DAMAGED_ARCHIVE) to R.string.encrypted_restore_damaged_archive
         )
         cases.forEach { (result, expected) ->
             events.clear()
             backupRepository.stub { onBlocking { restoreEncryptedBackup(any(), any()) } doSuspendableAnswer { result } }
 
-            coordinator(this).restore(OperationalUri.from(mock<Uri>()), "password123".toCharArray())
+            coordinator(this).pickAndRestore("password123".toCharArray())
             advanceUntilIdle()
 
             assertEquals(result.toString(), listOf(BackupSettingsEvent.ShowMessage(expected)), events)
@@ -470,7 +469,7 @@ class EncryptedBackupCoordinatorTest {
             }
         }
         val coordinator = coordinator(this)
-        coordinator.restore(OperationalUri.from(mock<Uri>()), "Synthetic-Marker-0003".toCharArray())
+        coordinator.pickAndRestore("Synthetic-Marker-0003".toCharArray())
         runCurrent()
         coordinator.requestPasswordFor(PICKED)
         val refused = "Synthetic-Marker-0001".toCharArray()
@@ -486,6 +485,235 @@ class EncryptedBackupCoordinatorTest {
         coordinator.create(AVAILABLE, "Synthetic-Marker-0002".toCharArray(), includeSavedSignature = false)
         advanceUntilIdle()
         assertSame(PICKED, destination)
+    }
+
+    /** B4-AC1: the dialog stays, busy, while the repository works; a second restore starts nothing. */
+    @Test
+    fun `while restoring the dialog stays shown and busy and a second restore starts nothing`() = runTest {
+        val running = CompletableDeferred<EncryptedRestoreResult>()
+        val sources = stubRestore { running.await() }
+        val coordinator = coordinator(this)
+
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        runCurrent()
+
+        assertRestore(coordinator, shown = true, restoring = true, wrong = false)
+        val second = "Synthetic-Marker-0002".toCharArray()
+        coordinator.restore(second)
+        runCurrent()
+        assertTrue(second.all { it == Char(0) })
+        assertEquals(1, sources.size)
+        assertRestore(coordinator, shown = true, restoring = true, wrong = false)
+
+        running.complete(SUCCESS)
+        advanceUntilIdle()
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false)
+    }
+
+    /** B4-AC2: a wrong password keeps the dialog and the file, shows the error, reports nothing. */
+    @Test
+    fun `a wrong password keeps the dialog and the picked file and reports nothing`() = runTest {
+        val sources = stubRestore { call -> if (call == 1) WRONG else SUCCESS }
+        val coordinator = coordinator(this)
+
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        advanceUntilIdle()
+
+        assertRestore(coordinator, shown = true, restoring = false, wrong = true)
+        assertEquals(emptyList<BackupSettingsEvent>(), events)
+
+        coordinator.restore("Synthetic-Marker-0002".toCharArray())
+        // The next confirm clears the error at once and is busy from the call.
+        assertRestore(coordinator, shown = true, restoring = true, wrong = false)
+        advanceUntilIdle()
+
+        assertEquals(2, sources.size)
+        sources.forEach { assertSame(PICKED, it) }
+        assertEquals(listOf(BackupSettingsEvent.ShowMessage(R.string.encrypted_restore_finished)), events)
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false)
+    }
+
+    /** B4-AC3: every other result closes the dialog, forgets the file and reports today's message. */
+    @Test
+    fun `every other restore result closes the dialog forgets the file and reports today's message`() = runTest {
+        val cases: List<Pair<EncryptedRestoreResult?, Int>> = listOf(
+            failure(EncryptedRestoreError.DAMAGED_ARCHIVE) to R.string.encrypted_restore_damaged_archive,
+            failure(EncryptedRestoreError.INVALID_ARCHIVE) to R.string.encrypted_restore_failed,
+            failure(EncryptedRestoreError.EMPTY_ARCHIVE) to R.string.encrypted_restore_empty_archive,
+            failure(EncryptedRestoreError.READ_FAILED) to R.string.encrypted_restore_failed,
+            failure(EncryptedRestoreError.ARCHIVE_TOO_LARGE) to R.string.encrypted_restore_failed,
+            failure(EncryptedRestoreError.COMMIT_FAILED) to R.string.encrypted_restore_failed,
+            failure(EncryptedRestoreError.RESTORE_FAILED) to R.string.encrypted_restore_failed,
+            null to R.string.encrypted_restore_failed,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.RESTORED) to R.string.encrypted_restore_finished,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.NOT_IN_ARCHIVE) to R.string.encrypted_restore_finished,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.KEPT_LOCAL) to
+                R.string.encrypted_restore_signature_kept_local,
+            EncryptedRestoreResult(1, 0, null, EncryptedRestoreSignatureOutcome.FAILED) to R.string.encrypted_restore_signature_failed,
+            EncryptedRestoreResult(0, 2, null, EncryptedRestoreSignatureOutcome.FAILED) to
+                R.string.encrypted_restore_finished_with_issues
+        )
+        cases.forEach { (result, expected) ->
+            events.clear()
+            val sources = stubRestore { result }
+            val coordinator = coordinator(this)
+
+            coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+            advanceUntilIdle()
+
+            val label = result.toString()
+            assertRestore(coordinator, shown = false, restoring = false, wrong = false, label = label)
+            assertEquals(label, listOf(BackupSettingsEvent.ShowMessage(expected)), events)
+            assertRestoreNeedsNewPick(coordinator, sources, label)
+        }
+    }
+
+    @Test
+    fun `a wrong password then a lost file closes with today's message and forgets the file`() = runTest {
+        val sources = stubRestore { call -> if (call == 1) WRONG else failure(EncryptedRestoreError.READ_FAILED) }
+        val coordinator = coordinator(this)
+
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        advanceUntilIdle()
+        coordinator.restore("Synthetic-Marker-0002".toCharArray())
+        advanceUntilIdle()
+
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false)
+        assertEquals(listOf(BackupSettingsEvent.ShowMessage(R.string.encrypted_restore_failed)), events)
+        assertRestoreNeedsNewPick(coordinator, sources, "after the lost file")
+    }
+
+    /** B4-AC4: the attempt's lifetime. */
+    @Test
+    fun `a dismiss after a wrong password clears the error and the file`() = runTest {
+        val sources = stubRestore { WRONG }
+        val coordinator = coordinator(this)
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        advanceUntilIdle()
+
+        coordinator.dismissRestore()
+
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false)
+        assertRestoreNeedsNewPick(coordinator, sources, "after the dismiss")
+        assertEquals(emptyList<BackupSettingsEvent>(), events)
+    }
+
+    @Test
+    fun `a new pick after a wrong password starts clean with the new file`() = runTest {
+        val sources = stubRestore { WRONG }
+        val coordinator = coordinator(this)
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        advanceUntilIdle()
+
+        coordinator.pickRestoreSource(OTHER)
+
+        assertRestore(coordinator, shown = true, restoring = false, wrong = false)
+        coordinator.restore("Synthetic-Marker-0002".toCharArray())
+        advanceUntilIdle()
+        assertSame(OTHER, sources.last())
+    }
+
+    @Test
+    fun `a dismiss or a pick while restoring changes nothing`() = runTest {
+        val running = CompletableDeferred<EncryptedRestoreResult>()
+        val sources = stubRestore { call -> if (call == 1) running.await() else SUCCESS }
+        val coordinator = coordinator(this)
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        runCurrent()
+
+        coordinator.dismissRestore()
+        coordinator.pickRestoreSource(OTHER)
+        runCurrent()
+
+        assertRestore(coordinator, shown = true, restoring = true, wrong = false)
+        running.complete(WRONG)
+        advanceUntilIdle()
+        assertRestore(coordinator, shown = true, restoring = false, wrong = true)
+        coordinator.restore("Synthetic-Marker-0002".toCharArray())
+        advanceUntilIdle()
+        assertSame(PICKED, sources.last())
+    }
+
+    /** A second confirm that lands before the first launch ran is refused: one restore, the first password. */
+    @Test
+    fun `two restores before the first launch runs reach the repository once with the first password`() = runTest {
+        val handed = mutableListOf<String>()
+        backupRepository.stub {
+            onBlocking { restoreEncryptedBackup(any(), any()) } doSuspendableAnswer {
+                handed += String(it.getArgument<WipeablePassword>(1).useCopy())
+                SUCCESS
+            }
+        }
+        val coordinator = coordinator(this)
+        val second = "Synthetic-Marker-0002".toCharArray()
+
+        coordinator.pickAndRestore("Synthetic-Marker-0001".toCharArray())
+        coordinator.restore(second)
+
+        assertTrue(second.all { it == Char(0) })
+        advanceUntilIdle()
+        assertEquals(listOf("Synthetic-Marker-0001"), handed)
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false)
+    }
+
+    @Test
+    fun `a restore whose launch never runs leaves nothing busy`() = runTest {
+        val passwordChars = "Synthetic-Marker-0001".toCharArray()
+        val deadScope = CoroutineScope(Job().apply { cancel() } + StandardTestDispatcher(testScheduler))
+        val coordinator = coordinator(deadScope)
+
+        coordinator.pickAndRestore(passwordChars)
+        runCurrent()
+
+        assertTrue(passwordChars.all { it == Char(0) })
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false)
+    }
+
+    private fun EncryptedBackupCoordinator.pickAndRestore(passwordChars: CharArray) {
+        pickRestoreSource(PICKED)
+        restore(passwordChars)
+    }
+
+    /** Answers the n-th restore call (from 1) with [answer], null as a thrown failure; returns the sources seen. */
+    private fun stubRestore(answer: suspend (call: Int) -> EncryptedRestoreResult?): List<OperationalUri> {
+        val sources = mutableListOf<OperationalUri>()
+        backupRepository.stub {
+            onBlocking { restoreEncryptedBackup(any(), any()) } doSuspendableAnswer {
+                sources += it.getArgument<OperationalUri>(0)
+                answer(sources.size) ?: throw IllegalStateException("synthetic restore failure")
+            }
+        }
+        return sources
+    }
+
+    private fun assertRestore(
+        coordinator: EncryptedBackupCoordinator,
+        shown: Boolean,
+        restoring: Boolean,
+        wrong: Boolean,
+        label: String = ""
+    ) {
+        val state = coordinator.state.value
+        assertEquals("$label shown", shown, state.isRestoreDialogShown)
+        assertEquals("$label restoring", restoring, state.isRestoring)
+        assertEquals("$label wrong password", wrong, state.isRestorePasswordWrong)
+    }
+
+    /** The picked file is forgotten: a restore without a new pick starts nothing and wipes its characters. */
+    private fun TestScope.assertRestoreNeedsNewPick(
+        coordinator: EncryptedBackupCoordinator,
+        sources: List<OperationalUri>,
+        label: String
+    ) {
+        val calls = sources.size
+        val eventCount = events.size
+        val later = "Synthetic-Marker-0009".toCharArray()
+        coordinator.restore(later)
+        advanceUntilIdle()
+        assertTrue(label, later.all { it == Char(0) })
+        assertEquals(label, calls, sources.size)
+        assertEquals(label, eventCount, events.size)
+        assertRestore(coordinator, shown = false, restoring = false, wrong = false, label = label)
     }
 
     private suspend fun TestScope.backupMessageFor(result: EncryptedBackupResult): Int {
@@ -516,6 +744,14 @@ class EncryptedBackupCoordinatorTest {
 
         /** The folder of the pick that opened the dialog: no `Uri.parse` needed to reach it. */
         val PICKED: OperationalUri = OperationalUri.from(mock<Uri>())
+
+        /** A second, different file picked for restoring. */
+        val OTHER: OperationalUri = OperationalUri.from(mock<Uri>())
+
+        val SUCCESS = EncryptedRestoreResult(restored = 1, failed = 0, error = null)
+        val WRONG = failure(EncryptedRestoreError.WRONG_PASSWORD)
+
+        fun failure(error: EncryptedRestoreError) = EncryptedRestoreResult(restored = 0, failed = 0, error = error)
 
         /** Today's message per create error, written out so a changed mapping turns this red. */
         fun EncryptedBackupError.expectedMessage(): Int = when (this) {
