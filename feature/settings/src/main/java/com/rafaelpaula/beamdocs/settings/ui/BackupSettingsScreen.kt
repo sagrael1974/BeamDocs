@@ -15,7 +15,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,7 +30,7 @@ import com.rafaelpaula.beamdocs.core.ui.launch.launchOrNoHandler
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.components.AutoRestorePreviewSheet
 import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupCreateDialog
-import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupPasswordDialog
+import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupRestoreDialog
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupEncryptedSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupPdfCopiesSection
 import com.rafaelpaula.beamdocs.settings.ui.content.BackupSectionDisclosure
@@ -52,7 +51,6 @@ internal fun BackupSettingsScreen(
     snackbarHostState: SnackbarHostState,
     onNavigateBack: () -> Unit
 ) {
-    var pendingEncryptedRestoreSource by remember { mutableStateOf<OperationalUri?>(null) }
     val showNoPickerMessage = rememberReplacingSnackbarMessage(snackbarHostState)
     val noFolderPickerMessage = stringResource(R.string.error_backup_folder_no_picker)
     val noFilePickerMessage = stringResource(R.string.error_backup_file_no_picker)
@@ -63,8 +61,9 @@ internal fun BackupSettingsScreen(
     val encryptedRestoreLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { picked ->
+        // The coordinator owns the restore attempt from here on, the picked file included.
         if (picked != null) {
-            pendingEncryptedRestoreSource = OperationalUri.from(picked)
+            binding.encrypted.onRestoreSourcePicked(OperationalUri.from(picked))
         }
     }
 
@@ -109,11 +108,7 @@ internal fun BackupSettingsScreen(
             onOpenRestorePreview = onOpenRestorePreview
         )
 
-        BackupSettingsOverlays(
-            binding = binding,
-            pendingEncryptedRestoreSource = pendingEncryptedRestoreSource,
-            onEncryptedRestoreSourceConsumed = { pendingEncryptedRestoreSource = null }
-        )
+        BackupSettingsOverlays(binding = binding)
     }
 }
 
@@ -167,14 +162,10 @@ internal fun BackupSettingsContent(
 
 /**
  * The three overlays the screen can open. Creating and restoring share one password dialog, but
- * only creating asks for a confirmation.
+ * only creating asks for a confirmation. Both dialogs are state the coordinator owns.
  */
 @Composable
-private fun BackupSettingsOverlays(
-    binding: BackupSettingsBinding,
-    pendingEncryptedRestoreSource: OperationalUri?,
-    onEncryptedRestoreSourceConsumed: () -> Unit
-) {
+private fun BackupSettingsOverlays(binding: BackupSettingsBinding) {
     val autoRestore = binding.autoRestore
     if (autoRestore.state.isLoading || autoRestore.state.previews.isNotEmpty()) {
         AutoRestorePreviewSheet(
@@ -192,18 +183,12 @@ private fun BackupSettingsOverlays(
             onDismiss = binding.encrypted.onDismissPassword
         )
     }
-    pendingEncryptedRestoreSource?.let { source ->
-        EncryptedBackupPasswordDialog(
-            title = stringResource(R.string.encrypted_restore_password_title),
-            body = stringResource(R.string.encrypted_restore_password_body),
-            confirmLabel = stringResource(R.string.encrypted_restore_action),
+    if (binding.encrypted.state.isRestoreDialogShown) {
+        EncryptedBackupRestoreDialog(
             isRunning = binding.encrypted.state.isRestoring,
-            requireConfirmation = false,
-            onConfirm = { password ->
-                onEncryptedRestoreSourceConsumed()
-                binding.encrypted.onRestore(source, password)
-            },
-            onDismiss = onEncryptedRestoreSourceConsumed
+            isPasswordWrong = binding.encrypted.state.isRestorePasswordWrong,
+            onConfirm = binding.encrypted.onRestore,
+            onDismiss = binding.encrypted.onDismissRestore
         )
     }
 }

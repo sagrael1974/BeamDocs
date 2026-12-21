@@ -28,12 +28,22 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
+/**
+ * Which password the shared dialog asks for. Creating asks twice and shows the length hint;
+ * restoring asks once and, after a wrong password, shows [Restore.wrongPasswordText] under the field.
+ */
+internal sealed interface BdbakPasswordPurpose {
+    data object Create : BdbakPasswordPurpose
+
+    data class Restore(val wrongPasswordText: String?) : BdbakPasswordPurpose
+}
+
 /** The password field and, when creating, its confirmation followed by the length hint. */
 @Composable
 internal fun EncryptedBackupPasswordFields(
     password: String,
     confirmation: String,
-    requireConfirmation: Boolean,
+    purpose: BdbakPasswordPurpose,
     showMismatch: Boolean,
     isRunning: Boolean,
     onPasswordChanged: (String) -> Unit,
@@ -44,9 +54,10 @@ internal fun EncryptedBackupPasswordFields(
             value = password,
             onValueChange = onPasswordChanged,
             label = stringResource(R.string.encrypted_backup_password_label),
-            isRunning = isRunning
+            isRunning = isRunning,
+            errorText = (purpose as? BdbakPasswordPurpose.Restore)?.wrongPasswordText
         )
-        if (requireConfirmation) {
+        if (purpose == BdbakPasswordPurpose.Create) {
             BdbakPasswordField(
                 value = confirmation,
                 onValueChange = onConfirmationChanged,

@@ -16,11 +16,10 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupCreateDialog
-import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupPasswordDialog
+import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupRestoreDialog
 
 /**
- * Hosts the real create dialog (or, with [restore], the real shared dialog as the restore route
- * opens it) in a state the test sets: open or closed, idle or creating. A dismiss closes it, as the
+ * Hosts the real create dialog (or, with [restore], the real restore dialog) in a state the test sets: open or closed, idle or creating. A dismiss closes it, as the
  * coordinator does when nothing runs; with [busyOnConfirm] a confirm makes it busy, as the
  * coordinator's create does. Usable for captures in any size or font scale the scene sets.
  */
@@ -32,6 +31,9 @@ internal class PasswordDialogHost(
     var open by mutableStateOf(true)
     var running by mutableStateOf(false)
     var hasSavedSignature by mutableStateOf(hasSavedSignature)
+
+    /** Restore only: the coordinator's wrong-password state, which the dialog shows under its field. */
+    var passwordWrong by mutableStateOf(false)
 
     /** Every password handed to onConfirm, as the text it held at the call. */
     val confirmed: MutableList<String> = mutableListOf()
@@ -51,12 +53,9 @@ internal class PasswordDialogHost(
             open = false
         }
         if (restore) {
-            EncryptedBackupPasswordDialog(
-                title = "Restore",
-                body = "Restore body",
-                confirmLabel = "Restore now",
+            EncryptedBackupRestoreDialog(
                 isRunning = running,
-                requireConfirmation = false,
+                isPasswordWrong = passwordWrong,
                 onConfirm = onConfirm,
                 onDismiss = onDismiss
             )

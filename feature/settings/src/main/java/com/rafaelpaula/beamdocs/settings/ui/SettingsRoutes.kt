@@ -164,7 +164,9 @@ fun BackupSettingsRoute(
                 onRequestBackup = viewModel::requestEncryptedBackup,
                 onDismissPassword = viewModel::dismissEncryptedBackupPassword,
                 onCreate = viewModel::createEncryptedBackup,
+                onRestoreSourcePicked = viewModel::pickEncryptedRestoreSource,
                 onRestore = viewModel::restoreEncryptedBackup,
+                onDismissRestore = viewModel::dismissEncryptedRestore,
             ),
             pdfCopies = BackupPdfCopiesBinding(
                 isBackupRunning = backupState.isBackupRunning,

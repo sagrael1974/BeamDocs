@@ -54,7 +54,9 @@ internal class BackupScreenFixture {
             onRequestBackup = { calls += "create" },
             onDismissPassword = {},
             onCreate = { _, includeSavedSignature -> calls += "confirm:$includeSavedSignature" },
-            onRestore = { _, _ -> }
+            onRestoreSourcePicked = {},
+            onRestore = {},
+            onDismissRestore = {}
         ),
         pdfCopies = BackupPdfCopiesBinding(
             isBackupRunning = isBackupRunning,
