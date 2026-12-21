@@ -62,6 +62,11 @@ data class EncryptedBackupUiState(
     val isPasswordRequested: Boolean = false,
     val isCreating: Boolean = false,
     val isRestoring: Boolean = false,
+    // The restore dialog is state too (B4): shown from the file pick until a dismiss or a result
+    // that closes it, busy while [isRestoring]. A wrong password keeps it shown with the error.
+    // The picked file itself stays in the coordinator and never enters this state.
+    val isRestoreDialogShown: Boolean = false,
+    val isRestorePasswordWrong: Boolean = false,
     // Backup runs in a worker, so leaving Settings no longer cancels it; progress is whatever the
     // worker last reported while the screen was observing.
     val completedDocuments: Int = 0,

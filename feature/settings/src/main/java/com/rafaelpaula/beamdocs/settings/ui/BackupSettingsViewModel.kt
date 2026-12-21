@@ -285,8 +285,11 @@ class BackupSettingsViewModel @Inject constructor(
     fun createEncryptedBackup(passwordChars: CharArray, includeSavedSignature: Boolean) =
         encryptedBackup.create(backupSettings.value, passwordChars, includeSavedSignature)
 
-    fun restoreEncryptedBackup(source: OperationalUri, passwordChars: CharArray) =
-        encryptedBackup.restore(source, passwordChars)
+    fun pickEncryptedRestoreSource(source: OperationalUri) = encryptedBackup.pickRestoreSource(source)
+
+    fun restoreEncryptedBackup(passwordChars: CharArray) = encryptedBackup.restore(passwordChars)
+
+    fun dismissEncryptedRestore() = encryptedBackup.dismissRestore()
 
     private fun openPicker(intent: BackupFolderSelectionIntent) {
         viewModelScope.launch {

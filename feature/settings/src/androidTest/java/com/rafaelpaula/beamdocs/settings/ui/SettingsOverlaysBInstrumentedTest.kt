@@ -18,7 +18,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.settings.ui.components.AutoRestorePreviewSheet
 import com.rafaelpaula.beamdocs.settings.ui.components.DeleteSignatureConfirmationDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupCreateDialog
-import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupPasswordDialog
+import com.rafaelpaula.beamdocs.settings.ui.components.EncryptedBackupRestoreDialog
 import com.rafaelpaula.beamdocs.settings.ui.components.SignatureSourceSelectionSheet
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
@@ -93,17 +93,7 @@ class SettingsOverlaysBInstrumentedTest {
     @Test
     fun backupRestorePasswordDialog() = check(
         "backup restore dialog", R.string.encrypted_restore_password_title, R.string.encrypted_restore_action
-    ) {
-        EncryptedBackupPasswordDialog(
-            title = scene.string(R.string.encrypted_restore_password_title),
-            body = scene.string(R.string.encrypted_restore_password_body),
-            confirmLabel = scene.string(R.string.encrypted_restore_action),
-            isRunning = false,
-            requireConfirmation = false,
-            onConfirm = {},
-            onDismiss = {}
-        )
-    }
+    ) { EncryptedBackupRestoreDialog(isRunning = false, isPasswordWrong = false, onConfirm = {}, onDismiss = {}) }
 
     @Test
     fun pdfImportSheet() = check("pdf import sheet", R.string.restore_auto_preview_title, R.string.restore_auto_copy_notice) {

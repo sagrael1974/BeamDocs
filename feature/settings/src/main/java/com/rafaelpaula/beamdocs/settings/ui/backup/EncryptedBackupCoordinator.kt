@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.settings.ui.backup
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupError
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreError
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreSignatureOutcome
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.common.suspendRunCatching
@@ -33,6 +34,9 @@ import kotlinx.coroutines.launch
  * repository, and after it the backup worker, own and close it; leaving Settings must not wipe a
  * password the worker still needs.
  *
+ * It is also the one owner of the restore attempt (Options in B, B4): the picked file and the
+ * wrong-password error live from the pick until a dismiss or a result that closes the dialog.
+ *
  * All file work is delegated to [BackupRepository], which owns its dispatcher.
  */
 internal class EncryptedBackupCoordinator(
@@ -51,6 +55,13 @@ internal class EncryptedBackupCoordinator(
      * this purpose arrives.
      */
     private var pendingDestination: OperationalUri? = null
+
+    /**
+     * The file picked for the restore attempt, from the pick until a dismiss or a result that
+     * closes the dialog. A wrong password keeps it, so the next try needs no new pick. It stays
+     * here, never in [EncryptedBackupUiState], so no file reference reaches a rendered state.
+     */
+    private var restoreSource: OperationalUri? = null
 
     /**
      * Asks for the backup folder when there is none, instead of opening the password dialog on a
@@ -154,38 +165,60 @@ internal class EncryptedBackupCoordinator(
         }
     }
 
-    fun restore(source: OperationalUri, passwordChars: CharArray) {
-        if (isBusy()) {
+    /**
+     * A file was picked for restoring: a clean attempt starts (no error from an older one) and the
+     * restore dialog opens. Ignored while a restore runs, which keeps its own file to the end.
+     */
+    fun pickRestoreSource(source: OperationalUri) {
+        if (_state.value.isRestoring) return
+        restoreSource = source
+        _state.update { it.copy(isRestoreDialogShown = true, isRestorePasswordWrong = false) }
+    }
+
+    fun dismissRestore() {
+        // A dismiss in the confirm's own frame reaches here before the dialog recomposes as busy.
+        if (_state.value.isRestoring) return
+        restoreSource = null
+        _state.update { it.copy(isRestoreDialogShown = false, isRestorePasswordWrong = false) }
+    }
+
+    /**
+     * Restores the picked file with the typed characters. A wrong password keeps the dialog and
+     * the file for the next try; every other result closes the attempt and is reported.
+     */
+    fun restore(passwordChars: CharArray) {
+        val source = restoreSource
+        // A restore that does not start changes nothing: it keeps the picked file and the dialog.
+        if (source == null || isBusy()) {
             passwordChars.fill(Char(0))
             return
         }
+        // Busy from this call on, not from the launch; see create().
+        _state.update { it.copy(isRestoring = true, isRestorePasswordWrong = false) }
+        var started = false
         scope.launch {
-            _state.value = _state.value.copy(isRestoring = true)
-            val result = try {
-                suspendRunCatching {
+            started = true
+            var result: EncryptedRestoreResult? = null
+            // Decided once: the reset and the report both read it, so they cannot disagree.
+            var wrongPassword = false
+            try {
+                result = suspendRunCatching {
                     backupRepository.restoreEncryptedBackup(source = source, password = handOver(passwordChars))
                 }.getOrNull()
+                wrongPassword = result?.error == EncryptedRestoreError.WRONG_PASSWORD
             } finally {
-                // The one reset, before reporting; see create().
-                _state.value = _state.value.copy(isRestoring = false)
+                // The one reset, before reporting; see create(). A cancelled run ends here, closed.
+                stopRestoring(wrongPassword = wrongPassword)
             }
-            val error = result?.error
-            // Priority: error, then failed documents, then the saved signature, then success.
-            emitEvent(
-                BackupSettingsEvent.ShowMessage(
-                    when {
-                        result == null -> R.string.encrypted_restore_failed
-                        error != null -> error.toMessageRes()
-                        result.hasIssues -> R.string.encrypted_restore_finished_with_issues
-                        result.savedSignature == EncryptedRestoreSignatureOutcome.KEPT_LOCAL ->
-                            R.string.encrypted_restore_signature_kept_local
-                        result.savedSignature == EncryptedRestoreSignatureOutcome.FAILED ->
-                            R.string.encrypted_restore_signature_failed
-                        else -> R.string.encrypted_restore_finished
-                    }
-                )
-            )
-        }.invokeOnCompletion { passwordChars.fill(Char(0)) }
+            // A wrong password is shown under the field of the dialog that stays; nothing to report.
+            if (!wrongPassword) {
+                emitEvent(BackupSettingsEvent.ShowMessage(restoreMessageRes(result)))
+            }
+        }.invokeOnCompletion {
+            passwordChars.fill(Char(0))
+            // A launch that never ran never reached its reset; see create().
+            if (!started) stopRestoring(wrongPassword = false)
+        }
     }
 
     private suspend fun reportCreated(result: EncryptedBackupResult?) {
@@ -229,7 +262,37 @@ internal class EncryptedBackupCoordinator(
         }
     }
 
+    /**
+     * Ends a restore in one write. A wrong password keeps the dialog and the picked file and shows
+     * the error; any other end closes the dialog and forgets the file and the error.
+     */
+    private fun stopRestoring(wrongPassword: Boolean) {
+        if (!wrongPassword) restoreSource = null
+        _state.update {
+            it.copy(
+                isRestoring = false,
+                isRestoreDialogShown = wrongPassword,
+                isRestorePasswordWrong = wrongPassword
+            )
+        }
+    }
+
     private fun isBusy(): Boolean = _state.value.isCreating || _state.value.isRestoring
+}
+
+/** Priority: error, then failed documents, then the saved signature, then success. */
+private fun restoreMessageRes(result: EncryptedRestoreResult?): Int {
+    val error = result?.error
+    return when {
+        result == null -> R.string.encrypted_restore_failed
+        error != null -> error.toMessageRes()
+        result.hasIssues -> R.string.encrypted_restore_finished_with_issues
+        result.savedSignature == EncryptedRestoreSignatureOutcome.KEPT_LOCAL ->
+            R.string.encrypted_restore_signature_kept_local
+        result.savedSignature == EncryptedRestoreSignatureOutcome.FAILED ->
+            R.string.encrypted_restore_signature_failed
+        else -> R.string.encrypted_restore_finished
+    }
 }
 
 /** Copies the typed characters into the password the callee will own, and wipes them at once. */
@@ -248,6 +311,7 @@ private fun EncryptedBackupError.toMessageRes(): Int = when (this) {
 }
 
 private fun EncryptedRestoreError.toMessageRes(): Int = when (this) {
+    // Not reported since B4: the restore dialog shows it under its field. Kept so the map is total.
     EncryptedRestoreError.WRONG_PASSWORD -> R.string.encrypted_restore_wrong_password
     EncryptedRestoreError.DAMAGED_ARCHIVE -> R.string.encrypted_restore_damaged_archive
     EncryptedRestoreError.EMPTY_ARCHIVE -> R.string.encrypted_restore_empty_archive

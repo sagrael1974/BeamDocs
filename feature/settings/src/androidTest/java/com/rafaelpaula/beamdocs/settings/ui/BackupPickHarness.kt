@@ -16,6 +16,7 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedRestoreResult
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
 import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
@@ -150,9 +151,40 @@ internal class BackupPickHarness(
                 calls += "previewAutoRestore"
                 emptyList<Any>()
             }
+            "restoreEncryptedBackup" -> {
+                calls += "restoreEncryptedBackup"
+                restoreSources += args[0] as OperationalUri
+                // The implementation owns the password and closes it; this fake does so at once.
+                (args[1] as WipeablePassword).close()
+                @Suppress("UNCHECKED_CAST")
+                pendingRestore = args.last() as Continuation<Any?>
+                COROUTINE_SUSPENDED
+            }
             else -> unsupported(method)
         }
     }
+
+    /** The source of every restore the fake received, in order (compared by identity). */
+    val restoreSources: MutableList<OperationalUri> = mutableListOf()
+
+    /** The restore the fake holds suspended until [answerRestore]. */
+    private var pendingRestore: Continuation<Any?>? = null
+
+    val isRestoreWaiting: Boolean get() = onMain { pendingRestore != null }
+
+    /** Ends the suspended restore with [result] on the main thread, where the coordinator runs. */
+    fun answerRestore(result: Result<EncryptedRestoreResult>) = onMain {
+        val restore = checkNotNull(pendingRestore) { "no restore is waiting" }
+        pendingRestore = null
+        restore.resumeWith(result)
+    }
+
+    /** The file picker's answer for launch [requestCode]: [file], readable. */
+    fun dispatchPickedFile(requestCode: Int, file: Uri): Boolean = dispatch(
+        requestCode,
+        Activity.RESULT_OK,
+        Intent().setData(file).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    )
 
     /** The create the fake holds suspended until [answerCreate]. */
     private var pendingCreate: Continuation<Any?>? = null

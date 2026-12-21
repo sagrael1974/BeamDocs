@@ -3,11 +3,21 @@ package com.rafaelpaula.beamdocs.backup
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.room.Room
+import androidx.work.WorkManager
 import com.rafaelpaula.beamdocs.backup.data.AndroidSavedSignatureImageDecoder
+import com.rafaelpaula.beamdocs.backup.data.AutoRestoreFollowUp
+import com.rafaelpaula.beamdocs.backup.data.DataBackupRepository
+import com.rafaelpaula.beamdocs.backup.data.EncryptedBackupRequestRegistry
+import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupReader
+import com.rafaelpaula.beamdocs.backup.data.ExternalPdfBackupWriter
+import com.rafaelpaula.beamdocs.backup.data.SafBackupFolderAccess
 import com.rafaelpaula.beamdocs.backup.data.BdbakSavedSignatureAccess
 import com.rafaelpaula.beamdocs.backup.data.RestoreFollowUpScheduler
 import com.rafaelpaula.beamdocs.backup.data.RestoreStagingRuns
 import com.rafaelpaula.beamdocs.backup.data.usecase.CommitBdbakRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.PreviewAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunAutoRestoreUseCase
+import com.rafaelpaula.beamdocs.backup.data.usecase.RunManualBackupUseCase
 import com.rafaelpaula.beamdocs.backup.data.usecase.RunEncryptedRestoreUseCase
 import com.rafaelpaula.beamdocs.backup.domain.AutoBackupScheduler
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
@@ -142,13 +152,7 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
             restoredWorkspaceRepository = RestoredWorkspaceRepositoryImpl(
                 database = database,
                 documentsRepository = documents,
-                foldersRepository = FoldersRepositoryImpl(
-                    folderDao = database.folderDao(),
-                    folderPreferenceDao = database.folderPreferenceDao(),
-                    documentsDao = database.documentsDao(),
-                    database = database,
-                    clock = SystemDefaultZoneClock
-                ),
+                foldersRepository = foldersRepository(database),
                 remindersRepository = DocumentRemindersRepositoryImpl(database.documentReminderDao(), clock = SystemDefaultZoneClock),
                 learningWriter = RestoredLearningWriter(database.documentCorrectionPreferenceDao(), database.folderPreferenceDao()),
                 dispatchers = dispatchers
@@ -161,6 +165,44 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         )
         return RunEncryptedRestoreUseCase(context, commit, signatureAccess(context), RestoreStagingRuns(PrivacyLogger()), dispatchers = backupDispatchers)
     }
+
+    /**
+     * B4: the production [DataBackupRepository] over this wiring, so a hosted Backup route restores
+     * through the real repository into [database] and [store]. Its folder, PDF-copy and create
+     * paths are wired the production way and stay unused by the restore cases.
+     */
+    fun backupRepository(context: Context, database: AppDatabase, store: EncryptedSecureDocumentStore): DataBackupRepository {
+        val documents = documentsRepository(database, store)
+        val folders = foldersRepository(database)
+        val writer = ExternalPdfBackupWriter(context, pdfAccess(database, store).first, PrivacyLogger(), dispatchers, SystemDefaultZoneClock)
+        val reader = ExternalPdfBackupReader(context, dispatchers)
+        return DataBackupRepository(
+            writer = writer,
+            runManualBackup = RunManualBackupUseCase(documents, folders, writer, SystemDefaultZoneClock),
+            previewAutoRestore = PreviewAutoRestoreUseCase(reader),
+            runAutoRestore = RunAutoRestoreUseCase(
+                reader = reader,
+                documentsRepository = documents,
+                documentStore = store,
+                committer = committer(database, store),
+                followUp = AutoRestoreFollowUp(folders, documents, enqueueOcr(ocrState(database, store))),
+                privacyLogger = PrivacyLogger(),
+                dispatchers = dispatchers
+            ),
+            runEncryptedRestore = restoreUseCase(context, database, store),
+            requestRegistry = EncryptedBackupRequestRegistry(),
+            folderAccess = SafBackupFolderAccess(context, dispatchers),
+            workManager = WorkManager.getInstance(context)
+        )
+    }
+
+    private fun foldersRepository(database: AppDatabase) = FoldersRepositoryImpl(
+        folderDao = database.folderDao(),
+        folderPreferenceDao = database.folderPreferenceDao(),
+        documentsDao = database.documentsDao(),
+        database = database,
+        clock = SystemDefaultZoneClock
+    )
 
     /** The production saved-signature repository on [context]'s isolated files directory. */
     fun signatures(context: Context): SignatureRepository =
@@ -292,15 +334,17 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         )
     }
 
+    private fun enqueueOcr(ocrState: DocumentOcrStateImpl) = EnqueueDocumentOcrUseCase(
+        documentOcrState = ocrState,
+        ocrScheduler = object : OcrScheduler {
+            override fun enqueue(documentId: Long) = Unit
+            override fun cancel(documentId: Long) = Unit
+        }
+    )
+
     private fun followUps(documents: DocumentsRepositoryImpl, ocrState: DocumentOcrStateImpl): RestoreFollowUpScheduler =
         RestoreFollowUpScheduler(
-            enqueueDocumentOcr = EnqueueDocumentOcrUseCase(
-                documentOcrState = ocrState,
-                ocrScheduler = object : OcrScheduler {
-                    override fun enqueue(documentId: Long) = Unit
-                    override fun cancel(documentId: Long) = Unit
-                }
-            ),
+            enqueueDocumentOcr = enqueueOcr(ocrState),
             reminderScheduler = object : ReminderScheduler {
                 override fun schedule(reminder: DocumentReminder) = Unit
                 override fun cancel(reminderId: String) = Unit
@@ -322,7 +366,8 @@ internal class BdbakDeviceRestoreWiring : AutoCloseable {
         override fun getCacheDir(): File = File(root, "cache").also(File::mkdirs)
     }
 
-    private object DisabledSettingsRepository : SettingsRepository {
+    /** Settings that hold nothing and write nothing: never the installed app's own DataStore. */
+    object DisabledSettingsRepository : SettingsRepository {
         override val languageFlow: Flow<String> = flowOf("en")
         override val isProUnlockedFlow: Flow<Boolean> = flowOf(false)
         override val themeModeFlow: Flow<ThemeMode> = flowOf(ThemeMode.SYSTEM)

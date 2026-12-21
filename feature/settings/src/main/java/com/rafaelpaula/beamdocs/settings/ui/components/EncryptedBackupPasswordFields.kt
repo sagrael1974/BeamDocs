@@ -1,5 +1,7 @@
 package com.rafaelpaula.beamdocs.settings.ui.components
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,14 +13,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -28,12 +34,22 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
-/** The password field and, when creating, its confirmation, followed by the hint. */
+/**
+ * Which password the shared dialog asks for. Creating asks twice and shows the length hint;
+ * restoring asks once and, after a wrong password, shows [Restore.wrongPasswordText] under the field.
+ */
+internal sealed interface BdbakPasswordPurpose {
+    data object Create : BdbakPasswordPurpose
+
+    data class Restore(val wrongPasswordText: String?) : BdbakPasswordPurpose
+}
+
+/** The password field and, when creating, its confirmation followed by the length hint. */
 @Composable
 internal fun EncryptedBackupPasswordFields(
     password: String,
     confirmation: String,
-    requireConfirmation: Boolean,
+    purpose: BdbakPasswordPurpose,
     showMismatch: Boolean,
     isRunning: Boolean,
     onPasswordChanged: (String) -> Unit,
@@ -44,9 +60,12 @@ internal fun EncryptedBackupPasswordFields(
             value = password,
             onValueChange = onPasswordChanged,
             label = stringResource(R.string.encrypted_backup_password_label),
-            isRunning = isRunning
+            isRunning = isRunning,
+            errorText = (purpose as? BdbakPasswordPurpose.Restore)?.wrongPasswordText,
+            // The wrong-password result is no snackbar any more, so the text announces itself.
+            announceError = true
         )
-        if (requireConfirmation) {
+        if (purpose == BdbakPasswordPurpose.Create) {
             BdbakPasswordField(
                 value = confirmation,
                 onValueChange = onConfirmationChanged,
@@ -54,12 +73,13 @@ internal fun EncryptedBackupPasswordFields(
                 isRunning = isRunning,
                 errorText = if (showMismatch) stringResource(R.string.encrypted_backup_password_mismatch) else null
             )
+            // The length hint belongs to creating only: restoring takes any password (B4).
+            Text(
+                text = stringResource(R.string.encrypted_backup_password_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = settingsPalette().textSub
+            )
         }
-        Text(
-            text = stringResource(R.string.encrypted_backup_password_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = settingsPalette().textSub
-        )
     }
 }
 
@@ -74,7 +94,8 @@ private fun BdbakPasswordField(
     onValueChange: (String) -> Unit,
     label: String,
     isRunning: Boolean,
-    errorText: String? = null
+    errorText: String? = null,
+    announceError: Boolean = false
 ) {
     var shown by remember { mutableStateOf(false) }
     val isError = errorText != null
@@ -101,7 +122,31 @@ private fun BdbakPasswordField(
             },
             enabled = !isRunning,
             isError = isError,
-            supportingText = errorText?.let { text -> { Text(text) } },
+            // Only an error that arrives as a result is announced; the create mismatch appears while
+            // typing and stays silent.
+            supportingText = errorText?.let { text ->
+                {
+                    val requester = remember { BringIntoViewRequester() }
+                    if (announceError) {
+                        // A result error appears while the field may sit scrolled away at large text:
+                        // scroll it into view once laid out. No focus request, so no keyboard opens.
+                        LaunchedEffect(Unit) {
+                            withFrameNanos { }
+                            requester.bringIntoView()
+                        }
+                    }
+                    Text(
+                        text = text,
+                        modifier = if (announceError) {
+                            // Its own merge boundary: merged into the field, the live region would
+                            // sit on the editable node and could announce while the user types.
+                            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+                        } else {
+                            Modifier
+                        }.bringIntoViewRequester(requester)
+                    )
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = label }

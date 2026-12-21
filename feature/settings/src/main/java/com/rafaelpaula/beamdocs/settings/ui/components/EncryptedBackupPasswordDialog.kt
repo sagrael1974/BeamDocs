@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogMessage
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.backup.BdbakPasswordRules
@@ -45,7 +46,7 @@ internal fun EncryptedBackupCreateDialog(
         body = stringResource(R.string.encrypted_backup_password_body),
         confirmLabel = stringResource(R.string.encrypted_backup_create_action),
         isRunning = isRunning,
-        requireConfirmation = true,
+        purpose = BdbakPasswordPurpose.Create,
         onConfirm = { password -> onConfirm(password, hasSavedSignature && includeSignature) },
         onDismiss = onDismiss
     ) {
@@ -90,10 +91,34 @@ private fun IncludeSignatureSwitch(checked: Boolean, enabled: Boolean, onChecked
 }
 
 /**
+ * The restore dialog (B4): stays open and busy while the restore runs; after a wrong password it
+ * stays with an empty field and the error under it, for the same picked file. The coordinator
+ * decides all of that; this dialog only renders it.
+ */
+@Composable
+internal fun EncryptedBackupRestoreDialog(
+    isRunning: Boolean,
+    isPasswordWrong: Boolean,
+    onConfirm: (CharArray) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val wrongPasswordText = if (isPasswordWrong) stringResource(R.string.encrypted_restore_wrong_password) else null
+    EncryptedBackupPasswordDialog(
+        title = stringResource(R.string.encrypted_restore_password_title),
+        body = stringResource(R.string.encrypted_restore_password_body),
+        confirmLabel = stringResource(R.string.encrypted_restore_action),
+        isRunning = isRunning,
+        purpose = BdbakPasswordPurpose.Restore(wrongPasswordText),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
+}
+
+/**
  * Asks for the archive password, for creating as well as for restoring.
  *
  * A mistyped create password produces an archive nobody can ever open, and the mistake only
- * surfaces after a reinstall, so creating requires [requireConfirmation]. Restore has no such trap.
+ * surfaces after a reinstall, so creating asks twice ([purpose]). Restore has no such trap.
  * [extraContent] follows the password fields.
  */
 @Composable
@@ -102,13 +127,14 @@ internal fun EncryptedBackupPasswordDialog(
     body: String,
     confirmLabel: String,
     isRunning: Boolean,
-    requireConfirmation: Boolean,
+    purpose: BdbakPasswordPurpose,
     onConfirm: (CharArray) -> Unit,
     onDismiss: () -> Unit,
     extraContent: @Composable () -> Unit = {}
 ) {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
+    val requireConfirmation = purpose == BdbakPasswordPurpose.Create
     // The rule is BdbakPasswordRules'; this dialog only says which of its questions applies.
     fun inputAccepted(): Boolean = if (requireConfirmation) {
         BdbakPasswordRules.canCreate(password, confirmation)
@@ -130,7 +156,6 @@ internal fun EncryptedBackupPasswordDialog(
     BeamDialog(
         title = title,
         onDismissRequest = { if (!isRunning) dismiss() },
-        message = body,
         confirm = BeamDialogAction(
             label = confirmLabel,
             onClick = {
@@ -150,15 +175,18 @@ internal fun EncryptedBackupPasswordDialog(
         dismissEnabled = !isRunning
     ) {
         // The dialog frame keeps its buttons on screen by shrinking the body but does not scroll
-        // it; at large font sizes the scope note and the switch need to scroll into view.
+        // it. The message is therefore not the frame's: it is the first item of this column, so at
+        // large font sizes the message, the fields, their error or hint and the extra content all
+        // scroll together and the long text cannot squeeze the field out of view.
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
+            BeamDialogMessage(body)
             EncryptedBackupPasswordFields(
                 password = password,
                 confirmation = confirmation,
-                requireConfirmation = requireConfirmation,
+                purpose = purpose,
                 showMismatch = showMismatch,
                 isRunning = isRunning,
                 onPasswordChanged = { password = it },

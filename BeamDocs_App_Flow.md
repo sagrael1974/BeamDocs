@@ -70,7 +70,8 @@ recorded in their sections below with `supersedes 2026-11-28`:
   Free/Pro plan (First Launch / Welcome Value).
   *(withdrawn 2026-12-06: first run stays one screen, see First Launch /
   Welcome Value)*
-- Group 2: wrong-password error inside the restore dialog, tonal "Przywróć
+- Group 2: wrong-password error inside the restore dialog (Settings; current
+  since B4, 2026-12-21), tonal "Przywróć
   kopię zapasową" (current since B1, 2026-12-20), navy App Lock screen, spinner
   inside "Utwórz kopię zapasową" (Settings; current since B3, 2026-12-21).
 
@@ -935,7 +936,26 @@ slices):**
   of a snackbar after it closes. **Supersedes 2026-11-28** the snackbar as the
   place for that result. The message text, the `WRONG_PASSWORD` /
   `DAMAGED_ARCHIVE` / invalid-archive split and the guarantee that the library
-  is unchanged stay as in Encrypted backup (.bdbak).
+  is unchanged stay as in Encrypted backup (.bdbak). **Current since 2026-12-21
+  (B4):** one owner, `EncryptedBackupCoordinator`, holds the restore attempt
+  (the picked file and the wrong-password state) from the file pick until a
+  dismiss or a closing result; the picked file never enters UI state. On
+  confirm the typed characters are handed over and the field is cleared; the
+  restore dialog then stays open, busy, while restoring: empty disabled field,
+  `Anuluj` disabled, the confirm showing the spinner in its normal colour and
+  not clickable; Back and a tap outside do not close it, and a second confirm
+  starts nothing. A wrong password keeps the dialog and the picked file, the
+  field is empty and enabled again, the existing text „Nie udało się
+  odblokować tej kopii. Sprawdź hasło i spróbuj ponownie. Jeśli hasło jest
+  poprawne, plik może być uszkodzony.” shows under the field as its error and
+  is announced as a polite live region, and no snackbar shows; the next
+  confirm uses the same picked file. The error stays while the user types and
+  clears when the next confirm starts, on a dismiss, on a new pick or on a
+  closing result. Every other result (each success, each other error, an
+  exception) closes the dialog, clears the picked file and the error, and is
+  reported with the message and in the priority order as before. A rotation
+  keeps the attempt: the dialog comes back with an empty field (the error
+  still shown if there was one), or busy while restoring.
 - `Przywróć kopię zapasową` is a tonal button, not a filled one; creating a
   backup stays the filled primary action. **Current since 2026-12-20 (B1).**
 - Backup creation shows no progress bar: a spinner inside the `Utwórz kopię zapasową`
@@ -959,7 +979,9 @@ slices):**
   only when the user allowed screenshots; with the default setting the
   dialog's window is secure. The
   create rule (at least 8 characters, both fields equal) and the restore rule
-  (at least 8 characters) have one owner, `BdbakPasswordRules`.
+  (at least 1 character since B4, 2026-12-21) have one owner,
+  `BdbakPasswordRules`. The length hint „Użyj co najmniej 8 znaków.
+  Przechowuj je w bezpiecznym miejscu.” belongs to the create dialog only.
 - The App Lock screen uses the navy `#0B1640` background of the splash. Only
   its look changes: the App Lock policy, what is composed under it and the
   secure-window rules are unchanged.

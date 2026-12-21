@@ -40,7 +40,11 @@ data class BackupEncryptedBinding(
     val onDismissPassword: () -> Unit,
     /** The password and this run's "Include saved signature" choice. */
     val onCreate: (CharArray, Boolean) -> Unit,
-    val onRestore: (OperationalUri, CharArray) -> Unit,
+    /** A file picked for restoring opens the restore dialog for it. */
+    val onRestoreSourcePicked: (OperationalUri) -> Unit,
+    /** The password for the picked file; the coordinator keeps the file between tries. */
+    val onRestore: (CharArray) -> Unit,
+    val onDismissRestore: () -> Unit,
 )
 
 /** The advanced plain-PDF copies: the automatic mirror and the manual run. */
