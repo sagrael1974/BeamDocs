@@ -28,7 +28,7 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 
-/** The password field and, when creating, its confirmation, followed by the hint. */
+/** The password field and, when creating, its confirmation followed by the length hint. */
 @Composable
 internal fun EncryptedBackupPasswordFields(
     password: String,
@@ -54,12 +54,13 @@ internal fun EncryptedBackupPasswordFields(
                 isRunning = isRunning,
                 errorText = if (showMismatch) stringResource(R.string.encrypted_backup_password_mismatch) else null
             )
+            // The length hint belongs to creating only: restoring takes any password (B4).
+            Text(
+                text = stringResource(R.string.encrypted_backup_password_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = settingsPalette().textSub
+            )
         }
-        Text(
-            text = stringResource(R.string.encrypted_backup_password_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = settingsPalette().textSub
-        )
     }
 }
 

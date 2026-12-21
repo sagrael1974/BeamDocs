@@ -30,8 +30,11 @@ class BdbakPasswordRulesTest {
     }
 
     @Test
-    fun `restoring needs eight characters and nothing else`() {
-        assertFalse(BdbakPasswordRules.canRestore("Synthe7"))
+    fun `restoring needs one character and nothing else`() {
+        // B4-AC6: an archive made under an older or another rule must still open.
+        assertFalse(BdbakPasswordRules.canRestore(""))
+        assertTrue(BdbakPasswordRules.canRestore("S"))
+        assertTrue(BdbakPasswordRules.canRestore("Synthe7"))
         assertTrue(BdbakPasswordRules.canRestore("Synthe-8"))
     }
 
