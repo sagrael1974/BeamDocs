@@ -540,6 +540,8 @@
     <string name="encrypted_backup_failed">Backup fehlgeschlagen. Wähle ein anderes Ziel und prüfe den Speicherzugriff.</string>
     <string name="encrypted_backup_password_confirm_label">Passwort wiederholen</string>
     <string name="encrypted_backup_password_mismatch">Die Passw&#246;rter stimmen nicht &#252;berein.</string>
+    <string name="encrypted_backup_password_show">Passwort anzeigen</string>
+    <string name="encrypted_backup_password_hide">Passwort verbergen</string>
     <string name="encrypted_backup_last_never">Noch nicht erstellt</string>
     <plurals name="encrypted_backup_last_completed">
         <item quantity="one">%1$s · %2$d Dokument</item>

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
@@ -166,50 +164,5 @@ internal fun EncryptedBackupPasswordDialog(
             )
             extraContent()
         }
-    }
-}
-
-@Composable
-private fun EncryptedBackupPasswordFields(
-    password: String,
-    confirmation: String,
-    requireConfirmation: Boolean,
-    showMismatch: Boolean,
-    isRunning: Boolean,
-    onPasswordChanged: (String) -> Unit,
-    onConfirmationChanged: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
-        OutlinedTextField(
-            value = password,
-            onValueChange = onPasswordChanged,
-            label = { Text(stringResource(R.string.encrypted_backup_password_label)) },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
-            enabled = !isRunning,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (requireConfirmation) {
-            OutlinedTextField(
-                value = confirmation,
-                onValueChange = onConfirmationChanged,
-                label = { Text(stringResource(R.string.encrypted_backup_password_confirm_label)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                enabled = !isRunning,
-                isError = showMismatch,
-                supportingText = if (showMismatch) {
-                    { Text(stringResource(R.string.encrypted_backup_password_mismatch)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        Text(
-            text = stringResource(R.string.encrypted_backup_password_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = settingsPalette().textSub
-        )
     }
 }

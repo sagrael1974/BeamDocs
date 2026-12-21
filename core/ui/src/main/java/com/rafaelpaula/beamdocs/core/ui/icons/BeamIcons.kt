@@ -95,6 +95,8 @@ object BeamIcons {
     val Archive: ImageVector get() = BeamStorageIcons.Archive
     val Lock: ImageVector get() = BeamStorageIcons.Lock
     val Unlock: ImageVector get() = BeamStorageIcons.Unlock
+    val PasswordShow: ImageVector get() = BeamStorageIcons.PasswordShow
+    val PasswordHide: ImageVector get() = BeamStorageIcons.PasswordHide
 
     val Warning: ImageVector get() = BeamStatusIcons.Warning
     val Error: ImageVector get() = BeamStatusIcons.Error
