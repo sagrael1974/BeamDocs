@@ -83,6 +83,8 @@ internal class EncryptedBackupCoordinator(
     }
 
     fun dismissPassword() {
+        // A dismiss in the confirm's own frame reaches here before the dialog recomposes as busy.
+        if (_state.value.isCreating) return
         pendingDestination = null
         _state.value = _state.value.copy(isPasswordRequested = false)
     }

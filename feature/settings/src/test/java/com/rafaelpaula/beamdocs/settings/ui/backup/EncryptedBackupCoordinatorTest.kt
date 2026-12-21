@@ -308,6 +308,30 @@ class EncryptedBackupCoordinatorTest {
         assertFalse(coordinator.state.value.isCreating)
     }
 
+    @Test
+    fun `a dismiss while creating leaves the dialog shown and busy until the result`() = runTest {
+        val running = CompletableDeferred<EncryptedBackupResult>()
+        backupRepository.stub {
+            onBlocking { createEncryptedBackup(any(), any(), any(), any()) } doSuspendableAnswer {
+                running.await()
+            }
+        }
+        val coordinator = coordinator(this)
+        coordinator.requestPasswordFor(PICKED)
+        coordinator.create(AVAILABLE, "Synthetic-Marker-0001".toCharArray(), includeSavedSignature = false)
+        runCurrent()
+
+        coordinator.dismissPassword()
+        runCurrent()
+        assertTrue(coordinator.state.value.isPasswordRequested)
+        assertTrue(coordinator.state.value.isCreating)
+
+        running.complete(EncryptedBackupResult(exported = 1, skipped = 0, error = null))
+        advanceUntilIdle()
+        assertFalse(coordinator.state.value.isPasswordRequested)
+        assertFalse(coordinator.state.value.isCreating)
+    }
+
     /**
      * B3-AC1 on a non-immediate dispatcher: a second confirm that lands before the first launch
      * ran is refused, so the repository never sees a second (in the app: empty) password.
