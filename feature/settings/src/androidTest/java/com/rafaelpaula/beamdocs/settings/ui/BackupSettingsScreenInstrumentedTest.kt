@@ -2,7 +2,9 @@ package com.rafaelpaula.beamdocs.settings.ui
 
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performTextInput
@@ -267,7 +269,8 @@ class BackupSettingsScreenInstrumentedTest {
         val fields = composeRule.onAllNodes(hasSetTextAction())
         fields[0].performTextInput("password123")
         fields[1].performTextInput("password123")
-        composeRule.onNode(hasText(string(R.string.encrypted_backup_create_action)) and hasClickAction() and isEnabled())
+        composeRule.onNode(hasText(string(R.string.encrypted_backup_create_action)) and hasClickAction() and isEnabled() and
+            hasAnyAncestor(isDialog()))
             .performClick()
         composeRule.waitForIdle()
     }

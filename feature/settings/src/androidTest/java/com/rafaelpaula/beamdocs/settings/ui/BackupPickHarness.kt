@@ -15,7 +15,9 @@ import androidx.compose.runtime.remember
 import androidx.core.app.ActivityOptionsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.backup.domain.BackupResult
+import com.rafaelpaula.beamdocs.backup.domain.EncryptedBackupResult
 import com.rafaelpaula.beamdocs.backup.domain.EnqueueAutoBackupCatchUpUseCase
+import com.rafaelpaula.beamdocs.backup.domain.WipeablePassword
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupFolderGrant
 import com.rafaelpaula.beamdocs.core.platform.backup.BackupRepository
 import com.rafaelpaula.beamdocs.core.platform.signatures.SavedSignatureRepository
@@ -25,6 +27,8 @@ import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import java.lang.reflect.Method
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
 import java.lang.reflect.Proxy
 
 /**
@@ -107,6 +111,10 @@ internal class BackupPickHarness(
                 calls += "updateBackupOutcome"
                 Unit
             }
+            "updateEncryptedBackupOutcome" -> {
+                calls += "updateEncryptedBackupOutcome"
+                Unit
+            }
             "updateBackupFolderAccessState" -> {
                 calls += "updateBackupFolderAccessState"
                 Unit
@@ -130,12 +138,32 @@ internal class BackupPickHarness(
                 calls += "runManualBackup"
                 BackupResult(1, 0, 0, null)
             }
+            "createEncryptedBackup" -> {
+                calls += "createEncryptedBackup"
+                // The implementation owns the password and closes it; this fake does so at once.
+                (args[1] as WipeablePassword).close()
+                @Suppress("UNCHECKED_CAST")
+                pendingCreate = args.last() as Continuation<Any?>
+                COROUTINE_SUSPENDED
+            }
             "previewAutoRestore" -> {
                 calls += "previewAutoRestore"
                 emptyList<Any>()
             }
             else -> unsupported(method)
         }
+    }
+
+    /** The create the fake holds suspended until [answerCreate]. */
+    private var pendingCreate: Continuation<Any?>? = null
+
+    val isCreateWaiting: Boolean get() = onMain { pendingCreate != null }
+
+    /** Ends the suspended create with [result] on the main thread, where the coordinator runs. */
+    fun answerCreate(result: Result<EncryptedBackupResult>) = onMain {
+        val create = checkNotNull(pendingCreate) { "no create is waiting" }
+        pendingCreate = null
+        create.resumeWith(result)
     }
 
     private val savedSignatures: SavedSignatureRepository = fake { method, _ ->
