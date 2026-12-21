@@ -199,16 +199,19 @@ internal class EncryptedBackupCoordinator(
         scope.launch {
             started = true
             var result: EncryptedRestoreResult? = null
+            // Decided once: the reset and the report both read it, so they cannot disagree.
+            var wrongPassword = false
             try {
                 result = suspendRunCatching {
                     backupRepository.restoreEncryptedBackup(source = source, password = handOver(passwordChars))
                 }.getOrNull()
+                wrongPassword = result?.error == EncryptedRestoreError.WRONG_PASSWORD
             } finally {
                 // The one reset, before reporting; see create(). A cancelled run ends here, closed.
-                stopRestoring(wrongPassword = result?.error == EncryptedRestoreError.WRONG_PASSWORD)
+                stopRestoring(wrongPassword = wrongPassword)
             }
             // A wrong password is shown under the field of the dialog that stays; nothing to report.
-            if (result?.error != EncryptedRestoreError.WRONG_PASSWORD) {
+            if (!wrongPassword) {
                 emitEvent(BackupSettingsEvent.ShowMessage(restoreMessageRes(result)))
             }
         }.invokeOnCompletion {
