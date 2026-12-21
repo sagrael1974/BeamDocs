@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -72,25 +77,42 @@ private fun BdbakPasswordField(
     errorText: String? = null
 ) {
     var shown by remember { mutableStateOf(false) }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = if (isRunning) {
-            null
-        } else {
-            { PasswordVisibilityButton(shown = shown, onToggle = { shown = !shown }) }
-        },
-        enabled = !isRunning,
-        isError = errorText != null,
-        supportingText = errorText?.let { text -> { Text(text) } },
-        modifier = Modifier.fillMaxWidth()
-    )
+    val isError = errorText != null
+    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space6)) {
+        // The label sits above the box so it may wrap freely at large text; the field itself
+        // carries it as its accessible name, so the visible text is kept out of the tree.
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics {}
+        )
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+            // Shown or hidden, the keyboard is told this is a password: no suggestions, not learned.
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+            trailingIcon = if (isRunning) {
+                null
+            } else {
+                { PasswordVisibilityButton(shown = shown, onToggle = { shown = !shown }) }
+            },
+            enabled = !isRunning,
+            isError = isError,
+            supportingText = errorText?.let { text -> { Text(text) } },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = label }
+        )
+    }
 }
 
-/** Its description names the action: "show" while the password is hidden, "hide" while shown. */
+/**
+ * Its description names the action: "show" while the password is hidden, "hide" while shown.
+ * The ink stays the idle field's role also in the mismatch state, where Material would tint it.
+ */
 @Composable
 private fun PasswordVisibilityButton(shown: Boolean, onToggle: () -> Unit) {
     IconButton(onClick = onToggle, modifier = Modifier.size(BeamUi.minTouchTarget)) {
@@ -99,6 +121,7 @@ private fun PasswordVisibilityButton(shown: Boolean, onToggle: () -> Unit) {
             contentDescription = stringResource(
                 if (shown) R.string.encrypted_backup_password_hide else R.string.encrypted_backup_password_show
             ),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(BeamUi.iconLg)
         )
     }
