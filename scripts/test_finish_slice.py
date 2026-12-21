@@ -703,6 +703,7 @@ class SweepFoldersTest(SweepCase):
         note.write_text("not a folder")
         self.prune()
         self.assertTrue(note.exists())
+        self.assertFalse(self.said("agent-d4"), "a file was judged")
 
 
 class DeleteGuardTest(SweepCase):
@@ -749,9 +750,15 @@ class DeleteGuardTest(SweepCase):
         link = self.tmp / "s2-qa"
         _winapi.CreateJunction(str(target), str(link))
         self.addCleanup(os.rmdir, str(link))
-        self.refused(link)
+        self.assertEqual(self.refused(link), "is a link")
+        inside = self.log_dir("material")  # a link to a folder that is itself a direct child of the root
+        twin = self.tmp / "s3-qa"
+        _winapi.CreateJunction(str(inside), str(twin))
+        self.addCleanup(os.rmdir, str(twin))
+        self.assertEqual(self.refused(twin), "is a link")
         self.prune()
         self.assertTrue((target / "keep.txt").exists())
+        self.assertTrue((inside / "run.log").exists())
 
     def test_dry_run_deletes_nothing(self):
         path = self.log_dir("s3-qa")
@@ -763,6 +770,15 @@ class DeleteGuardTest(SweepCase):
         os.chmod(path / "run.log", stat.S_IREAD)
         self.prune()
         self.assertFalse(path.exists())
+
+    @unittest.skipUnless(os.name == "nt", "the 260 character limit is Windows only")
+    def test_delete_uses_the_long_path_prefix(self):
+        # test_long_path_is_deleted cannot prove the prefix on a machine with LongPathsEnabled set
+        seen = []
+        self.addCleanup(setattr, fs.shutil, "rmtree", fs.shutil.rmtree)
+        fs.shutil.rmtree = lambda path, **kw: seen.append(path)
+        fs.force_rmtree(str(self.tmp / "s5-qa"))
+        self.assertEqual(seen, ["\\\\?\\" + os.path.abspath(str(self.tmp / "s5-qa"))])
 
     @unittest.skipUnless(os.name == "nt", "the 260 character limit is Windows only")
     def test_long_path_is_deleted(self):
@@ -838,6 +854,7 @@ class PruneTmpTest(SweepCase):
         self.prune()
         for name in ("codex-topic", "s1-qa", "s1-worker.log"):
             self.assertTrue((self.tmp / name).exists(), name)
+            self.assertFalse(self.said(name), f"{name} was judged")
 
 
 class DiskReportTest(SweepCase):
