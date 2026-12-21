@@ -2772,7 +2772,10 @@ reminder snackbar action that opens the notification settings.
 - navigation into Signature Settings for saved signature management
 - Free-only Pro upgrade / restore entry; active Pro status is shown on Home, not repeated in Settings
 
-Use bottom sheets for long selectors, especially language.
+Use bottom sheets for long selectors, especially language. The theme is not
+one: it is chosen on its row, `Systemowy / Jasny / Ciemny` (a three-part
+switch, or three radio rows at large text), one tap applies it through the
+existing theme setting; the row has no sheet (M1, 2026-12-21).
 
 ### Paywall
 
