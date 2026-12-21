@@ -17,8 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -80,12 +80,12 @@ private fun BdbakPasswordField(
     val isError = errorText != null
     Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space6)) {
         // The label sits above the box so it may wrap freely at large text; the field itself
-        // carries it as its accessible name, so the visible text is kept out of the tree.
+        // carries it as its accessible name, so the visible text is hidden from accessibility services.
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clearAndSetSemantics {}
+            modifier = Modifier.semantics { hideFromAccessibility() }
         )
         OutlinedTextField(
             value = value,
