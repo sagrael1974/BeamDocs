@@ -25,10 +25,8 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.settings.ui.backup.BdbakPasswordRules
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
-
-/** The archive password is only ever held in memory here, and cleared as soon as it is handed on. */
-private const val MIN_BDBAK_PASSWORD_LENGTH = 8
 
 /**
  * The create dialog (BK2c): the password, a note on what the backup includes and, only when a
@@ -111,11 +109,14 @@ internal fun EncryptedBackupPasswordDialog(
 ) {
     var password by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf("") }
-    val matches = !requireConfirmation || confirmation == password
-    // The mismatch is only reported once the user has actually typed into the second field, not
-    // while it is still empty by definition.
-    val showMismatch = requireConfirmation && confirmation.isNotEmpty() && !matches
-    val canConfirm = password.length >= MIN_BDBAK_PASSWORD_LENGTH && matches && !isRunning
+    // The rule is BdbakPasswordRules'; this dialog only says which of its questions applies.
+    fun inputAccepted(): Boolean = if (requireConfirmation) {
+        BdbakPasswordRules.canCreate(password, confirmation)
+    } else {
+        BdbakPasswordRules.canRestore(password)
+    }
+    val showMismatch = requireConfirmation && BdbakPasswordRules.showsMismatch(password, confirmation)
+    val canConfirm = inputAccepted() && !isRunning
     val clear = {
         password = ""
         confirmation = ""
@@ -133,9 +134,13 @@ internal fun EncryptedBackupPasswordDialog(
         confirm = BeamDialogAction(
             label = confirmLabel,
             onClick = {
-                val chars = password.toCharArray()
-                clear()
-                onConfirm(chars)
+                // Decided at click time, not only by `enabled`: a second click that lands before
+                // recomposition finds the fields already cleared and hands nothing on.
+                if (inputAccepted()) {
+                    val chars = password.toCharArray()
+                    clear()
+                    onConfirm(chars)
+                }
             },
             enabled = canConfirm
         ),
