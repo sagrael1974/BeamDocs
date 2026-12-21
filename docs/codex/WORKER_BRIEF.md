@@ -298,8 +298,9 @@ reviewer. Every brief, the QA agent's included, says so.
 
 What a slice created on disk disappears at the merge (Rafael, 2026-12-21: 38
 stale agent worktrees and 188 old log folders had left drive C: with 12 GiB
-free). These rules bind every agent in a slice; `scripts/finish_slice.py`
-removes what follows them (`COMMANDS.md` -> Finish Slice):
+free). These rules bind every agent in a slice. At the merge
+`scripts/finish_slice.py` clears `.claude/worktrees` and the log folders
+named below (`COMMANDS.md` -> Finish Slice); nothing checks the emulator rule:
 
 - No checkout or copy of the repository outside `.claude/worktrees`.
 - Whoever creates an emulator snapshot or a copy of an AVD removes it before

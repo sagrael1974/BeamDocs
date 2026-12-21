@@ -551,18 +551,24 @@ python -I scripts/test_finish_slice.py
     nothing created or changed in them for 24 hours. A worker of another
     running slice sits clean at the tip of `main` before its first commit;
     the 24 hours protect it. Every worktree that stays is printed with the
-    reason.
+    reason. The list is read again right before each removal, and a changed
+    HEAD, branch or lock keeps the worktree. If git fails halfway (long
+    paths) after dropping the registration, the script deletes the rest.
+    Ignored files in such a worktree, its own `tmp/` included, go with it:
+    only the PR branch's worktree has its `tmp/` copied.
   - **Leftover folders** there are removed when they are not a registered
-    worktree, have no `.git` entry and hold nothing newer than 24 hours.
+    worktree, hold no registered worktree and no `.git` entry at any depth,
+    and hold nothing newer than 24 hours.
   - **Log folders** in `<main checkout>/tmp` are removed when they are
     top-level directories named `codex-*`, `*-qa`, `*-qa-check`, `*-worker`,
     `*-worker<n>`, `*-mutations*`, `*-red`, `*-green`, `*-trace` or
     `*-timing*`, hold nothing newer than 14 days, and contain no `boards`
     folder and no `*scope*.md` or `*brief*.md` file at any depth. Files and
     folders with other names are never touched.
-  - Before every delete the resolved path must be a direct child of one of
-    those two folders, not a link, and hold neither the main checkout, the
-    current directory nor the running script; otherwise the folder stays.
+  - Before every delete in this pass the resolved path must be a direct
+    child of one of those two folders, not a link, and hold neither the main
+    checkout, the current directory nor the running script; otherwise the
+    folder stays. The pass never runs `git worktree prune`.
   - It ends with the size of both folders and the drive's free space, and a
     `WARNING` line when the two hold more than 5 GiB together or the drive
     has under 30 GiB free. A warning is text only.
