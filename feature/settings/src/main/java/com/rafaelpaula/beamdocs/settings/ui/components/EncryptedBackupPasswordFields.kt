@@ -18,7 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -55,7 +57,9 @@ internal fun EncryptedBackupPasswordFields(
             onValueChange = onPasswordChanged,
             label = stringResource(R.string.encrypted_backup_password_label),
             isRunning = isRunning,
-            errorText = (purpose as? BdbakPasswordPurpose.Restore)?.wrongPasswordText
+            errorText = (purpose as? BdbakPasswordPurpose.Restore)?.wrongPasswordText,
+            // The wrong-password result is no snackbar any more, so the text announces itself.
+            announceError = true
         )
         if (purpose == BdbakPasswordPurpose.Create) {
             BdbakPasswordField(
@@ -86,7 +90,8 @@ private fun BdbakPasswordField(
     onValueChange: (String) -> Unit,
     label: String,
     isRunning: Boolean,
-    errorText: String? = null
+    errorText: String? = null,
+    announceError: Boolean = false
 ) {
     var shown by remember { mutableStateOf(false) }
     val isError = errorText != null
@@ -113,7 +118,20 @@ private fun BdbakPasswordField(
             },
             enabled = !isRunning,
             isError = isError,
-            supportingText = errorText?.let { text -> { Text(text) } },
+            // Only an error that arrives as a result is announced; the create mismatch appears while
+            // typing and stays silent.
+            supportingText = errorText?.let { text ->
+                {
+                    Text(
+                        text = text,
+                        modifier = if (announceError) {
+                            Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        } else {
+                            Modifier
+                        }
+                    )
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics { contentDescription = label }
