@@ -47,6 +47,10 @@ internal class SettingsBScene(private val rule: AndroidComposeTestRule<*, Compon
 
     val fixture = BackupScreenFixture()
 
+    /** How many times a subpage's Back called back. */
+    var backCalls = 0
+        private set
+
     fun show(content: @Composable () -> Unit) {
         rule.setContent { Host(content) }
         rule.waitForIdle()
@@ -89,7 +93,7 @@ internal class SettingsBScene(private val rule: AndroidComposeTestRule<*, Compon
     fun Root() = SettingsScreen(binding = rootBinding(), platform = platformHost())
 
     @Composable
-    fun Backup() = fixture.Screen()
+    fun Backup() = fixture.Screen(onNavigateBack = { backCalls++ })
 
     @Composable
     fun Signature() = SignatureSettingsScreen(
@@ -104,11 +108,11 @@ internal class SettingsBScene(private val rule: AndroidComposeTestRule<*, Compon
             drawingSurface = { _, _ -> }
         ),
         onDeleteSignature = {},
-        onNavigateBack = {}
+        onNavigateBack = { backCalls++ }
     )
 
     @Composable
-    fun Privacy() = SettingsPrivacyScreen(onNavigateBack = {})
+    fun Privacy() = SettingsPrivacyScreen(onNavigateBack = { backCalls++ })
 
     private fun rootBinding() = SettingsScreenBinding(
         general = SettingsGeneralBinding(ThemeMode.SYSTEM, "system", DocumentNamingMode.PRIVATE, {}, {}, {}),

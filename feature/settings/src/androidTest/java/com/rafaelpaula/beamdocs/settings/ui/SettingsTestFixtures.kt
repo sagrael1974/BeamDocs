@@ -74,11 +74,11 @@ internal class BackupScreenFixture {
 
     /** The whole screen, with its real picker launchers. */
     @Composable
-    fun Screen() {
+    fun Screen(onNavigateBack: () -> Unit = {}) {
         BackupSettingsScreen(
             binding = binding(),
             snackbarHostState = remember { SnackbarHostState() },
-            onNavigateBack = {}
+            onNavigateBack = onNavigateBack
         )
     }
 
@@ -120,6 +120,20 @@ internal const val BACKUP_FAILED = 2
 internal const val BACKUP_LIST_ITEMS = 2
 
 internal val HasTextLayout = SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)
+
+/** This text node as it is laid out. */
+internal fun SemanticsNode.textLayout(): TextLayoutResult {
+    val layouts = mutableListOf<TextLayoutResult>()
+    config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+    return layouts.single()
+}
+
+/** The WCAG contrast ratio of two RGB colours. */
+internal fun ratio(a: Int, b: Int): Double {
+    val l1 = luminanceOf(a)
+    val l2 = luminanceOf(b)
+    return (maxOf(l1, l2) + 0.05) / (minOf(l1, l2) + 0.05)
+}
 
 internal fun SemanticsNode.textValue(): String =
     config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString(" ")
