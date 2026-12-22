@@ -1,0 +1,16 @@
+package com.rafaelpaula.beamdocs.settings.ui
+
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+
+// Text widths for the "does it fit" rules of Settings, in the shown language and font scale.
+
+/** The width of [text] on one line. */
+internal fun TextMeasurer.singleLineWidth(text: String, style: TextStyle, density: Density): Dp =
+    with(density) { measure(text, style, softWrap = false).size.width.toDp() }
+
+/** The width of the longest word of [text], the least a wrapped text needs to keep its words whole. */
+internal fun TextMeasurer.longestWordWidth(text: String, style: TextStyle, density: Density): Dp =
+    text.split(' ').maxOf { singleLineWidth(it, style, density) }
