@@ -2586,8 +2586,9 @@ Settings:
   title, the privacy screen's plain heading and flat rows, and the signature
   screen's outlined `BeamRadius.md` buttons, their 420dp stacking rule and the
   source sheet's full-width rows as the normal form. Sizes: `BeamSubpage`.
-  - Bar: pinned, at least 56dp, a round 48dp back target without a fill and
-    the title, a heading that wraps with no line limit and no ellipsis; the
+  - Bar: pinned, at least 56dp, a round 48dp back target without a fill
+    around a 22dp arrow, and the title, a heading that wraps with no line
+    limit and no ellipsis; the
     back target stays centred on it. Title role (2026-12-22, Options in B, P3;
     Rafael: „Jak nazwa folderu”): the folder name's rule (`wholeWordRoleIndex`)
     over `headlineLarge` (26/32), `headlineMedium` (24/30), `headlineSmall`
@@ -2595,12 +2596,14 @@ Settings:
     line of the title column; only a word too wide even for `titleLarge` may
     break.
   - Privacy: a hero card (`privacyHero*` roles: navy in light, a tonal
-    container in dark) with the shield tile, title and sentence, then one group
+    container in dark; the light body has the light `primaryCont` value) with
+    the shield tile, title and sentence, then one group
     card with three `GroupedSettingsRow` facts. Only Back is clickable.
   - Signature, saved: the preview (at least 150dp, `BeamRadius.xl`, `outline`
     hairline) keeps light paper in both modes because the ink is dark, and a
     tap on it still asks to replace. Under it a check in a 40dp `primaryCont`
-    disc with the status, then tonal „Zastąp” (`settingsTonalButtonColors`, the
+    disc with the status, 4dp further in than the card padding, then tonal
+    „Zastąp” (`settingsTonalButtonColors`, the
     backup screen's tonal) and „Usuń podpis” outlined 1.5dp in the error role,
     which only opens the confirmation. The "Lokalnie i prywatnie" card follows
     after 12dp.
@@ -2608,12 +2611,15 @@ Settings:
     (never cut) and a filled „Dodaj” at the row end.
   - Source sheet: „Rysuj / Skanuj / Zdjęcie” as three equal tiles (at least
     112dp, radius 24, page fill, `outline` hairline, icon in a 48dp
-    `primaryCont` disc), each one `Role.Button` named by its label.
+    `primaryCont` disc), each one `Role.Button` named by its label. The sheet
+    opens fully (no half-open stop) and its content scrolls when large text
+    makes it taller than the window.
   - What stands side by side is measured in the shown language and font scale,
     never read from a locale or scale (`SignatureFitRules.kt`): the two buttons
     while both labels fit on one line, else stacked at full width; „Dodaj”
-    beside the text while its longest word stays whole, else under it at full
-    width; the tiles while every label fits its tile on one line, else three
+    beside the text while the text keeps to two lines there with every word
+    whole, else under it at full width; the tiles while every label fits its
+    tile on one line, else three
     full-width rows.
   Tests: `SignatureFitRulesTest` (JVM),
   `SignatureSettingsBehaviourPinInstrumentedTest` (behaviour, pinned before

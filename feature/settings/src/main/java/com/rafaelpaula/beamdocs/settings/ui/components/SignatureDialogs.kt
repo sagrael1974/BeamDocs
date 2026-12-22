@@ -16,13 +16,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,12 +55,15 @@ internal fun SignatureSourceSelectionSheet(
     onPick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    // Opens at its full height and scrolls when large text makes it taller than the window.
     BeamBottomSheet(
-        onDismissRequest = onDismiss
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetContentSpacing),
             verticalArrangement = Arrangement.spacedBy(BeamUi.sheetContentSpacing)
         ) {
@@ -84,7 +90,7 @@ internal fun SignatureSourceSelectionSheet(
                     SignatureSourceOption(BeamIcons.Import, stringResource(R.string.pick_signature), onPick)
                 )
             )
-            Spacer(Modifier.height(BeamUi.space16))
+            Spacer(Modifier.height(BeamUi.space8))
         }
     }
 }
