@@ -5,68 +5,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-
-/**
- * Content, not a control. Explanatory blocks must not borrow the navigation-row shape: no ripple,
- * no [Role.Button], no chevron and no divider. TalkBack reads title and body as one node, and the
- * body is never truncated, so large font scales stay readable.
- */
-@Composable
-internal fun InformationalSettingsRow(
-    icon: ImageVector,
-    title: String,
-    body: String
-) {
-    val palette = settingsPalette()
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val adaptivePolicy = BeamUi.adaptivePolicyFor(
-            width = maxWidth,
-            fontScale = LocalDensity.current.fontScale
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = BeamUi.space12)
-                .semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
-            ) {
-                if (!adaptivePolicy.isVeryLargeFontScale) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = palette.iconSecondary,
-                        modifier = Modifier.size(BeamUi.iconLg)
-                    )
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = palette.text,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.textMuted
-            )
-        }
-    }
-}
 
 /** The trust line under the groups: a shield and one sentence (Options in B, P2: icon and type as the board). */
 @Composable

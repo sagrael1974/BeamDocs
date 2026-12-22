@@ -416,6 +416,15 @@ data class BeamPalette(
      */
     val lastScanTileContainer: Color,
     val lastScanTileContent: Color,
+    /**
+     * The hero card of the privacy screen (`privacy-hero-*`, Options in B, P3): the brand navy in
+     * light, a tonal container in dark. The shield on [privacyHeroTile] is [onPrimaryCont]. Quiet
+     * Professional has no such card and reads its selected container, so the fields exist in both designs.
+     */
+    val privacyHeroContainer: Color,
+    val privacyHeroTile: Color,
+    val privacyHeroTitle: Color,
+    val privacyHeroBody: Color,
 )
 
 internal val BeamPaletteDark = BeamPalette(
@@ -515,6 +524,10 @@ internal val BeamPaletteDark = BeamPalette(
     selectionBarContent = OnSurfaceDark,
     lastScanTileContainer = PrimaryDark,
     lastScanTileContent = OnPrimaryDark,
+    privacyHeroContainer = SelectedContainerDark,
+    privacyHeroTile = SurfaceDark,
+    privacyHeroTitle = OnSelectedContainerDark,
+    privacyHeroBody = OnSelectedContainerDark,
 )
 
 internal val BeamPaletteLight = BeamPalette(
@@ -614,6 +627,10 @@ internal val BeamPaletteLight = BeamPalette(
     selectionBarContent = OnSurfaceLight,
     lastScanTileContainer = PrimaryLight,
     lastScanTileContent = OnPrimaryLight,
+    privacyHeroContainer = SelectedContainerLight,
+    privacyHeroTile = SurfaceLight,
+    privacyHeroTitle = OnSelectedContainerLight,
+    privacyHeroBody = OnSelectedContainerLight,
 )
 
 enum class DensityMode {

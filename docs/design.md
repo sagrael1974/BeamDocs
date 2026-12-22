@@ -367,6 +367,11 @@ redesignB:
       last-scan-tile-content: "#FFFFFF"  # derived (F1)
       favorites-counter-container: "#FFD43B"  # derived (F1)
       favorites-counter-content: "#3D2E00"  # derived (F1)
+      # Privacy screen hero card
+      privacy-hero-container: "#0B1640"  # derived (opcje-b P3)
+      privacy-hero-tile: "#D6E2FF"  # derived (opcje-b P3)
+      privacy-hero-title: "#FFFFFF"  # derived (opcje-b P3)
+      privacy-hero-body: "#A9B8E6"  # derived (opcje-b P3)
     dark:
       # Granat przygaszony (28.11, replaces the 19.11 dark F1); F1 foundation 29.11
       # Surfaces and ladder
@@ -462,6 +467,11 @@ redesignB:
       last-scan-tile-content: "#FFFFFF"
       favorites-counter-container: "#3D3418"
       favorites-counter-content: "#EBD38A"
+      # Privacy screen hero card: a tonal container, not the navy
+      privacy-hero-container: "#1E2C57"  # derived (opcje-b P3)
+      privacy-hero-tile: "#4A66AE"  # derived (opcje-b P3)
+      privacy-hero-title: "#E8EBF2"  # derived (opcje-b P3)
+      privacy-hero-body: "#C9D6F2"  # derived (opcje-b P3)
   folders:
     # one fixed colour pair per folder as [container, content]; assignment (S3-B3a1, D4, 2026-12-09): slot = floorMod(id - 1, 6) over dom, finanse, auto, zdrowie, praca, gwarancje, no folder = bez-folderu; owners FolderAppearance.kt (slot), BeamFolderTone.kt (colours), FolderVisuals.kt (mapping) - see "Folder appearance" under Redesign B
     light:
@@ -1002,6 +1012,7 @@ Professional value, or is not a colour:
 | `badgeDeadlineContent`, `overdueContent`, `favoriteStarFill`, `favoriteStarOutline`, `bottomNav*` | `badge-deadline-content`, `overdue-content` (bare text), `favorite-star-fill`, `favorite-star-outline`, `bottom-nav-*` |
 | `lastScanTileContainer`, `lastScanTileContent` | `last-scan-tile-container`, `last-scan-tile-content` (slice 2.2; Quiet Professional reads its `primary` and `on-primary`) |
 | `selectionBarContent` | `selection-bar-content` (slice 2.3b, the selection bar's icons and labels on the `bottom-nav-container` pill; Quiet Professional reads its `text`) |
+| `privacyHeroContainer`, `privacyHeroTile`, `privacyHeroTitle`, `privacyHeroBody` | `privacy-hero-container`, `privacy-hero-tile`, `privacy-hero-title`, `privacy-hero-body` (Options in B, P3, 2026-12-22: the hero card of the privacy screen; navy in light, a tonal container in dark; the shield on the tile is `onPrimaryCont`; Quiet Professional reads its selected container pair and `surface`) |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
 | `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices, read through the door `BeamDocumentPaper` by the PostScan preview since postscan-b P3) |
@@ -1449,6 +1460,12 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
 - Privacy: folder names are only drawn and, for the glyph, read in memory by a pure function; never
   logged, stored anew or sent. The glyph rule is a read-only caller of `CategoryFolderAliases.matches`;
   no Smart rule, alias or decision is changed; no data model, backup, route, string or permission change.
+
+Settings sub-pages (Options in B, P3, 2026-12-22): the pinned bar `BeamSubpageTopBar` (backup, privacy,
+signature) and the privacy screen's hero card. Sizes without an older token: `BeamSubpage` (bar min height 56,
+back target 48; hero vertical padding 22, tile 56, tile icon 28). Both titles are `headline-large` (26 / 32), no
+line limit; the hero card is `extraLarge` (28) with a `large` (16) tile, its colours are the `privacy-hero-*`
+roles and its body is `body-medium`.
 
 Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, build approved with Q-c1, P8, P9, P12, P13):
 the lists scoped to one folder (`isScopedToOneFolder`) draw the hero as the first list item and the
