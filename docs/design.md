@@ -1468,7 +1468,7 @@ line limit. The bar title steps down when a word does not fit (2026-12-22, Optio
 nazwa folderu”): the largest of `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every
 word fits one line of the title column; only a word too wide even for `titleLarge` may break. The hero card is `extraLarge` (28) with a `large` (16) tile, its colours are the `privacy-hero-*`
 roles and its body is `body-medium`. Signature screen, also in `BeamSubpage`: preview min height 150, status
-disc 40, status row inset 4 past the card padding, content gap 14, destructive outline 1.5; source tile min height 112, radius 24, disc 48. It adds no
+disc 40, status row inset 4 past the card padding, content gap 14, button side padding 22, destructive outline 1.5; source tile min height 112, radius 24, disc 48. It adds no
 role: tonal parts are `primary-container` / `on-primary-container`, hairlines `outline`, the destructive button
 `error`.
 

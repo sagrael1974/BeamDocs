@@ -22,6 +22,7 @@ object BeamSubpage {
     /** How much further in than the card's padding the status row starts. */
     val signatureStatusInset = 4.dp
     val signatureContentGap = 14.dp
+    val signatureButtonPaddingHorizontal = 22.dp
 
     /** The outline of the one destructive button, heavier than a hairline because it carries the button. */
     val dangerOutline = 1.5.dp

@@ -2601,7 +2601,7 @@ Settings:
     card with three `GroupedSettingsRow` facts. Only Back is clickable.
   - Signature, saved: the preview (at least 150dp, `BeamRadius.xl`, `outline`
     hairline) keeps light paper in both modes because the ink is dark, and a
-    tap on it still asks to replace. Under it a check in a 40dp `primaryCont`
+    tap on it still asks to replace. Under it a 24dp check in a 40dp `primaryCont`
     disc with the status, 4dp further in than the card padding, then tonal
     „Zastąp” (`settingsTonalButtonColors`, the
     backup screen's tonal) and „Usuń podpis” outlined 1.5dp in the error role,

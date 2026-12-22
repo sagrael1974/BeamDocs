@@ -177,7 +177,7 @@ private fun SignatureStatus() {
                 imageVector = BeamIcons.Check,
                 contentDescription = null,
                 tint = palette.onPrimaryCont,
-                modifier = Modifier.size(BeamUi.iconMd)
+                modifier = Modifier.size(BeamUi.iconLg)
             )
         }
         Column(modifier = Modifier.weight(1f)) {

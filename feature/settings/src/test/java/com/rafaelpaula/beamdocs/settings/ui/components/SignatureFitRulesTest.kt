@@ -12,20 +12,20 @@ class SignatureFitRulesTest {
 
     @Test
     fun `replace and delete stand side by side exactly while both labels fit`() {
-        // Two buttons of 24 + 20 + 8 + label + 24 + 1 for rounding, 10 between them.
-        assertTrue(signatureActionsFitSideBySide(46.dp, 80.dp, available = 290.dp))
-        assertFalse(signatureActionsFitSideBySide(46.dp, 80.dp, available = 289.dp))
-        assertFalse(signatureActionsFitSideBySide(46.dp, 81.dp, available = 290.dp))
-        assertFalse(signatureActionsFitSideBySide(47.dp, 80.dp, available = 290.dp))
+        // Two buttons of 22 + 20 + 8 + label + 22 + 1 for rounding, 10 between them.
+        assertTrue(signatureActionsFitSideBySide(46.dp, 80.dp, available = 282.dp))
+        assertFalse(signatureActionsFitSideBySide(46.dp, 80.dp, available = 281.dp))
+        assertFalse(signatureActionsFitSideBySide(46.dp, 81.dp, available = 282.dp))
+        assertFalse(signatureActionsFitSideBySide(47.dp, 80.dp, available = 282.dp))
     }
 
     @Test
     fun `add stands beside the text only while the longest word stays whole`() {
-        // 44 disc, 14, the word, 14, a button of 24 + label + 24 + 1.
-        assertTrue(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 231.dp))
-        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 230.dp))
-        assertFalse(addFitsBeside(longestWord = 71.dp, addLabel = 40.dp, available = 231.dp))
-        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 41.dp, available = 231.dp))
+        // 44 disc, 14, the word, 14, a button of 22 + label + 22 + 1.
+        assertTrue(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 227.dp))
+        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 226.dp))
+        assertFalse(addFitsBeside(longestWord = 71.dp, addLabel = 40.dp, available = 227.dp))
+        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 41.dp, available = 227.dp))
     }
 
     @Test
@@ -42,8 +42,8 @@ class SignatureFitRulesTest {
             widths += width
             1
         }
-        // 300 - 44 - 14 - 14 - (24 + 40 + 24 + 1)
-        assertEquals(listOf(139.dp), widths)
+        // 300 - 44 - 14 - 14 - (22 + 40 + 22 + 1)
+        assertEquals(listOf(143.dp), widths)
     }
 
     private fun addFitsBeside(longestWord: Dp, addLabel: Dp, available: Dp, lines: Int = 2): Boolean =

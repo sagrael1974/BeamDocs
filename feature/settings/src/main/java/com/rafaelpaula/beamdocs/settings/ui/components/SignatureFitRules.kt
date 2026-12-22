@@ -8,7 +8,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 // Every rule reads label widths measured in the shown language and font scale, never a locale or a scale.
 
 /** The padding at each end of a signature button, and between a source tile's label and its edge. */
-internal val SignatureButtonPadding: Dp = BeamUi.space24
+internal val SignatureButtonPadding: Dp = BeamSubpage.signatureButtonPaddingHorizontal
 internal val SignatureTilePadding: Dp = BeamUi.space8
 
 /** Whether "replace" and "delete", each an icon and its label on one line, stand side by side in [available]. */

@@ -55,8 +55,7 @@ class SignatureScreenLookInstrumentedTest {
     @Test fun savedGermanAt360() = saved("de", 360, 1f to false, 1.5f to false, 2f to false)
     @Test fun savedPolishAt411() = saved("pl", 411, 1f to true)
 
-    /** At 1.0 the German labels are within one dp of fitting, so the two clear neighbours are asserted. */
-    @Test fun savedGermanAt411() = saved("de", 411, 0.85f to true, 1.15f to false)
+    @Test fun savedGermanAt411() = saved("de", 411, 0.85f to true, 1f to true, 1.15f to false)
 
     private fun saved(locale: String, widthDp: Int, vararg cases: Pair<Float, Boolean>) {
         scene.localeTag = locale
@@ -75,7 +74,7 @@ class SignatureScreenLookInstrumentedTest {
             val card = preview().fetchSemanticsNode().unclipped() // as wide as the card's content
             assertEquals("$label card content is centred", widthDp * density, card.left + card.right, 2f)
             val (replace, delete) = BUTTONS.map { button(it).fetchSemanticsNode().unclipped() }
-            val widths = BUTTONS.map { singleLine(textNode(it)) + (24 + 20 + 8 + 24) * density }
+            val widths = BUTTONS.map { singleLine(textNode(it)) + (22 + 20 + 8 + 22) * density }
             val slack = card.width - widths.sum() - 10 * density
             Log.i(TAG, "$label replace ${replace.dp()} delete ${delete.dp()} card ${card.dp()} slack ${slack / density} dp")
             assertRuleAgrees(label, sideBySide, slack)
@@ -91,6 +90,9 @@ class SignatureScreenLookInstrumentedTest {
             val image = composeRule.onRoot().captureToImage().asAndroidBitmap()
             val fill = image.rgbAt(card.left - 4 * density, replace.center.y)
             assertNotEquals("$label the card is not the page", image.rgbAt(2f, replace.center.y), fill)
+            val check = checkWidth(image)
+            Log.i(TAG, "$label check ${check / density} dp")
+            assertTrue("$label check ${check / density} dp drawn at 24 dp", check / density in 13f..16f)
             BUTTONS.zip(listOf(replace, delete)).forEach { (id, box) ->
                 assertButton("$label ${name(id)}", id)
                 assertTrue("$label ${name(id)} $box inside the card $card", box.left >= card.left - 1f && box.right <= card.right + 1f)
@@ -124,7 +126,7 @@ class SignatureScreenLookInstrumentedTest {
             val start = text.left - (44 + 14) * density // the icon disc and the gap: the content's edge
             val end = widthDp * density - start
             val beside = add.top < text.bottom && add.left >= text.right
-            val textWidth = end - start - (44 + 14 + 14 + 24 + 24) * density - singleLine(textNode(ADD))
+            val textWidth = end - start - (44 + 14 + 14 + 22 + 22) * density - singleLine(textNode(ADD))
             val lines = linesAt(node, textWidth)
             Log.i(TAG, "$label beside $beside add ${add.dp()} text ${text.dp()} ${layout.lineCount} lines, would be $lines beside; widest word ${widestWord(node) / density} of ${textWidth / density} dp")
             assertEquals("$label beside", expected, beside)
@@ -168,6 +170,18 @@ class SignatureScreenLookInstrumentedTest {
             danger
         }
         assertNotEquals("each mode has its own danger", roles[0], roles[1])
+    }
+
+    /** The check's drawn width at the middle of its 40 dp disc: 13 of its 24 units and the stroke, so 12.4 dp at 20 dp. */
+    private fun checkWidth(image: Bitmap): Int {
+        val status = textNode(R.string.settings_signature_saved_local).unclipped()
+        val under = textNode(R.string.premium_status_saved_locally).unclipped()
+        val x = status.left - (12 + 20) * density
+        val y = (status.top + under.bottom) / 2
+        val disc = image.rgbAt(x, y - 16 * density)
+        val reach = (12 * density).toInt()
+        val marked = (-reach..reach).filter { dx -> (-reach..reach).any { dy -> distance(image.rgbAt(x + dx, y + dy), disc) > 60 } }
+        return marked.last() - marked.first() + 1
     }
 
     private fun assertButton(label: String, id: Int) {
