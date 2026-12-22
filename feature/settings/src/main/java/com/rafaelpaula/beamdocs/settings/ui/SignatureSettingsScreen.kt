@@ -174,7 +174,7 @@ private fun SignatureSettingsContent(
                 top = BeamUi.space16,
                 bottom = metrics.adaptivePolicy.bottomBarContentPadding
             ),
-            verticalArrangement = Arrangement.spacedBy(BeamUi.space20)
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             item {
                 SettingsSectionCard {

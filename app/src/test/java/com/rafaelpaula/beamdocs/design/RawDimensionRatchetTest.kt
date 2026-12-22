@@ -133,7 +133,8 @@ class RawDimensionRatchetTest {
         // the Detail Smart tray replaced the row's icon size and stacked-height literals.
         // 75 -> 73: the OCR sheet handle (podglad-b P6) reads BeamUi.sheetDragHandle* instead of two locals.
         // 73 -> 67: Search's folder rows lost the swipe reveal, the selection bar and the selection tick (szukaj-b P3).
-        private const val MaxRawDimensionLiterals = 67
+        // 67 -> 66: the signature buttons stack by their measured labels, not below a fixed width (opcje-b P3).
+        private const val MaxRawDimensionLiterals = 66
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

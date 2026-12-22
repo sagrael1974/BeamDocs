@@ -365,7 +365,7 @@ Rules:
 | `bottomNavScanSize` | 58dp | Scan FAB visual size. |
 | `bottomNavScanIconSize` | 25dp | Scan FAB visible icon size. |
 | `signaturePreviewWidth` | 100dp | Saved signature preview width. |
-| `signaturePreviewHeight` | 64dp | Saved signature preview height. |
+| `BeamSubpage.signaturePreviewMinHeight` | 150dp | Saved signature preview minimum height (Options in B, P3). |
 
 Rules:
 

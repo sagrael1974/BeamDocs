@@ -787,10 +787,8 @@ object BeamUi {
     val smartHintCompactPaddingVertical = 6.dp
     val smartHintCompactIconSize = 18.dp
     val smartHintCompactActionMinHeight = minTouchTarget
-    val signaturePreviewHeight = 64.dp
     val signaturePreviewPadding = 8.dp
     val signatureActionIconSize = 18.dp
-    val signatureContentSpacing = 6.dp
 
     // Legacy variables that might still be used temporarily during refactor
     val iconSm = 16.dp

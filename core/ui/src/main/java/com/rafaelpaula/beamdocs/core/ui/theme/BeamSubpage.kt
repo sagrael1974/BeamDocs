@@ -3,8 +3,8 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.ui.unit.dp
 
 /**
- * The sizes of the Settings subpages (Options in B, P3): the pinned bar and the privacy
- * screen's hero card. Minimums are heights a part may grow past, never fixed heights. Nothing
+ * The sizes of the Settings subpages (Options in B, P3): the pinned bar, the privacy screen's
+ * hero card and the signature screen with its source sheet. Minimums are heights a part may grow past, never fixed heights. Nothing
  * here is a colour: roles come from `BeamColors.current`.
  */
 object BeamSubpage {
@@ -14,4 +14,15 @@ object BeamSubpage {
     val heroPaddingVertical = 22.dp
     val heroTile = 56.dp
     val heroTileIcon = 28.dp
+
+    val signaturePreviewMinHeight = 150.dp
+    val signatureStatusDisc = 40.dp
+    val signatureContentGap = 14.dp
+
+    /** The outline of the one destructive button, heavier than a hairline because it carries the button. */
+    val dangerOutline = 1.5.dp
+
+    val sourceTileMinHeight = 112.dp
+    val sourceTileRadius = 24.dp
+    val sourceTileDisc = 48.dp
 }
