@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSubpage
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import java.io.File
 import kotlin.math.abs
@@ -62,7 +63,7 @@ class SettingsBInstrumentedTest {
     private val root = Surface("root", R.string.options, R.string.settings_data_backup, R.string.settings_data_backup_desc, { it.textSub }, disc = R.string.settings_privacy_protection) { it.Root() }
     private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_beamdocs_desc, R.string.backup_beamdocs_desc, { it.textMuted }, panel = R.string.backup_shared_folder_title) { it.Backup() }
     private val signature = Surface("signature", R.string.settings_my_signature, R.string.settings_my_signature_desc, R.string.settings_my_signature_desc, { it.textSub }) { it.Signature() }
-    private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.heroBody }, heroTitle = R.string.privacy_beamdocs_title) { it.Privacy() }
+    private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.heroBody }, heroTitle = R.string.privacy_beamdocs_title, disc = R.string.privacy_local_storage) { it.Privacy() }
     private val surfaces = listOf(root, backup, signature, privacy)
 
     private val density get() = composeRule.density.density
@@ -180,13 +181,14 @@ class SettingsBInstrumentedTest {
             .resolve("panel-contrast.txt").writeText(lines.joinToString("\n"))
         assertTrue("panel contrast: $low", low.isEmpty())
     }
-    @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 1)
+    /** P3: Back, the hero's shield on its tile (two marks: the outline and the tick) and the three facts' icons on their discs. */
+    @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 6)
 
     /**
      * The icons carry no semantics, so they are found in the capture: pixels that are neither the page
      * nor the card colour and lie outside every text box are grouped (8-connected); a group between
      * 5 and 32 dp each way is an icon, measured as its pixel farthest in contrast from the surface
-     * left of it; the root's icon disc counts as a surface (P2). Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
+     * left of it; a row's icon disc (P2) and the hero's tile (P3) count as surfaces. Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
      */
     private fun icons(surface: Surface, minimum: Int) {
         open(surface)
@@ -206,6 +208,11 @@ class SettingsBInstrumentedTest {
                 // B1: the backup card's inner panel is a surface; its row discs take the card fill (the board).
                 val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 image.getPixel((title.left - 3f).toInt(), title.center.y.toInt()) and 0xFFFFFF
+            }) + listOfNotNull(surface.heroTitle?.let { anchor ->
+                // P3: the hero's tile stands above its title; sampled at its start edge, clear of the shield.
+                val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val y = title.top - (BeamUi.space12.value + BeamSubpage.heroTile.value / 2f) * density
+                image.getPixel((title.left + 6f * density).toInt(), y.toInt()) and 0xFFFFFF
             })
             val ink = BooleanArray(w * h) { i -> surfaces.all { far(px[i] and 0xFFFFFF, it) } }
             composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
