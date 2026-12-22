@@ -1820,8 +1820,9 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
     `headlineLarge` (26 / 32), `headlineMedium` (24 / 30), `headlineSmall`
     (22 / 28) and `titleLarge` (19 / 24) - existing roles as they are, no new
     token - in which every whitespace-separated word of the name fits on one
-    line of the name column (`FolderHeroName.kt`, measured with
-    `rememberTextMeasurer` against the column's width; one text node). A name
+    line of the name column (`FolderHeroName.kt`; the rule itself is
+    `wholeWordRoleIndex` in `core:ui` `WholeWordFit.kt` since 2026-12-22,
+    measured against the column's width; one text node). A name
     whose words fit keeps `displayMedium`. A line break inside a word is
     allowed only when a word does not fit even in `titleLarge`. Three lines
     and the ellipsis stay. Measured: the 32-character name at 360 dp and font
@@ -2586,8 +2587,13 @@ Settings:
   screen's outlined `BeamRadius.md` buttons, their 420dp stacking rule and the
   source sheet's full-width rows as the normal form. Sizes: `BeamSubpage`.
   - Bar: pinned, at least 56dp, a round 48dp back target without a fill and
-    the title in `headlineLarge` (26/32), a heading that wraps with no line
-    limit; the back target stays centred on it.
+    the title, a heading that wraps with no line limit and no ellipsis; the
+    back target stays centred on it. Title role (2026-12-22, Options in B, P3;
+    Rafael: „Jak nazwa folderu”): the folder name's rule (`wholeWordRoleIndex`)
+    over `headlineLarge` (26/32), `headlineMedium` (24/30), `headlineSmall`
+    (22/28), `titleLarge` (19/24): the largest in which every word fits on one
+    line of the title column; only a word too wide even for `titleLarge` may
+    break.
   - Privacy: a hero card (`privacyHero*` roles: navy in light, a tonal
     container in dark) with the shield tile, title and sentence, then one group
     card with three `GroupedSettingsRow` facts. Only Back is clickable.

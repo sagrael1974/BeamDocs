@@ -1464,7 +1464,9 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
 Settings sub-pages (Options in B, P3, 2026-12-22): the pinned bar `BeamSubpageTopBar` (backup, privacy,
 signature), the privacy screen's hero card and the signature screen with its source sheet. Sizes without an older token: `BeamSubpage` (bar min height 56,
 back target 48; hero vertical padding 22, tile 56, tile icon 28). Both titles are `headline-large` (26 / 32), no
-line limit; the hero card is `extraLarge` (28) with a `large` (16) tile, its colours are the `privacy-hero-*`
+line limit. The bar title steps down when a word does not fit (2026-12-22, Options in B, P3; Rafael: „Jak
+nazwa folderu”): the largest of `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every
+word fits one line of the title column; only a word too wide even for `titleLarge` may break. The hero card is `extraLarge` (28) with a `large` (16) tile, its colours are the `privacy-hero-*`
 roles and its body is `body-medium`. Signature screen, also in `BeamSubpage`: preview min height 150, status
 disc 40, content gap 14, destructive outline 1.5; source tile min height 112, radius 24, disc 48. It adds no
 role: tonal parts are `primary-container` / `on-primary-container`, hairlines `outline`, the destructive button
