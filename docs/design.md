@@ -1462,10 +1462,13 @@ Folder appearance (colour: S3-B3a1, Rafael D4 and D8; glyph: S3-B3a2, Rafael D3;
   no Smart rule, alias or decision is changed; no data model, backup, route, string or permission change.
 
 Settings sub-pages (Options in B, P3, 2026-12-22): the pinned bar `BeamSubpageTopBar` (backup, privacy,
-signature) and the privacy screen's hero card. Sizes without an older token: `BeamSubpage` (bar min height 56,
+signature), the privacy screen's hero card and the signature screen with its source sheet. Sizes without an older token: `BeamSubpage` (bar min height 56,
 back target 48; hero vertical padding 22, tile 56, tile icon 28). Both titles are `headline-large` (26 / 32), no
 line limit; the hero card is `extraLarge` (28) with a `large` (16) tile, its colours are the `privacy-hero-*`
-roles and its body is `body-medium`.
+roles and its body is `body-medium`. Signature screen, also in `BeamSubpage`: preview min height 150, status
+disc 40, content gap 14, destructive outline 1.5; source tile min height 112, radius 24, disc 48. It adds no
+role: tonal parts are `primary-container` / `on-primary-container`, hairlines `outline`, the destructive button
+`error`.
 
 Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, build approved with Q-c1, P8, P9, P12, P13):
 the lists scoped to one folder (`isScopedToOneFolder`) draw the hero as the first list item and the

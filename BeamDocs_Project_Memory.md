@@ -1607,7 +1607,10 @@ Current product decisions:
   brand exception, but its import action no longer has a local vertical offset.
   **2026-09-21:** Przypomnienia is a subpage, not a top-level header: it moved
   to the small pinned `BeamSubpageTopBar` (20sp title, back arrow) shared with
-  Settings subpages and matching `Bez folderu` / folder lists. Top-level roots
+  Settings subpages and matching `Bez folderu` / folder lists. (Superseded:
+  Przypomnienia left this bar when it became the Terminy tab in S4a, and since
+  2026-12-22, Options in B P3, the bar serves only the three Settings subpages
+  with a 26/32 title.) Top-level roots
   keep the 27sp `BeamScreenTitleStyle`; see `BeamDocs_UI_System.md`.
   Typography uses the platform sans stack with BeamDocs-controlled
   weights, tracking and line heights; ordinary titles, row titles, section
@@ -1813,7 +1816,8 @@ UI consistency rules:
 - Root tab headers use shared components, not local one-off app bars: every
   root draws `BeamTopLevelHeader`; Start puts the stylized `BeamDocsWordmark`
   in it, while Foldery, Ulubione and Settings show their section title.
-  Przypomnienia is a subpage with `BeamSubpageTopBar` since 2026-09-21.
+  The due-date screen is the Terminy tab with the top-level header since S4a;
+  `BeamSubpageTopBar` serves the Settings subpages.
   Section headers should use the same brand-style type treatment without
   repeating the `BeamDocs` name.
   Subscreens and task flows with back navigation keep conventional TopAppBars.

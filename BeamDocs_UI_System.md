@@ -1012,7 +1012,9 @@ Rules:
   small, pinned Material top app bar with the back arrow and a `titleLarge`
   title, following the M3 guidance for dense subpages. `BeamSubpageTopBar` in
   `core:ui` owns it (Settings subpages; the due-date screen is the Terminy tab and
-  uses the top-level header since S4a);
+  uses the top-level header since S4a). **Look superseded for the Settings
+  subpages, 2026-12-22 (Options in B, P3):** no Material app bar and no
+  `titleLarge`; see the P3 entry in the Settings section;
   `DocumentsTopBar` renders the same bar for document lists but stays bound to
   selection, search and overflow. The due-date screen used to scroll a large
   title with a back arrow inside its list, 8dp lower than the roots; since S4a it is a
@@ -2576,6 +2578,40 @@ Settings:
 - Settings subpages (Privacy, Data & Backup, Signature) share one top bar: back
   arrow and title on the screen canvas, owned by `BeamSubpageTopBar` in
   `core:ui` (was `SettingsSubpageTopBar` until 2026-09-21).
+- **2026-12-22 (Options in B, P3; Rafael 2026-12-19 „Zatwierdzam”, 2026-12-22
+  „Buduj P3”):** the subpage bar, the privacy screen and the signature screen
+  are built as their boards. Look only: texts, routes, sources, saving and
+  deleting are unchanged. Supersedes the bar's Material look and `titleLarge`
+  title, the privacy screen's plain heading and flat rows, and the signature
+  screen's outlined `BeamRadius.md` buttons, their 420dp stacking rule and the
+  source sheet's full-width rows as the normal form. Sizes: `BeamSubpage`.
+  - Bar: pinned, at least 56dp, a round 48dp back target without a fill and
+    the title in `headlineLarge` (26/32), a heading that wraps with no line
+    limit; the back target stays centred on it.
+  - Privacy: a hero card (`privacyHero*` roles: navy in light, a tonal
+    container in dark) with the shield tile, title and sentence, then one group
+    card with three `GroupedSettingsRow` facts. Only Back is clickable.
+  - Signature, saved: the preview (at least 150dp, `BeamRadius.xl`, `outline`
+    hairline) keeps light paper in both modes because the ink is dark, and a
+    tap on it still asks to replace. Under it a check in a 40dp `primaryCont`
+    disc with the status, then tonal „Zastąp” (`settingsTonalButtonColors`, the
+    backup screen's tonal) and „Usuń podpis” outlined 1.5dp in the error role,
+    which only opens the confirmation. The "Lokalnie i prywatnie" card follows
+    after 12dp.
+  - Signature, empty: the pen in the shared 44dp row disc, the description
+    (never cut) and a filled „Dodaj” at the row end.
+  - Source sheet: „Rysuj / Skanuj / Zdjęcie” as three equal tiles (at least
+    112dp, radius 24, page fill, `outline` hairline, icon in a 48dp
+    `primaryCont` disc), each one `Role.Button` named by its label.
+  - What stands side by side is measured in the shown language and font scale,
+    never read from a locale or scale (`SignatureFitRules.kt`): the two buttons
+    while both labels fit on one line, else stacked at full width; „Dodaj”
+    beside the text while its longest word stays whole, else under it at full
+    width; the tiles while every label fits its tile on one line, else three
+    full-width rows.
+  Tests: `SignatureFitRulesTest` (JVM),
+  `SignatureSettingsBehaviourPinInstrumentedTest` (behaviour, pinned before
+  the change).
 - A Settings disclosure (the welcome feature list, the backup PDF copies) uses
   `SettingsDisclosureToggle`: a button role, an expanded/collapsed state
   description, a 48dp target and the chevron. The caller draws the label at its
