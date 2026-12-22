@@ -75,6 +75,7 @@ fun BeamSubpageTopBar(
                 Icon(
                     imageVector = BeamIcons.Back,
                     contentDescription = stringResource(R.string.cd_back),
+                    modifier = Modifier.size(BeamSubpage.backIcon),
                     tint = palette.iconPrimary
                 )
             }

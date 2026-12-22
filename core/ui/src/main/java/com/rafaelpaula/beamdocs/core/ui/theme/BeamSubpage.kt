@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 object BeamSubpage {
     val barMinHeight = 56.dp
     val backTarget = 48.dp
+    val backIcon = 22.dp
 
     val heroPaddingVertical = 22.dp
     val heroTile = 56.dp
@@ -17,6 +18,9 @@ object BeamSubpage {
 
     val signaturePreviewMinHeight = 150.dp
     val signatureStatusDisc = 40.dp
+
+    /** How much further in than the card's padding the status row starts. */
+    val signatureStatusInset = 4.dp
     val signatureContentGap = 14.dp
 
     /** The outline of the one destructive button, heavier than a hairline because it carries the button. */

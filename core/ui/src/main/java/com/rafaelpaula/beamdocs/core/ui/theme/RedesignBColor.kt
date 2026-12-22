@@ -100,7 +100,7 @@ internal object RedesignBColor {
         "privacy-hero-container"        to 0xFF0B1640,
         "privacy-hero-tile"             to 0xFFD6E2FF,
         "privacy-hero-title"            to 0xFFFFFFFF,
-        "privacy-hero-body"             to 0xFFA9B8E6,
+        "privacy-hero-body"             to 0xFFD6E2FF,
     )
 
     /** Dark, Granat przygaszony (muted garnet-navy). */

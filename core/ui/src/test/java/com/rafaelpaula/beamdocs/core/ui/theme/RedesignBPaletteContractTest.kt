@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -117,6 +118,12 @@ class RedesignBPaletteContractTest {
             }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun theLightPrivacyHeroBodyIsTheTonalContainerColour() {
+        val light = RedesignBColor.light
+        assertEquals(light.getValue("primary-container"), light.getValue("privacy-hero-body"))
     }
 
     @Test
