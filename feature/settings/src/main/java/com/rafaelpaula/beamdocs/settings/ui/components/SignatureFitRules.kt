@@ -18,17 +18,27 @@ internal fun signatureActionsFitSideBySide(replaceLabel: Dp, deleteLabel: Dp, av
 }
 
 /**
- * Whether "add" stands at the end of the empty card's row in [available]: its label on one line and
- * the longest word of the description, [longestWord], whole between the icon disc and the button.
+ * Whether "add" stands at the end of the empty card's row in [available]: its label on one line, and
+ * the description between the icon disc and the button in at most two lines with its longest word,
+ * [longestWord], whole. [descriptionLines] is the description's measured line count at a width.
  */
-internal fun signatureAddFitsBeside(longestWord: Dp, addLabel: Dp, available: Dp): Boolean =
-    BeamUi.settingsRowIconDisc + BeamSubpage.signatureContentGap * 2 + longestWord + buttonWidth(addLabel) <= available
+internal fun signatureAddFitsBeside(
+    longestWord: Dp,
+    addLabel: Dp,
+    available: Dp,
+    descriptionLines: (width: Dp) -> Int
+): Boolean {
+    val textWidth = available - BeamUi.settingsRowIconDisc - BeamSubpage.signatureContentGap * 2 - buttonWidth(addLabel)
+    return longestWord <= textWidth && descriptionLines(textWidth) <= MAX_LINES_BESIDE_ADD
+}
 
 /** Whether each of [labels] fits on one line inside its tile when equal tiles share [available]. */
 internal fun signatureSourceTilesFit(labels: List<Dp>, available: Dp): Boolean {
     val tile = (available - BeamUi.space10 * (labels.size - 1)) / labels.size
     return labels.all { it + SignatureTilePadding * 2 + PixelRounding <= tile }
 }
+
+private const val MAX_LINES_BESIDE_ADD = 2
 
 private fun buttonWidth(label: Dp): Dp = label + SignatureButtonPadding * 2 + PixelRounding
 

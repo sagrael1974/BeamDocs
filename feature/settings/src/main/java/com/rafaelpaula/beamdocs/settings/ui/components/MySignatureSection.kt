@@ -49,6 +49,7 @@ import com.rafaelpaula.beamdocs.settings.ui.GroupedRowLeadingIcon
 import com.rafaelpaula.beamdocs.settings.ui.longestWordWidth
 import com.rafaelpaula.beamdocs.settings.ui.settingsTonalButtonColors
 import com.rafaelpaula.beamdocs.settings.ui.singleLineWidth
+import com.rafaelpaula.beamdocs.settings.ui.wrappedLineCount
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 
 /** The signature card's content (Options in B, P3); the group card around it already pads space6 above and below. */
@@ -76,7 +77,7 @@ internal fun MySignatureSection(
     }
 }
 
-/** What a signature is for and "add": at the end of the row where both fit, else under the text at full width. */
+/** What a signature is for and "add": at the end of the row while the text keeps to two lines, else under the text at full width. */
 @Composable
 private fun EmptySignature(onAddClick: () -> Unit) {
     val description = stringResource(R.string.settings_my_signature_desc)
@@ -88,10 +89,12 @@ private fun EmptySignature(onAddClick: () -> Unit) {
             .fillMaxWidth()
             .padding(horizontal = BeamUi.space20, vertical = BeamUi.space20 - BeamUi.space6)
     ) {
+        val descriptionStyle = MaterialTheme.typography.bodyMedium
         val beside = signatureAddFitsBeside(
-            longestWord = measurer.longestWordWidth(description, MaterialTheme.typography.bodyMedium, density),
+            longestWord = measurer.longestWordWidth(description, descriptionStyle, density),
             addLabel = measurer.singleLineWidth(addLabel, MaterialTheme.typography.labelLarge, density),
-            available = maxWidth
+            available = maxWidth,
+            descriptionLines = { width -> measurer.wrappedLineCount(description, descriptionStyle, width, density) }
         )
         Column(verticalArrangement = Arrangement.spacedBy(BeamSubpage.signatureContentGap)) {
             Row(
@@ -102,7 +105,7 @@ private fun EmptySignature(onAddClick: () -> Unit) {
                 GroupedRowLeadingIcon(icon = BeamIcons.Edit)
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = descriptionStyle,
                     // A description is never cut: it wraps and the card grows (UI System, Settings).
                     color = BeamColors.current.textSub,
                     modifier = Modifier.weight(1f)
@@ -158,7 +161,9 @@ private fun SignaturePreview(signatureBitmap: android.graphics.Bitmap?, onReplac
 private fun SignatureStatus() {
     val palette = BeamColors.current
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = BeamSubpage.signatureStatusInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BeamUi.space12)
     ) {

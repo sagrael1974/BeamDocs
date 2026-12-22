@@ -1,6 +1,8 @@
 package com.rafaelpaula.beamdocs.settings.ui.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,13 +20,34 @@ class SignatureFitRulesTest {
     }
 
     @Test
-    fun `add stands beside the text exactly while the longest word stays whole`() {
+    fun `add stands beside the text only while the longest word stays whole`() {
         // 44 disc, 14, the word, 14, a button of 24 + label + 24 + 1.
-        assertTrue(signatureAddFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 231.dp))
-        assertFalse(signatureAddFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 230.dp))
-        assertFalse(signatureAddFitsBeside(longestWord = 71.dp, addLabel = 40.dp, available = 231.dp))
-        assertFalse(signatureAddFitsBeside(longestWord = 70.dp, addLabel = 41.dp, available = 231.dp))
+        assertTrue(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 231.dp))
+        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 230.dp))
+        assertFalse(addFitsBeside(longestWord = 71.dp, addLabel = 40.dp, available = 231.dp))
+        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 41.dp, available = 231.dp))
     }
+
+    @Test
+    fun `add stands beside the text only while the text keeps to two lines`() {
+        assertTrue(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 300.dp, lines = 1))
+        assertTrue(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 300.dp, lines = 2))
+        assertFalse(addFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 300.dp, lines = 3))
+    }
+
+    @Test
+    fun `the text's lines are counted at the width left beside the button`() {
+        val widths = mutableListOf<Dp>()
+        signatureAddFitsBeside(longestWord = 70.dp, addLabel = 40.dp, available = 300.dp) { width ->
+            widths += width
+            1
+        }
+        // 300 - 44 - 14 - 14 - (24 + 40 + 24 + 1)
+        assertEquals(listOf(139.dp), widths)
+    }
+
+    private fun addFitsBeside(longestWord: Dp, addLabel: Dp, available: Dp, lines: Int = 2): Boolean =
+        signatureAddFitsBeside(longestWord, addLabel, available) { lines }
 
     @Test
     fun `one label too wide for its tile turns all three into rows`() {
