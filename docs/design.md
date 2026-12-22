@@ -1351,6 +1351,18 @@ only colour; 48 dp touch target); colours: on = `primary` track and outline, `on
 `BeamSurface.groupInset` track, `outlineStrong` outline and thumb (3.9:1 light, 3.4:1 dark on the group card).
 `onCheckedChange = null` leaves the touch to a surrounding `toggleable` row. Held by `SettingsSwitchOwnershipTest`
 (no `Switch` / `SwitchDefaults` in `feature/settings` main sources).
+Component `BeamSegmentedSwitch` (`:core:ui` `components/BeamSegmentedSwitch.kt`, M1 2026-12-21): the pill switch of
+the root controls, moved from the Dokumenty root (`DocumentsSegmentSwitch` is its adapter: counts, plural
+descriptions, test tags, the enabled rule). Track `fillMaxWidth`, at least `switchTrackMinHeight` (56 dp),
+`switchTrackRadius`, `switchPadding`, `switchGap`, `selectableGroup`; each option a `Role.RadioButton` segment of at
+least `segmentMinHeight` (48 dp), the selected one a raised `surface` pill (`BeamElevation.raised`,
+`segmentSelectedShadowColor`) with `optionLabelSelected`, the others `optionLabelIdle` in `textSub`; disabled, labels
+and counts take `disabledContent`. All tokens `BeamRootControls.*`. Inputs: the track colour (default `surfaceLow`,
+the Dokumenty root) and the widths: `Equal` (Dokumenty) or `Proportional` (the theme row on Opcje: each segment its
+label's single-line width in the wider label style plus 8 dp padding per side). `beamSegmentLabelsFit` decides
+whether every label fits on one line; the theme row shows three radio rows when it does not. On a group card the
+track is `BeamSurface.groupTrack`: `surfaceLow` in light, the page background `bg` in dark (where `surfaceLow` is
+the card). Held by `BeamSegmentLabelsFitTest` (JVM), the Dokumenty root classes and the M1 Settings tests.
 
 Document card (S3-B2b, 2026-12-08): every `HomeDocumentCard` list rendered under `RedesignB` (`Start`'s
 recent section and its loading skeleton, `Folders` incl. a folder's documents, `DocumentList`) draws the shared

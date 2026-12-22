@@ -102,7 +102,6 @@ internal fun SettingsScreen(
                 item {
                     SettingsAppearanceSection(
                         general = binding.general,
-                        onOpenThemeSheet = { state.themeSheetVisible = true },
                         onOpenLanguageSheet = { state.languageSheetVisible = true }
                     )
                 }
@@ -130,7 +129,7 @@ internal fun SettingsScreen(
 }
 
 /**
- * The four overlays the root list can open. Each one closes itself after acting, so the screen
+ * The three overlays the root list can open. Each one closes itself after acting, so the screen
  * never has to reset a flag the sheet already owns.
  */
 @Composable
@@ -139,16 +138,6 @@ private fun SettingsScreenOverlays(
     state: SettingsScreenState,
     platform: SettingsPlatformHost
 ) {
-    if (state.themeSheetVisible) {
-        ThemeSelectionSheet(
-            currentTheme = binding.general.themeMode,
-            onThemeSelected = {
-                binding.general.onThemeChanged(it)
-                state.themeSheetVisible = false
-            },
-            onDismiss = { state.themeSheetVisible = false }
-        )
-    }
     if (state.languageSheetVisible) {
         LanguageSelectionSheet(
             currentLanguage = binding.general.currentLanguage,

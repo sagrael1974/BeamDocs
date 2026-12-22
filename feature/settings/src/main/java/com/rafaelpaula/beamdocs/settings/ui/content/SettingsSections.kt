@@ -12,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -30,6 +29,7 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsProBinding
 import com.rafaelpaula.beamdocs.documents.domain.naming.SmartNamingShadowStatsPeriod
 import com.rafaelpaula.beamdocs.settings.ui.SettingsGroup
 import com.rafaelpaula.beamdocs.settings.ui.SettingsSectionCard
+import com.rafaelpaula.beamdocs.settings.ui.components.SettingsThemeChoiceRow
 
 /**
  * Smart naming and the saved signature: what a scanned document becomes.
@@ -132,27 +132,14 @@ internal fun SettingsPrivacySection(
     }
 }
 
-/** Theme and language: how the app looks and speaks. */
+/** Theme and language: how the app looks and speaks. The theme is chosen on its row (M1), the language in a sheet. */
 @Composable
 internal fun SettingsAppearanceSection(
     general: SettingsGeneralBinding,
-    onOpenThemeSheet: () -> Unit,
     onOpenLanguageSheet: () -> Unit
 ) {
     SettingsGroup(title = stringResource(R.string.appearance)) {
-        GroupedSettingsRow(
-            icon = BeamIcons.Theme,
-            title = stringResource(R.string.theme),
-            trailing = GroupedRowTrailing(
-                value = when (general.themeMode) {
-                    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-                    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
-                    ThemeMode.DARK -> stringResource(R.string.theme_dark)
-                }
-            ),
-            last = true,
-            onClick = onOpenThemeSheet
-        )
+        SettingsThemeChoiceRow(themeMode = general.themeMode, onThemeChanged = general.onThemeChanged)
         GroupedSettingsRow(
             icon = BeamIcons.Language,
             title = stringResource(R.string.language),

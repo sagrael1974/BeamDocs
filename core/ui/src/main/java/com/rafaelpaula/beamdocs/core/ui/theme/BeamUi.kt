@@ -107,6 +107,17 @@ object BeamSurface {
             if (palette.isDark) palette.surface else palette.surfaceLow
         }
 
+    /**
+     * The track of a segmented switch on a group card (the theme choice on Opcje): `surfaceLow` in
+     * light, the page background in dark, where `surfaceLow` is the card itself and the track vanished.
+     */
+    val groupTrack: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.let { palette ->
+            if (palette.isDark) palette.bg else palette.surfaceLow
+        }
+
     val groupBorderColor: Color
         @Composable
         @ReadOnlyComposable
@@ -811,14 +822,6 @@ object BeamUi {
     val settingsDisclosureDisc = 48.dp
     val largeTextRowMinHeight = 88.dp
     val stickyBottomLargeTextPadding = 64.dp
-    val settingsThemePreviewHeight = 54.dp
-    val settingsThemePreviewPadding = 8.dp
-    val settingsThemePreviewItemSpacing = 6.dp
-    val settingsThemePreviewLineSpacing = 5.dp
-    val settingsThemePreviewDotSize = 18.dp
-    val settingsThemePreviewLineHeight = 7.dp
-    val settingsThemePreviewLineWidthShort = 30.dp
-    val settingsThemePreviewLineWidthLong = 44.dp
     val fabMaxWidth = 320.dp
     val fabElevation = 3.dp
     val stickyBottomElevation = BeamElevation.modal

@@ -2513,6 +2513,32 @@ Settings:
   the switch owns the touch (D14, unchanged). Tests:
   `SettingsSwitchOwnershipTest` (JVM), `GroupedSettingsRowInstrumentedTest`
   and the P2 root tests.
+- **2026-12-21 (Options in B, M1; Rafael 2026-12-19 D11, D12; form (a)
+  2026-12-21 „(a) przełącznik”, layout „Buduj tak”):** the theme is chosen
+  on its row; supersedes the theme row with a trailing value and its bottom
+  sheet „Wybierz motyw” with miniatures (sheet, `themeSheetVisible`, the
+  `settingsThemePreview*` tokens and `choose_theme` removed). The "Motyw" row
+  of Appearance is a column, not a clickable row: first the title line of a
+  grouped row (the 44dp `groupInset` icon disc and the title, same paddings;
+  the icon goes from font scale 1.7 by the row's rule, `groupedRowShowsIcon`),
+  then the three modes „Systemowy / Jasny / Ciemny” across the card's
+  content width, no value text, no chevron. Form: the shared
+  `BeamSegmentedSwitch` (`:core:ui`, `docs/design.md` -> Opcje root) with
+  proportional segments (each label's single-line width in the wider of the
+  two label styles plus the segment padding) on the `BeamSurface.groupTrack`
+  track; when one label does not fit its segment on one line
+  (`beamSegmentLabelsFit`, measured text widths, not a font-scale or locale
+  threshold) three full-width radio rows (Material `RadioButton` mark, label
+  `bodyLarge` wrapping by whole words, each a 48dp `Role.RadioButton`
+  target). The visible title is hidden from accessibility and the group
+  (`selectableGroup`) carries the name "Motyw" once; each option is a
+  `Role.RadioButton` with `selected`, named by its label; the selected
+  segment differs by its raised pill and heavier label, the selected radio
+  row by its mark. One tap calls `onThemeChanged` with that mode; the
+  control is stateless (`themeMode`). Known and accepted: in dark the
+  selected pill is only faintly lighter than the track. Tests:
+  `BeamSegmentLabelsFitTest`, `ThemeChoiceStringContractTest`,
+  `ThemeSheetRemovalGuardTest` (JVM) and the M1 instrumented tests.
 - **2026-12-20 (Options in B, B1; Rafael 2026-12-19 D3, D4):** the backup
   screen is built as its board with the B1 words. Supersedes the backup screen
   card order (two sections on the canvas, the Google Drive note below both)

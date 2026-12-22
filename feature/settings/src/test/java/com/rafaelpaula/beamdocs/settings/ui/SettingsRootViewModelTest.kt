@@ -31,6 +31,7 @@ import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -204,6 +205,21 @@ class SettingsRootViewModelTest {
 
         verify(repository).setAppLockEnabled(true)
         verify(repository).setAppLockEnabled(false)
+    }
+
+    /**
+     * M1-AC2: the theme row calls `onThemeChanged` = `setThemeMode` once per tap; one call writes the
+     * repository exactly once, with that mode, and no other mode.
+     */
+    @Test
+    fun `choosing a theme mode writes it to the repository exactly once`() = runTestWithDispatcher {
+        val viewModel = createViewModel()
+
+        viewModel.setThemeMode(ThemeMode.LIGHT)
+        advanceUntilIdle()
+
+        verify(repository, times(1)).setThemeMode(ThemeMode.LIGHT)
+        verify(repository, times(1)).setThemeMode(any())
     }
 
     @Test

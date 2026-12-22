@@ -196,10 +196,9 @@
     <string name="options">Optionen</string>
     <string name="appearance">Erscheinungsbild</string>
     <string name="theme">Design</string>
-    <string name="theme_system">Standard</string>
+    <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
-    <string name="choose_theme">Design auswählen</string>
     <string name="about">Über die App</string>
     <string name="version">Version</string>
     <string name="version_with_build">%1$s (Build %2$d)</string>
