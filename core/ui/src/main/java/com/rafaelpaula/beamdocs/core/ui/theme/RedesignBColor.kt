@@ -97,6 +97,10 @@ internal object RedesignBColor {
         "last-scan-tile-content"        to 0xFFFFFFFF,
         "favorites-counter-container"   to 0xFFFFD43B,
         "favorites-counter-content"     to 0xFF3D2E00,
+        "privacy-hero-container"        to 0xFF0B1640,
+        "privacy-hero-tile"             to 0xFFD6E2FF,
+        "privacy-hero-title"            to 0xFFFFFFFF,
+        "privacy-hero-body"             to 0xFFD6E2FF,
     )
 
     /** Dark, Granat przygaszony (muted garnet-navy). */
@@ -181,6 +185,10 @@ internal object RedesignBColor {
         "last-scan-tile-content"        to 0xFFFFFFFF,
         "favorites-counter-container"   to 0xFF3D3418,
         "favorites-counter-content"     to 0xFFEBD38A,
+        "privacy-hero-container"        to 0xFF1E2C57,
+        "privacy-hero-tile"             to 0xFF4A66AE,
+        "privacy-hero-title"            to 0xFFE8EBF2,
+        "privacy-hero-body"             to 0xFFC9D6F2,
     )
 
     /** One fixed `(container, ink)` pair per folder, light. */

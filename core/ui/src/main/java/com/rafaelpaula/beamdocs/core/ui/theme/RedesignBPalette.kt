@@ -172,7 +172,11 @@ private fun redesignBPalette(
         bottomShellSurface = k("bottom-shell-surface"),
         selectionBarContent = k("selection-bar-content"),
         lastScanTileContainer = k("last-scan-tile-container"),
-        lastScanTileContent = k("last-scan-tile-content")
+        lastScanTileContent = k("last-scan-tile-content"),
+        privacyHeroContainer = k("privacy-hero-container"),
+        privacyHeroTile = k("privacy-hero-tile"),
+        privacyHeroTitle = k("privacy-hero-title"),
+        privacyHeroBody = k("privacy-hero-body")
     )
 }
 
@@ -333,7 +337,11 @@ internal fun redesignBPaletteSources(dark: Boolean): Map<String, RedesignBSource
         "bottomShellSurface" to token("bottom-shell-surface"),
         "selectionBarContent" to token("selection-bar-content"),
         "lastScanTileContainer" to token("last-scan-tile-container"),
-        "lastScanTileContent" to token("last-scan-tile-content")
+        "lastScanTileContent" to token("last-scan-tile-content"),
+        "privacyHeroContainer" to token("privacy-hero-container"),
+        "privacyHeroTile" to token("privacy-hero-tile"),
+        "privacyHeroTitle" to token("privacy-hero-title"),
+        "privacyHeroBody" to token("privacy-hero-body")
     )
 }
 

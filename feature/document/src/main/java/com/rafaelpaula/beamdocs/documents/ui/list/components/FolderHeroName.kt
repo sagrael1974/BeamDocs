@@ -11,10 +11,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import com.rafaelpaula.beamdocs.core.ui.layout.wholeWordRoleIndex
 
 /**
  * The hero's folder name (S3-B3c, Rafael 2026-12-10): drawn in the largest of [folderHeroNameRoles]
@@ -29,10 +29,7 @@ internal fun FolderHeroName(name: String, color: Color, modifier: Modifier = Mod
         val measurer = rememberTextMeasurer()
         val available = constraints.maxWidth
         val index = remember(name, roles, available, measurer) {
-            val words = folderHeroNameWords(name)
-            folderHeroNameRoleIndex(roles.size, available) { role ->
-                widestWordWidth(measurer, words, roles[role])
-            }
+            measurer.wholeWordRoleIndex(name, roles, available)
         }
         Text(
             text = name,
@@ -59,24 +56,3 @@ internal fun folderHeroNameRoles(typography: Typography): List<TextStyle> = list
     typography.headlineSmall,
     typography.titleLarge
 )
-
-/**
- * The index of the first of [candidateCount] roles whose widest word, as [widestWordWidth] reports
- * it, is at most [availableWidth]; the last index when the word fits in none.
- */
-internal fun folderHeroNameRoleIndex(
-    candidateCount: Int,
-    availableWidth: Int,
-    widestWordWidth: (role: Int) -> Int
-): Int {
-    require(candidateCount > 0) { "no candidate role" }
-    return (0 until candidateCount).firstOrNull { widestWordWidth(it) <= availableWidth } ?: (candidateCount - 1)
-}
-
-/** The name's words, split on whitespace. */
-internal fun folderHeroNameWords(name: String): List<String> = name.split(WHITESPACE).filter { it.isNotEmpty() }
-
-private fun widestWordWidth(measurer: TextMeasurer, words: List<String>, style: TextStyle): Int =
-    words.maxOfOrNull { word -> measurer.measure(word, style, softWrap = false, maxLines = 1).size.width } ?: 0
-
-private val WHITESPACE = Regex("\\s+")

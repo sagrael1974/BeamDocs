@@ -16,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +28,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowTrailing
 import com.rafaelpaula.beamdocs.settings.ui.GroupedSettingsRow
 import com.rafaelpaula.beamdocs.settings.ui.groupedRowWidthFor
+import com.rafaelpaula.beamdocs.settings.ui.longestWordWidth
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
+import com.rafaelpaula.beamdocs.settings.ui.settingsTonalButtonColors
+import com.rafaelpaula.beamdocs.settings.ui.singleLineWidth
 
 // The backup card's inner panel and its folder row (Options in B, B1), split out of BackupSectionComponents.kt.
 /**
@@ -52,7 +54,7 @@ internal fun BackupFolderRow(
                 FilledTonalButton(
                     onClick = onClick,
                     modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
-                    colors = backupTonalColors()
+                    colors = settingsTonalButtonColors()
                 ) {
                     Text(
                         text = actionLabel,
@@ -81,7 +83,7 @@ internal fun BackupFolderRow(
 @Composable
 private fun folderRowBesideFrom(title: String, subtitle: String, actionLabel: String): Dp {
     val actionStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-    val label = measuredTextWidth(actionLabel, actionStyle)
+    val label = rememberTextMeasurer().singleLineWidth(actionLabel, actionStyle, LocalDensity.current)
     val padding = ButtonDefaults.ContentPadding
     val action = label + padding.calculateLeftPadding(LayoutDirection.Ltr) + padding.calculateRightPadding(LayoutDirection.Ltr)
     return groupedRowWidthFor(
@@ -112,18 +114,13 @@ private fun labelsWidthFor(title: String, subtitle: String, wholeTitle: Boolean)
     val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
     val subtitleStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
     val measurer = rememberTextMeasurer()
-    return with(LocalDensity.current) {
-        fun width(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false).size.width.toDp()
-        fun longestWord(text: String, style: TextStyle) = text.split(' ').maxOf { width(it, style) }
-        val titleWidth = if (wholeTitle) width(title, titleStyle) else longestWord(title, titleStyle)
-        maxOf(titleWidth, longestWord(subtitle, subtitleStyle))
+    val density = LocalDensity.current
+    val titleWidth = if (wholeTitle) {
+        measurer.singleLineWidth(title, titleStyle, density)
+    } else {
+        measurer.longestWordWidth(title, titleStyle, density)
     }
-}
-
-@Composable
-private fun measuredTextWidth(text: String, style: TextStyle): Dp {
-    val measurer = rememberTextMeasurer()
-    return with(LocalDensity.current) { measurer.measure(text, style, softWrap = false).size.width.toDp() }
+    return maxOf(titleWidth, measurer.longestWordWidth(subtitle, subtitleStyle, density))
 }
 
 /**

@@ -39,6 +39,7 @@ import com.rafaelpaula.beamdocs.settings.ui.SettingsPalette
 import com.rafaelpaula.beamdocs.settings.ui.SettingsSectionCard
 import com.rafaelpaula.beamdocs.settings.ui.components.SettingsDisclosureToggle
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
+import com.rafaelpaula.beamdocs.settings.ui.settingsTonalButtonColors
 
 /** A section whose rows can be hidden under its title. The explanation stays visible either way. */
 internal data class BackupSectionDisclosure(
@@ -255,7 +256,7 @@ internal fun BackupActionButton(
             onClick = onClick,
             enabled = enabled,
             modifier = modifier,
-            colors = backupTonalColors(),
+            colors = settingsTonalButtonColors(),
             content = content
         )
         // The outline is `outlineStrong`, 3:1 against the card in both modes (B3); Material's default is not.
@@ -313,12 +314,4 @@ internal fun BackupToggleRow(
             color = settingsPalette().borderSoft
         )
     }
-}
-
-@Composable
-internal fun backupTonalColors() = settingsPalette().let { palette ->
-    ButtonDefaults.filledTonalButtonColors(
-        containerColor = palette.primaryCont,
-        contentColor = palette.onPrimaryCont
-    )
 }

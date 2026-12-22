@@ -1,12 +1,14 @@
 package com.rafaelpaula.beamdocs.settings.ui
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.onLast
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.documents.domain.naming.DocumentNamingMode
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOutput
+import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 import java.util.Locale
 
 /**
@@ -46,6 +49,10 @@ internal class SettingsBScene(private val rule: AndroidComposeTestRule<*, Compon
     var screen by mutableStateOf<BeamScreen?>(BeamScreen.Settings)
 
     val fixture = BackupScreenFixture()
+
+    /** How many times a subpage's Back called back. */
+    var backCalls = 0
+        private set
 
     fun show(content: @Composable () -> Unit) {
         rule.setContent { Host(content) }
@@ -89,26 +96,31 @@ internal class SettingsBScene(private val rule: AndroidComposeTestRule<*, Compon
     fun Root() = SettingsScreen(binding = rootBinding(), platform = platformHost())
 
     @Composable
-    fun Backup() = fixture.Screen()
+    fun Backup() = fixture.Screen(onNavigateBack = { backCalls++ })
 
+    /** How many times the signature screen opened the drawing surface. */
+    var drawingsOpened = 0
+        private set
+
+    /** The signature screen, empty, or with [signature] as the saved one: a bitmap the test drew. */
     @Composable
-    fun Signature() = SignatureSettingsScreen(
-        savedSignature = null,
-        signatureBitmap = null,
+    fun Signature(signature: Bitmap? = null) = SignatureSettingsScreen(
+        savedSignature = signature?.let { SignatureItem(ref = "synthetic-ref", createdAt = 0L) },
+        signatureBitmap = signature,
         isImportingSignature = false,
         snackbarHostState = remember { SnackbarHostState() },
         sources = SignatureSources(
             onImage = {},
             onPdf = { _: ScannerOutput -> },
             onDrawn = {},
-            drawingSurface = { _, _ -> }
+            drawingSurface = { _, _ -> LaunchedEffect(Unit) { drawingsOpened++ } }
         ),
         onDeleteSignature = {},
-        onNavigateBack = {}
+        onNavigateBack = { backCalls++ }
     )
 
     @Composable
-    fun Privacy() = SettingsPrivacyScreen(onNavigateBack = {})
+    fun Privacy() = SettingsPrivacyScreen(onNavigateBack = { backCalls++ })
 
     private fun rootBinding() = SettingsScreenBinding(
         general = SettingsGeneralBinding(ThemeMode.SYSTEM, "system", DocumentNamingMode.PRIVATE, {}, {}, {}),

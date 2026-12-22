@@ -3,6 +3,7 @@ package com.rafaelpaula.beamdocs.core.ui.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,6 +60,10 @@ class RedesignBPaletteContractTest {
         ContrastPair("on-error-container on error-container", "on-error-container", "error-container", 4.5),
         ContrastPair("last-scan tile content on its tile", "last-scan-tile-content", "last-scan-tile-container", 4.5),
         ContrastPair("favorites counter content on its counter", "favorites-counter-content", "favorites-counter-container", 4.5),
+        // The privacy screen's hero card (Options in B, P3): both texts on the card, the shield on its tile.
+        ContrastPair("privacy hero title on its card", "privacy-hero-title", "privacy-hero-container", 4.5),
+        ContrastPair("privacy hero body on its card", "privacy-hero-body", "privacy-hero-container", 4.5),
+        ContrastPair("privacy hero shield on its tile", "on-primary-container", "privacy-hero-tile", 3.0),
         // The selection bar's icons and labels on its pill (slice 2.3b; measured 13.45:1 light, 12.23:1 dark).
         ContrastPair("selection bar ink on its pill", "selection-bar-content", "bottom-nav-container", 4.5),
         ContrastPair("FAB content on FAB", "fab-content", "fab-container", 3.0),
@@ -113,6 +118,12 @@ class RedesignBPaletteContractTest {
             }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun theLightPrivacyHeroBodyIsTheTonalContainerColour() {
+        val light = RedesignBColor.light
+        assertEquals(light.getValue("primary-container"), light.getValue("privacy-hero-body"))
     }
 
     @Test

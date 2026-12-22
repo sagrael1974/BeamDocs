@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSubpage
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import java.io.File
 import kotlin.math.abs
@@ -46,23 +47,23 @@ class SettingsBInstrumentedTest {
 
     private class Look(
         val mode: ThemeMode, val page: Int, val card: Int, val text: Int, val textSub: Int, val textMuted: Int,
-        val primary: Int, val primaryLabel: Int
+        val primary: Int, val primaryLabel: Int, val heroContainer: Int, val heroTitle: Int, val heroBody: Int
     )
 
-    private val light = Look(ThemeMode.LIGHT, 0xF2F5FC, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0x556080, 0x1D4ED8, 0x1D4ED8)
-    private val dark = Look(ThemeMode.DARK, 0x0C0F17, 0x1B2030, 0xE8EBF2, 0xA7AEC2, 0x8F97AD, 0x3D6BF0, 0x9DB8FF)
+    private val light = Look(ThemeMode.LIGHT, 0xF2F5FC, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0x556080, 0x1D4ED8, 0x1D4ED8, 0x0B1640, 0xFFFFFF, 0xD6E2FF)
+    private val dark = Look(ThemeMode.DARK, 0x0C0F17, 0x1B2030, 0xE8EBF2, 0xA7AEC2, 0x8F97AD, 0x3D6BF0, 0x9DB8FF, 0x1E2C57, 0xE8EBF2, 0xC9D6F2)
     private val looks = listOf(light, dark)
 
-    /** [anchor] sits on the group card; [body] reads [body]'s colour. */
+    /** [anchor] sits on the group card; [body] reads [body]'s colour; [heroTitle], where a screen has a hero card (P3), sits on it above [body]. */
     private class Surface(
         val name: String, val title: Int, val anchor: Int, val body: Int,
-        val bodyRole: (Look) -> Int, val flat: Boolean = false, val disc: Int? = null, val panel: Int? = null, val show: @Composable (SettingsBScene) -> Unit
+        val bodyRole: (Look) -> Int, val heroTitle: Int? = null, val disc: Int? = null, val panel: Int? = null, val show: @Composable (SettingsBScene) -> Unit
     )
 
     private val root = Surface("root", R.string.options, R.string.settings_data_backup, R.string.settings_data_backup_desc, { it.textSub }, disc = R.string.settings_privacy_protection) { it.Root() }
     private val backup = Surface("backup", R.string.settings_data_backup, R.string.backup_beamdocs_desc, R.string.backup_beamdocs_desc, { it.textMuted }, panel = R.string.backup_shared_folder_title) { it.Backup() }
     private val signature = Surface("signature", R.string.settings_my_signature, R.string.settings_my_signature_desc, R.string.settings_my_signature_desc, { it.textSub }) { it.Signature() }
-    private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.textSub }, flat = true) { it.Privacy() }
+    private val privacy = Surface("privacy", R.string.settings_privacy_security_section, R.string.privacy_local_storage_desc, R.string.privacy_beamdocs_body_short, { it.heroBody }, heroTitle = R.string.privacy_beamdocs_title, disc = R.string.privacy_local_storage) { it.Privacy() }
     private val surfaces = listOf(root, backup, signature, privacy)
 
     private val density get() = composeRule.density.density
@@ -83,9 +84,16 @@ class SettingsBInstrumentedTest {
             assertNear("$label page", look.page, image.getPixel(2, image.height / 2))
             val anchor = composeRule.onAllNodes(hasText(scene.string(surface.anchor)), useUnmergedTree = true).onFirst()
                 .fetchSemanticsNode().boundsInRoot
-            assertNear("$label ${if (surface.flat) "flat section (no card, the page)" else "group card"}", if (surface.flat) look.page else look.card, image.getPixel((anchor.left - 3f).toInt(), anchor.center.y.toInt()))
+            assertNear("$label group card", look.card, image.getPixel((anchor.left - 3f).toInt(), anchor.center.y.toInt()))
             assertEquals("$label title", look.text, scene.textColor(scene.string(surface.title)))
             assertEquals("$label body", surface.bodyRole(look), scene.textColor(scene.string(surface.body)))
+            surface.heroTitle?.let { heroTitle ->
+                assertEquals("$label hero title", look.heroTitle, scene.textColor(scene.string(heroTitle)))
+                listOf(heroTitle, surface.body).forEach { id ->
+                    val box = composeRule.onNode(hasText(scene.string(id)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                    assertNear("$label hero container", look.heroContainer, image.getPixel((box.left - 3f).toInt(), box.center.y.toInt()))
+                }
+            }
         }
     }
 
@@ -173,13 +181,14 @@ class SettingsBInstrumentedTest {
             .resolve("panel-contrast.txt").writeText(lines.joinToString("\n"))
         assertTrue("panel contrast: $low", low.isEmpty())
     }
-    @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 1)
+    /** P3: Back, the hero's shield on its tile (two marks: the outline and the tick) and the three facts' icons on their discs. */
+    @Test fun ac4IconsPrivacy() = icons(privacy, minimum = 6)
 
     /**
      * The icons carry no semantics, so they are found in the capture: pixels that are neither the page
      * nor the card colour and lie outside every text box are grouped (8-connected); a group between
      * 5 and 32 dp each way is an icon, measured as its pixel farthest in contrast from the surface
-     * left of it; the root's icon disc counts as a surface (P2). Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
+     * left of it; a row's icon disc (P2) and the hero's tile (P3) count as surfaces. Marks on any other fill (the Pro card disc and its icon) and anything below the fold are not measured.
      */
     private fun icons(surface: Surface, minimum: Int) {
         open(surface)
@@ -199,6 +208,11 @@ class SettingsBInstrumentedTest {
                 // B1: the backup card's inner panel is a surface; its row discs take the card fill (the board).
                 val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
                 image.getPixel((title.left - 3f).toInt(), title.center.y.toInt()) and 0xFFFFFF
+            }) + listOfNotNull(surface.heroTitle?.let { anchor ->
+                // P3: the hero's tile stands above its title; sampled at its start edge, clear of the shield.
+                val title = composeRule.onNode(hasText(scene.string(anchor)) and HasTextLayout, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val y = title.top - (BeamUi.space12.value + BeamSubpage.heroTile.value / 2f) * density
+                image.getPixel((title.left + 6f * density).toInt(), y.toInt()) and 0xFFFFFF
             })
             val ink = BooleanArray(w * h) { i -> surfaces.all { far(px[i] and 0xFFFFFF, it) } }
             composeRule.onAllNodes(HasTextLayout, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
@@ -324,20 +338,6 @@ class SettingsBInstrumentedTest {
     private fun assertNear(label: String, expected: Int, actual: Int, tolerance: Int = 2) {
         val ok = listOf(16, 8, 0).all { shift -> abs(((expected shr shift) and 0xFF) - ((actual shr shift) and 0xFF)) <= tolerance }
         assertTrue("$label: expected ${"%06X".format(expected)}, was ${"%06X".format(actual and 0xFFFFFF)}", ok)
-    }
-
-    private fun ratio(a: Int, b: Int): Double {
-        val l1 = luminance(a)
-        val l2 = luminance(b)
-        return (maxOf(l1, l2) + 0.05) / (minOf(l1, l2) + 0.05)
-    }
-
-    private fun luminance(rgb: Int): Double {
-        fun channel(v: Int): Double {
-            val c = v / 255.0
-            return if (c <= 0.03928) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * channel((rgb shr 16) and 0xFF) + 0.7152 * channel((rgb shr 8) and 0xFF) + 0.0722 * channel(rgb and 0xFF)
     }
 
     private companion object {
