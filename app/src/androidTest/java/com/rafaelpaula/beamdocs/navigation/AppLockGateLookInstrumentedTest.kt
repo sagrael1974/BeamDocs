@@ -1,0 +1,252 @@
+package com.rafaelpaula.beamdocs.navigation
+
+import android.util.Log
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
+import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The navy look of the lock gate (Options in B, C1, AC1): the real gate under its own theme in a
+ * 360 x 640 dp window, light and dark, Polish and German at 100 / 150 / 200 % text, in both of its
+ * states. Colours and contrast are read from drawn pixels, positions are never clipped by the
+ * window, and what does not fit has to come into view under a real drag.
+ */
+@RunWith(AndroidJUnit4::class)
+class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
+
+    private val failures = mutableListOf<String>()
+
+    @Test
+    fun theGateIsTheSameNavyInLightAndDarkAndEverythingStandsOutOnIt() {
+        showGate()
+        val backgrounds = mutableSetOf<Color>()
+        forEachThemeAndCell { what ->
+            dragToTop()
+            val top = capture()
+            val background = top[2, 2]
+            backgrounds += background
+            listOf(top[top.width - 3, 2], top[2, top.height - 3], top[top.width - 3, top.height - 3])
+                .forEach { expect(what, "a corner", background, it) }
+            expect(what, "the background", expectedColors.lockGateBackground, background)
+
+            val (title, body) = gateTexts().take(2).map { node(hasText(it)).unclippedBounds() }
+            val tile = tileAbove(title)
+            val fill = top.at(Offset(tile.center.x, tile.top + 8.dp.toPx()))
+            expect(what, "the tile", expectedColors.lockGateTile, fill)
+            expect(what, "the tile's rounded corner", background, top.at(tile.topLeft + Offset(2f, 2f)))
+            val icon = Rect(tile.center, 18.dp.toPx())
+            val contrasts = mutableListOf(
+                Contrast("title", top.strongestContrast(title, background.luminance()), 4.5f),
+                Contrast("body", top.strongestContrast(body, background.luminance()), 4.5f),
+                Contrast("lock icon on its tile", top.strongestContrast(icon, fill.luminance()), 3f)
+            )
+
+            dragToButton()
+            val bottom = capture()
+            val buttonFill = bottom.at(buttonNode().unclippedBounds().let { Offset(it.center.x, it.top + 3.dp.toPx()) })
+            expect(what, "the button", expectedColors.lockGateButtonContainer, buttonFill)
+            contrasts += Contrast("label", bottom.strongestContrast(labelBounds(), buttonFill.luminance()), 4.5f)
+
+            Log.i(TAG, "$what: background ${background.hex()}, ${contrasts.joinToString()}")
+            contrasts.filter { it.measured < it.needed }.forEach { failures += "$what: $it" }
+        }
+        assertEquals("one background in light and dark", 1, backgrounds.size)
+        assertEquals("failures", emptyList<String>(), failures)
+    }
+
+    @Test
+    fun nothingIsCutAndTheWholeButtonCanBeReachedAndPressed() {
+        showGate()
+        forEachThemeAndCell { what ->
+            dragToTop()
+            val side = (if (what.contains("x1.0")) 40.dp else 24.dp).toPx()
+            val column = gateBounds().let { Rect(it.left + side, it.top, it.right - side, it.bottom) }
+            val texts = gateTexts()
+            texts.forEach { text ->
+                val node = node(hasText(text))
+                val layout = node.textLayout()
+                val name = "\"${text.take(16)}\""
+                if (layout.didOverflowHeight || layout.size.height > node.size.height) failures += "$what: $name is cut"
+                if ((0 until layout.lineCount).any(layout::isLineEllipsized)) failures += "$what: $name is ellipsized"
+                val bounds = node.unclippedBounds()
+                if (bounds.left < column.left - 1f || bounds.right > column.right + 1f) {
+                    failures += "$what: $name leaves the column"
+                }
+            }
+            val title = node(hasText(texts.first()))
+            title.brokenWords(texts.first()).forEach { failures += "$what: the title breaks inside \"$it\"" }
+            texts.take(2).forEach {
+                if (!viewport().holds(node(hasText(it)).unclippedBounds())) {
+                    failures += "$what: \"${it.take(16)}\" leaves the window"
+                }
+            }
+
+            val atRest = viewport().holds(buttonNode().unclippedBounds())
+            dragToButton()
+            val button = buttonNode()
+            val drawn = button.unclippedBounds()
+            val touch = button.touchBoundsInRoot
+            Log.i(
+                TAG,
+                "$what: ${if (atRest) "fits" else "needs scroll"}, title ${title.textLayout().lineCount} lines at " +
+                    "${title.textLayout().layoutInput.style.fontSize}, button ${drawn.width.inDp()} x " +
+                    "${drawn.height.inDp()} dp, touch ${touch.width.inDp()} x ${touch.height.inDp()} dp, " +
+                    "${(gateBounds().bottom - drawn.bottom).inDp()} dp above the bottom"
+            )
+            if (!viewport().holds(drawn)) failures += "$what: the button does not come whole into the window"
+            if (!drawn.holds(labelBounds())) failures += "$what: the label leaves its button"
+            if (drawn.height < 56.dp.toPx() - 1f) failures += "$what: the button is ${drawn.height.inDp()} dp high"
+            if (touch.height < 48.dp.toPx() - 1f || touch.width < 48.dp.toPx() - 1f) {
+                failures += "$what: touch target ${touch.width.inDp()} x ${touch.height.inDp()} dp"
+            }
+            if (!tapReachesItsCallback()) failures += "$what: the tap does not reach the callback"
+        }
+        assertEquals("failures", emptyList<String>(), failures)
+    }
+
+    @Test
+    fun theTitleIsSetInTheBricolageTitleRoles() {
+        showGate()
+        forEachThemeAndCell { what ->
+            val style = node(hasText(gateTexts().first())).textLayout().layoutInput.style
+            val role = expectedType.run {
+                listOf(displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge)
+            }.firstOrNull { it.fontSize == style.fontSize && it.lineHeight == style.lineHeight }
+            Log.i(TAG, "$what: title ${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}")
+            expect(what, "the title's family", expectedType.displaySmall.fontFamily, style.fontFamily)
+            expect(what, "the title's weight", role?.fontWeight, style.fontWeight)
+            if (what.contains("x1.0")) {
+                expect(what, "the title", listOf(30.sp, 36.sp, FontWeight(800)), style.run { listOf(fontSize, lineHeight, fontWeight) })
+            }
+        }
+        assertNotEquals("the title family is not the body's", expectedType.bodyLarge.fontFamily, expectedType.displaySmall.fontFamily)
+        assertEquals("failures", emptyList<String>(), failures)
+    }
+
+    /** The contrast of a disabled label is logged, not required; that it looks disabled is. */
+    @Test
+    fun whileThePromptIsPendingUnlockIsDisabledAndLooksIt() {
+        showGate()
+        forEachThemeAndCell { what ->
+            if (mode != AppLockGateMode.Unlock) return@forEachThemeAndCell
+            val button = composeRule.onNode(hasText(gateTexts().last()) and hasClickAction())
+            val (enabled, disabled) = listOf(false, true).map { pending ->
+                composeRule.runOnIdle { promptPending = pending }
+                if (pending) button.assertIsNotEnabled() else button.assertIsEnabled()
+                dragToButton()
+                val pixels = capture()
+                val fill = pixels.at(buttonNode().unclippedBounds().let { Offset(it.center.x, it.top + 3.dp.toPx()) })
+                val onGate = contrast(fill.luminance(), pixels[2, 2].luminance())
+                fill to "fill ${fill.hex()}, ${onGate.ratio()} on the gate, label " +
+                    pixels.strongestContrast(labelBounds(), fill.luminance()).ratio()
+            }
+            Log.i(TAG, "$what: enabled ${enabled.second}; disabled ${disabled.second}")
+            if (enabled.first == disabled.first) failures += "$what: the disabled button has the enabled fill"
+            composeRule.runOnIdle { promptPending = false }
+        }
+        assertEquals("failures", emptyList<String>(), failures)
+    }
+
+    private fun forEachThemeAndCell(check: (String) -> Unit) =
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK).forEach { drawn ->
+            composeRule.runOnIdle { theme = drawn }
+            forEachCell { check("$drawn $it") }
+        }
+
+    /** What the gate shows of its content: the window without the 24 dp above and below. */
+    private fun viewport(): Rect = gateBounds().let {
+        Rect(it.left, it.top + 24.dp.toPx(), it.right, it.bottom - 24.dp.toPx())
+    }
+
+    /** Drags only when the part is not whole in the window, so a gate that fits is left alone. */
+    private fun dragToTop() {
+        if (tileAbove(node(hasText(gateTexts().first())).unclippedBounds()).top >= viewport().top - 1f) return
+        composeRule.onNodeWithTag(GATE).performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.85f) }
+        composeRule.waitForIdle()
+    }
+
+    private fun dragToButton() {
+        if (viewport().holds(buttonNode().unclippedBounds())) return
+        composeRule.onNodeWithTag(GATE).performTouchInput { swipeUp(startY = height * 0.85f, endY = height * 0.1f) }
+        composeRule.waitForIdle()
+    }
+
+    private fun tapReachesItsCallback(): Boolean {
+        val before = unlockClicks to setDeviceLockClicks
+        composeRule.onNode(hasText(gateTexts().last()) and hasClickAction()).performClick()
+        composeRule.waitForIdle()
+        val expected = when (mode) {
+            AppLockGateMode.Unlock -> before.copy(first = before.first + 1)
+            AppLockGateMode.DeviceLockRequired -> before.copy(second = before.second + 1)
+        }
+        return unlockClicks to setDeviceLockClicks == expected
+    }
+
+    /** The tile has no semantics (it is decorative): 96 dp, centred, 24 dp above the title. */
+    private fun tileAbove(title: Rect): Rect {
+        val size = 96.dp.toPx()
+        val bottom = title.top - 24.dp.toPx()
+        val left = gateBounds().center.x - size / 2
+        return Rect(left, bottom - size, left + size, bottom)
+    }
+
+    /** Words of the title that a line end cuts in two. */
+    private fun SemanticsNode.brokenWords(text: String): List<String> {
+        val layout = textLayout()
+        return (0 until layout.lineCount - 1).map { layout.getLineEnd(it) }
+            .filterNot { text[it - 1].isWhitespace() || text[it].isWhitespace() }
+            .map { end -> text.substring(text.lastIndexOf(' ', end - 1) + 1).substringBefore(' ') }
+    }
+
+    private fun labelBounds(): Rect = node(hasText(gateTexts().last())).unclippedBounds()
+
+    private fun capture(): PixelMap = composeRule.onNodeWithTag(GATE).captureToImage().toPixelMap()
+
+    private fun PixelMap.at(point: Offset): Color = this[point.x.toInt(), point.y.toInt()]
+
+    private fun expect(what: String, part: String, expected: Any?, actual: Any?) {
+        if (expected != actual) failures += "$what: $part is $actual, not $expected"
+    }
+
+    private fun Color.hex(): String = "%08X".format(Locale.ROOT, value.shr(32).toInt())
+
+    private fun Float.inDp(): Int = Math.round(this / composeRule.density.density)
+
+    private fun Dp.toPx(): Float = value * composeRule.density.density
+
+    private data class Contrast(val part: String, val measured: Float, val needed: Float) {
+        override fun toString() = "$part ${"%.2f".format(Locale.ROOT, measured)}:1"
+    }
+
+    private fun Float.ratio(): String = "%.2f:1".format(Locale.ROOT, this)
+
+    private companion object {
+        const val TAG = "AppLockGateLook"
+    }
+}
