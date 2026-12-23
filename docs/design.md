@@ -1182,7 +1182,9 @@ Invariants:
    `BeamScreen.Shell` through the one `ShellTheme` in `ScanFlowCovers.kt`,
    inside its private `ScanCoverSurface`; the review handoff curtain stays
    outside it with PostScan's design, and touch, Back and when a cover shows
-   stay with their owners. The document-menu scrim, the navigation rail, the
+   stay with their owners. Since Options in B, C1 (2026-12-23) the App Lock
+   gate renders `BeamScreen.Shell` through the one `ShellTheme` in
+   `AppLockGate.kt`, around the gate alone, never what lies under it. The document-menu scrim, the navigation rail, the
    scaffold background and every other destination stay in the root design
    until their slices.
 5. Inside Start in B the BeamDocs mark (S2; the Start title before it) reads
@@ -1273,7 +1275,8 @@ selection bar, Scan and the snackbar host, exactly three in the slot and the
 selection bar's only there, never around the Scaffold, content, rail or the
 rail's selection actions; since 2.3c exactly one in `ScanFlowCovers.kt`, in
 `ScanCoverSurface`, and neither it nor any `ScanCoverSurface` call around the
-review handoff curtain), `ScanFlowCoversBInstrumentedTest` (2.3c: each plain
+review handoff curtain; since C1 exactly one in `AppLockGate.kt`, around
+`LockGateSurface` alone), `ScanFlowCoversBInstrumentedTest` (2.3c: each plain
 cover's B page, card container, text and spinner light and dark, the curtain
 on Quiet Professional's page, nothing painted when the review is ready
 without a preview; the messages at 150% and 200% in Polish and German at 320
@@ -1364,10 +1367,10 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `PostScan` | `RedesignB` | `postscan-b-screen` (P2, 2026-12-12): the finished review and the recovery screen of both PostScan destinations and the review handoff curtain, through `PostScanTheme` (`:app`) around `PostScanReviewRoute`, `PostScanReviewSessionRoute` and `PostScanReviewHandoffSurface`; the preview renders the board's container since P3 `postscan-b-preview`. Held by `BeamScreenThemeCallSiteTest` |
 | `Detail` | `RedesignB` | `podglad-b-screen` (P2, 2026-12-15): Document Detail (`Routes.DOCUMENT_DETAIL`) through `BeamScreenTheme(BeamScreen.Detail)` around `DocumentDetailRoute` in `DocumentWorkspaceDestinations.kt`; the hosted Fill-and-sign editor renders Detail's design (no theme switch inside the screen). Supersedes the Quiet Professional row; the board wins (Rafael 2026-12-12 for PostScan, extended to Podgląd 2026-12-14 „a, as default”: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”); look in `BeamDocs_UI_System.md` -> Document Detail. Held by `BeamScreenThemeCallSiteTest`, `BeamScreenRegistryTest`, `DetailRedesignBInstrumentedTest`, `DetailOcrRowInstrumentedTest` |
 | `Search` | `RedesignB` | `szukaj-b-screen` (P2, 2026-12-17): the Search overlay over Start and both Dokumenty segments, through its one wrapper in `DocumentsSearchOverlayHost.kt` (since 2.1). Supersedes the Quiet Professional pin (Rafael 2026-12-17, "Buduj P2"; the board wins). Field, results, count line and no-results block: `BeamDocs_UI_System.md` -> Search overlay in Redesign B. Held by `BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`, `SearchResultItemsTest` |
-| `Settings` | `RedesignB` | `opcje-b-optin` (P1, 2026-12-19): the four Opcje routes (`Routes.SETTINGS` inside `TopLevelDestination`, `SETTINGS_BACKUP`, `SETTINGS_SIGNATURE`, `SETTINGS_PRIVACY`) through `BeamScreenTheme(BeamScreen.Settings)` in the one `SettingsTheme` wrapper of `ShellDestinations.kt`, which also encloses `DrawSignatureDialog`; their sheets and dialogs inherit it. No layout, word or behaviour change: text that was `primary` reads `primaryLabel` (`SettingsPalette.primaryLabel`). Not wrapped: `settings/freeProInfo`, `welcome/value`, the paywall, `AppLockGate`. Rafael 2026-12-19: scope table approved with D1-D15 ("Zatwierdzam"), "Buduj P1". Held by `BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`. Since `opcje-b-root` (P2, 2026-12-20, "Buduj P2") the root's layout follows its board: Opcje root below |
+| `Settings` | `RedesignB` | `opcje-b-optin` (P1, 2026-12-19): the four Opcje routes (`Routes.SETTINGS` inside `TopLevelDestination`, `SETTINGS_BACKUP`, `SETTINGS_SIGNATURE`, `SETTINGS_PRIVACY`) through `BeamScreenTheme(BeamScreen.Settings)` in the one `SettingsTheme` wrapper of `ShellDestinations.kt`, which also encloses `DrawSignatureDialog`; their sheets and dialogs inherit it. No layout, word or behaviour change: text that was `primary` reads `primaryLabel` (`SettingsPalette.primaryLabel`). Not wrapped: `settings/freeProInfo`, `welcome/value`, the paywall, `AppLockGate` (since C1 it renders `Shell`). Rafael 2026-12-19: scope table approved with D1-D15 ("Zatwierdzam"), "Buduj P1". Held by `BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`. Since `opcje-b-root` (P2, 2026-12-20, "Buduj P2") the root's layout follows its board: Opcje root below |
 | `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state: `textSub` text and the filled `primary` button (minimum 48 dp, grows with its label), no motif. Cards, menu and delete dialog are the shared B ones. OPEN-1 (16 dp between groups, heading 12 dp above its first card, 16 dp sides) and OPEN-2 (empty state under the header, 32 dp padding) keep the app values (Rafael 2026-12-12, Terminy AC9: "niech zostanie terminy", "i wyglad"). Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
 | `FillSign` | `QuietProfessional` | Hosted in Detail, renders Detail's design (`RedesignB` colours since `podglad-b-screen`, 2026-12-15; its layout stays until its own slice from `B-Wypelnij`) |
-| `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme` |
+| `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme`. Since `blokada-b` (Options in B, C1, 2026-12-23) also the App Lock gate, inside `AppLockGate`: App Lock gate below |
 
 Opcje root (`opcje-b-root`, P2, 2026-12-20): headings outside the group cards, Data & Backup as the fourth row of
 Privacy & Security, a 44 dp `groupInset` disc behind each row icon and a 28 dp (`extraLarge`) card; the rule and its
@@ -1488,6 +1491,17 @@ roles and its body is `body-medium`. Signature screen, also in `BeamSubpage`: pr
 disc 40, status row inset 4 past the card padding, content gap 14, button side padding 22, destructive outline 1.5; source tile min height 112, radius 24, disc 48. It adds no
 role: tonal parts are `primary-container` / `on-primary-container`, hairlines `outline`, the destructive button
 `error`.
+
+App Lock gate (Options in B, C1, 2026-12-23): one navy look, the same in light and dark and in both states of the
+gate (`Odblokuj`, `Ustaw blokadę ekranu`). Colours are the `lock-gate-*` roles, sizes `BeamLockGate`. One centred
+column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 36; 24 below the
+title; 16 below the body, `body-large` (16 / 24); 32 below the button, a pill as wide as its content and never wider
+than the column, min height 56, lock icon 20, gap 10, label `title-medium` (16 / 22 / 700), which wraps and is never
+cut or scaled down. Side padding, of the gate and inside the button, is 40, and 24 from font scale 1.3. The title is
+`display-small` (30 / 36) and follows the whole-word rule of the subpage bar: the largest of `displaySmall`,
+`headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every word fits one line; no line limit. A
+disabled `Odblokuj` (the system prompt is open) is `lock-gate-disabled-content` on `lock-gate-tile`. No new type style.
+The gate writes nothing to the window, so the status bar icons keep the theme's appearance (dark icons in light mode).
 
 Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, build approved with Q-c1, P8, P9, P12, P13):
 the lists scoped to one folder (`isScopedToOneFolder`) draw the hero as the first list item and the
