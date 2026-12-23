@@ -1633,6 +1633,10 @@ ordered element payloads, original/current PDFs and thumbnails.
       open on API 34 with a Settings app is not measured.
     - (observed) On API 33 the way out pauses and stops the activity; one Back
       starts and resumes the same instance.
+    - (observed) The gate does not scroll. At 640 x 360 dp everything fits in
+      PL, DE and FR up to 200 % text. In a lower window with large text, such
+      as a split screen of 360 x 320 dp, the button is squeezed, at worst to
+      nothing, in both states. No test pins this limit.
   - **Consumers:** `AppLockOverlay` (`navigation/AppLockOverlay.kt`), the one
     caller of `AppLockGate`; `rememberSettingsPlatformHost`
     (`navigation/SettingsPlatformHostFactory.kt`), whose enable flow in
@@ -1645,7 +1649,9 @@ ordered element payloads, original/current PDFs and thumbnails.
       `AppLockOverlayInstrumentedTest`
       (`firstShownWithoutADeviceLockAsksForOne`,
       `firstShownWithADeviceLockOffersUnlock`,
-      `aDeviceWithoutAKeyguardServiceAsksForADeviceLock`).
+      `aDeviceWithoutAKeyguardServiceAsksForADeviceLock`). That texts and
+      button fit up to 200 % text at 360 x 640 dp and 640 x 360 dp:
+      `AppLockGateLegibilityInstrumentedTest`.
     - C2: `AppLockGatePolicyTest` (order, first start wins, none starts) and
       `AppLockOverlayInstrumentedTest` (`setupStartsTheFirstScreenThatOpens`,
       `setupFallsBackInOrder`, `setupThatOpensNothingCanBeTriedAgain`: plain
