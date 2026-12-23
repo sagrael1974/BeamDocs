@@ -59,7 +59,8 @@ import org.junit.runner.RunWith
  * The lock gate on a small phone (360 x 640 dp) in Polish and German at 100 / 150 / 200 % text, in
  * both of its states (`applock-no-device-lock`, AC4): no text is cut, the button target is at least
  * 48 dp high, and title and body have at least 4.5:1 on the gate background in light and dark. In a
- * low window (640 x 360 dp, also in French) the button can always be reached and pressed.
+ * low window (a small phone on its side or a split screen, also in French) the button can always be
+ * reached and pressed.
  */
 @RunWith(AndroidJUnit4::class)
 class AppLockGateLegibilityInstrumentedTest {
@@ -132,15 +133,26 @@ class AppLockGateLegibilityInstrumentedTest {
         assertEquals("failures", emptyList<String>(), failures)
     }
 
-    /**
-     * A small phone on its side: the button is whole at once or after a drag. The window
-     * is drawn at a density at which all of it is on the screen, so the drags and the tap are real.
-     */
     @Test
-    fun inALowWindowTheButtonCanBeReachedAndPressed() {
+    fun onASmallPhoneOnItsSideTheButtonCanBeReachedAndPressed() =
+        assertButtonCanBeReachedAndPressed(640.dp, 360.dp)
+
+    @Test
+    fun inALowSplitScreenTheButtonCanBeReachedAndPressed() =
+        assertButtonCanBeReachedAndPressed(360.dp, 320.dp)
+
+    @Test
+    fun inANarrowSplitScreenTheButtonCanBeReachedAndPressed() =
+        assertButtonCanBeReachedAndPressed(320.dp, 360.dp)
+
+    /**
+     * The button is whole at once or after a drag. The window is drawn at a density at which all of
+     * it is on the screen, so the drags and the tap are real.
+     */
+    private fun assertButtonCanBeReachedAndPressed(windowWidth: Dp, windowHeight: Dp) {
         val screenWidth = composeRule.activity.resources.displayMetrics.widthPixels
-        val dpi = (screenWidth * BASE_DPI / LOW_WIDTH.value).toInt()
-        showGate(LOW_WIDTH, LOW_HEIGHT, dpi)
+        val dpi = (screenWidth * BASE_DPI / windowWidth.value).toInt()
+        showGate(windowWidth, windowHeight, dpi)
         val failures = mutableListOf<String>()
         forEachCell(listOf("pl", "de", "fr")) { what ->
             composeRule.onNodeWithTag(GATE).performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.85f) }
@@ -159,7 +171,7 @@ class AppLockGateLegibilityInstrumentedTest {
                 atRest.isNotEmpty() -> "needs scroll"
                 else -> "fits"
             }
-            Log.i(TAG, "LOW $what: $verdict; ${contentSizes(dpi)} $button $cutTexts")
+            Log.i(TAG, "LOW ${windowWidth.value.toInt()}x${windowHeight.value.toInt()} $what: $verdict; ${contentSizes(dpi)} $button $cutTexts")
             failures += (button + cutTexts).map { "$what: $it" }
         }
         assertEquals("failures", emptyList<String>(), failures)
@@ -326,7 +338,5 @@ class AppLockGateLegibilityInstrumentedTest {
         const val BASE_DPI = 160f
         val WIDTH = 360.dp
         val HEIGHT = 640.dp
-        val LOW_WIDTH = 640.dp
-        val LOW_HEIGHT = 360.dp
     }
 }

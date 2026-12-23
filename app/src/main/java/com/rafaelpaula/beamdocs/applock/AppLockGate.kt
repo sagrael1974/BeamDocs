@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +30,8 @@ import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 /**
  * Covers the app while it is locked. [mode] picks the body and the one button: unlock with the
  * device lock, or set a device lock when there is none. The setup button stays enabled, so a setup
- * screen that did not open can be tried again.
+ * screen that did not open can be tried again. In a window too low for the content the content
+ * scrolls, so the button can always be reached.
  */
 @Composable
 fun AppLockGate(
@@ -52,7 +55,7 @@ fun AppLockGate(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
