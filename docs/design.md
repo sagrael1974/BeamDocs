@@ -372,6 +372,14 @@ redesignB:
       privacy-hero-tile: "#D6E2FF"  # derived (opcje-b P3)
       privacy-hero-title: "#FFFFFF"  # derived (opcje-b P3)
       privacy-hero-body: "#D6E2FF"  # derived (opcje-b P3)
+      # App Lock gate: the same navy look in light and dark
+      lock-gate-background: "#0B1640"  # derived (opcje-b C1)
+      lock-gate-tile: "#1E2C57"  # derived (opcje-b C1)
+      lock-gate-title: "#FFFFFF"  # derived (opcje-b C1)
+      lock-gate-body: "#D6E2FF"  # derived (opcje-b C1)
+      lock-gate-button-container: "#D6E2FF"  # derived (opcje-b C1)
+      lock-gate-button-content: "#0B1640"  # derived (opcje-b C1)
+      lock-gate-disabled-content: "#8A93AD"  # derived (opcje-b C1)
     dark:
       # Granat przygaszony (28.11, replaces the 19.11 dark F1); F1 foundation 29.11
       # Surfaces and ladder
@@ -472,6 +480,14 @@ redesignB:
       privacy-hero-tile: "#4A66AE"  # derived (opcje-b P3)
       privacy-hero-title: "#E8EBF2"  # derived (opcje-b P3)
       privacy-hero-body: "#C9D6F2"  # derived (opcje-b P3)
+      # App Lock gate: the same navy look in light and dark
+      lock-gate-background: "#0B1640"  # derived (opcje-b C1)
+      lock-gate-tile: "#1E2C57"  # derived (opcje-b C1)
+      lock-gate-title: "#FFFFFF"  # derived (opcje-b C1)
+      lock-gate-body: "#D6E2FF"  # derived (opcje-b C1)
+      lock-gate-button-container: "#D6E2FF"  # derived (opcje-b C1)
+      lock-gate-button-content: "#0B1640"  # derived (opcje-b C1)
+      lock-gate-disabled-content: "#8A93AD"  # derived (opcje-b C1)
   folders:
     # one fixed colour pair per folder as [container, content]; assignment (S3-B3a1, D4, 2026-12-09): slot = floorMod(id - 1, 6) over dom, finanse, auto, zdrowie, praca, gwarancje, no folder = bez-folderu; owners FolderAppearance.kt (slot), BeamFolderTone.kt (colours), FolderVisuals.kt (mapping) - see "Folder appearance" under Redesign B
     light:
@@ -1013,6 +1029,7 @@ Professional value, or is not a colour:
 | `lastScanTileContainer`, `lastScanTileContent` | `last-scan-tile-container`, `last-scan-tile-content` (slice 2.2; Quiet Professional reads its `primary` and `on-primary`) |
 | `selectionBarContent` | `selection-bar-content` (slice 2.3b, the selection bar's icons and labels on the `bottom-nav-container` pill; Quiet Professional reads its `text`) |
 | `privacyHeroContainer`, `privacyHeroTile`, `privacyHeroTitle`, `privacyHeroBody` | `privacy-hero-container`, `privacy-hero-tile`, `privacy-hero-title`, `privacy-hero-body` (Options in B, P3, 2026-12-22: the hero card of the privacy screen; navy in light, a tonal container in dark; the light body is the light `primary-container` value; the shield on the tile is `onPrimaryCont`; Quiet Professional reads its selected container pair and `surface`) |
+| `lockGate*` (`Background`, `Tile`, `Title`, `Body`, `ButtonContainer`, `ButtonContent`, `DisabledContent`) | the `lock-gate-*` key of the same name (Options in B, C1, 2026-12-23: the App Lock gate, one navy look with the same value in light and dark, which `RedesignBPaletteContractTest` holds; `Body` is also the lock icon on the tile; a disabled button is `DisabledContent` on `Tile`; Quiet Professional reads its page, card, text and primary roles) |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
 | `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices, read through the door `BeamDocumentPaper` by the PostScan preview since postscan-b P3) |

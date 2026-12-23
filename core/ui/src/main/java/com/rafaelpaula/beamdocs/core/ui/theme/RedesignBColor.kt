@@ -101,6 +101,13 @@ internal object RedesignBColor {
         "privacy-hero-tile"             to 0xFFD6E2FF,
         "privacy-hero-title"            to 0xFFFFFFFF,
         "privacy-hero-body"             to 0xFFD6E2FF,
+        "lock-gate-background"          to 0xFF0B1640,
+        "lock-gate-tile"                to 0xFF1E2C57,
+        "lock-gate-title"               to 0xFFFFFFFF,
+        "lock-gate-body"                to 0xFFD6E2FF,
+        "lock-gate-button-container"    to 0xFFD6E2FF,
+        "lock-gate-button-content"      to 0xFF0B1640,
+        "lock-gate-disabled-content"    to 0xFF8A93AD,
     )
 
     /** Dark, Granat przygaszony (muted garnet-navy). */
@@ -189,6 +196,13 @@ internal object RedesignBColor {
         "privacy-hero-tile"             to 0xFF4A66AE,
         "privacy-hero-title"            to 0xFFE8EBF2,
         "privacy-hero-body"             to 0xFFC9D6F2,
+        "lock-gate-background"          to 0xFF0B1640,
+        "lock-gate-tile"                to 0xFF1E2C57,
+        "lock-gate-title"               to 0xFFFFFFFF,
+        "lock-gate-body"                to 0xFFD6E2FF,
+        "lock-gate-button-container"    to 0xFFD6E2FF,
+        "lock-gate-button-content"      to 0xFF0B1640,
+        "lock-gate-disabled-content"    to 0xFF8A93AD,
     )
 
     /** One fixed `(container, ink)` pair per folder, light. */
