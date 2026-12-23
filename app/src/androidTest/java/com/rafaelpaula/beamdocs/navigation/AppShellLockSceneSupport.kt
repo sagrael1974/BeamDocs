@@ -42,6 +42,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
+import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -61,6 +62,9 @@ internal class AppShellLockScene {
     var prepareScanFlow: (ScanFlowUiState) -> Unit = {}
     var snackbar = true
 
+    /** Adds the production foreground / background effect, which `NavGraph` hosts beside the shell. */
+    var followsLifecycle = false
+
     /** The context the shell reads; a test can hide a system service with it. */
     var wrapContext: (Context) -> Context = { it }
 
@@ -70,7 +74,8 @@ internal class AppShellLockScene {
     /** What reached the shell under the gate: a snackbar action, a scan or an import start. */
     val reached = mutableListOf<String>()
     val registry = RecordingActivityResultRegistry()
-    val viewModel = AppLockViewModel(LockOnSettings, NoOpCleaner)
+    val cleaner = RecordingCacheCleaner()
+    val viewModel = AppLockViewModel(LockOnSettings, cleaner)
 
     /** False while no destination graph was ever set, so no document screen was composed. */
     var destinationsComposed: () -> Boolean = { error("not composed") }
@@ -121,6 +126,16 @@ internal class AppShellLockScene {
             )
             if (result == SnackbarResult.ActionPerformed) reached += "snackbar"
         }
+        val coordinator = remember { DocumentTransitionCoordinator() }
+        if (followsLifecycle) {
+            AppLockLifecycleEffect(
+                documentTransitionCoordinator = coordinator,
+                appLockViewModel = viewModel,
+                appLockState = appLockState,
+                scanState = ScanUiState.Idle,
+                scanFlow = flow
+            )
+        }
         AppShellSurface(
             state = AppShellSurfaceState(
                 shell = shell,
@@ -141,7 +156,7 @@ internal class AppShellLockScene {
                 startupReveal = remember { StartupRevealGate.withoutSplash() }
             ),
             navController = navController,
-            documentTransitionCoordinator = remember { DocumentTransitionCoordinator() },
+            documentTransitionCoordinator = coordinator,
             snackbarHostState = snackbarHostState,
             launchers = launchers,
             appLockState = appLockState,
@@ -178,15 +193,20 @@ internal class RecordingActivityResultRegistry : ActivityResultRegistry() {
     }
 }
 
-/** A device without a `KeyguardManager`: no credential intent. Plain activity starts are recorded, not run. */
+/**
+ * A device without a `KeyguardManager`: no credential intent. Plain activity starts are recorded, not
+ * run; a start for which [failure] returns an exception is recorded and throws it.
+ */
 internal class NoKeyguardContext(base: Context) : ContextWrapper(base) {
     val started = mutableListOf<Intent>()
+    var failure: (Intent) -> RuntimeException? = { null }
 
     override fun getSystemService(name: String): Any? =
         if (name == Context.KEYGUARD_SERVICE) null else super.getSystemService(name)
 
     override fun startActivity(intent: Intent) {
         started += intent
+        failure(intent)?.let { throw it }
     }
 }
 
@@ -229,7 +249,13 @@ private object LockOnSettings : SettingsRepository by BdbakDeviceRestoreWiring.D
     override val appLockEnabledFlow: Flow<Boolean> = flowOf(true)
 }
 
-private object NoOpCleaner : SensitiveOperationCacheCleaner {
-    override fun clearReadableCaches(includeExternalScannerCache: Boolean) =
-        SensitiveOperationCacheCleanupResult(deletedFiles = 0, failedDeletes = 0)
+/** Counts the readable-cache wipes and deletes nothing. */
+internal class RecordingCacheCleaner : SensitiveOperationCacheCleaner {
+    var wipes = 0
+        private set
+
+    override fun clearReadableCaches(includeExternalScannerCache: Boolean): SensitiveOperationCacheCleanupResult {
+        wipes++
+        return SensitiveOperationCacheCleanupResult(deletedFiles = 0, failedDeletes = 0)
+    }
 }
