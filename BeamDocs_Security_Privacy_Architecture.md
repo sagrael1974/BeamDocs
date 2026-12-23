@@ -1638,22 +1638,42 @@ ordered element payloads, original/current PDFs and thumbnails.
     (`navigation/SettingsPlatformHostFactory.kt`), whose enable flow in
     Settings is unchanged. Both take a `DeviceCredential` as a parameter; the
     test double is `FakeDeviceCredential` (androidTest).
-  - **Tests per invariant:** C1: `AppLockGatePolicyTest` (JVM),
-    `AppLockGateModeInstrumentedTest` (body, single button, callback, enabled
-    state) and `SettingsPlatformHostInstrumentedTest` (no `KeyguardManager`
-    reads as no credential). C2: `AppLockGatePolicyTest` (order, first start
-    wins, none starts). C4: `AppLockGatePolicyTest` and
-    `AppLockOverlayInstrumentedTest`. C5: `AppLockGatePolicyTest` (a prompt
-    that does not start, other exceptions). C6:
-    `AppLockGateCoversShellInstrumentedTest` (in both states the gate fills
-    the window, takes the taps and is alone in the accessibility tree) and
-    `AppLockViewModelTest` (a background locks and wipes, the return stays
-    locked). C7: `DeviceCredentialOwnershipTest` (structural: it counts names
-    in source) and `SettingsPlatformHostInstrumentedTest`.
-  - **Not pinned by a test yet, through the production overlay:** the plain
-    setup start (C2), the read on resume and after a recreation (C3), a failed
-    or cancelled prompt and `RESULT_OK` as the only unlock (C5), and the wipe
-    on the way to the setup screen (C6).
+  - **Tests per invariant** (`AppLockOverlayInstrumentedTest` drives the
+    production overlay in the production shell with a fake device lock):
+    - C1: `AppLockGatePolicyTest` (JVM), `AppLockGateModeInstrumentedTest`
+      (body, single button, callback, enabled state) and
+      `AppLockOverlayInstrumentedTest`
+      (`firstShownWithoutADeviceLockAsksForOne`,
+      `firstShownWithADeviceLockOffersUnlock`,
+      `aDeviceWithoutAKeyguardServiceAsksForADeviceLock`).
+    - C2: `AppLockGatePolicyTest` (order, first start wins, none starts) and
+      `AppLockOverlayInstrumentedTest` (`setupStartsTheFirstScreenThatOpens`,
+      `setupFallsBackInOrder`, `setupThatOpensNothingCanBeTriedAgain`: plain
+      starts in order, never the unlock launcher).
+    - C3: `AppLockOverlayInstrumentedTest`
+      (`aDeviceLockSetWhileAwayIsSeenOnResume`,
+      `aDeviceLockRemovedWhileAwayIsSeenOnResume`,
+      `aRecreatedActivityReadsTheDeviceAgain`,
+      `aDeviceLockRemovedDuringThePromptAsksForOneAfterTheCancel`).
+    - C4: `AppLockGatePolicyTest` and `AppLockOverlayInstrumentedTest`
+      (`unlockWithoutAPromptSaysADeviceLockIsNeeded`).
+    - C5: `AppLockGatePolicyTest` (a prompt that does not start, other
+      exceptions) and `AppLockOverlayInstrumentedTest`
+      (`aPromptThatCannotStartCanBeTriedAgain`,
+      `aCancelledPromptKeepsTheAppLockedAndTheButtonEnabled`,
+      `onlyAConfirmedPromptUnlocks`).
+    - C6: `AppLockGateCoversShellInstrumentedTest` (in both states the gate
+      fills the window, takes the taps and is alone in the accessibility
+      tree), `AppLockViewModelTest` (a background locks and wipes, the return
+      stays locked) and `AppLockOverlayInstrumentedTest`
+      (`leavingForSetupIsAnOrdinaryBackground`: the wipe on the way to setup;
+      `setupDoesNotExemptTheNextBackgroundFromTheLock`: the marker is not
+      armed).
+    - C7: `DeviceCredentialOwnershipTest` (structural: it counts names in
+      source) and `SettingsPlatformHostInstrumentedTest`.
+  - **Not proven by a test:** the real credential prompt and Android's setup
+    screens opened from the gate (checked by hand), an API 34 image with a
+    Settings app, a physical phone, and TalkBack.
 
 ---
 
