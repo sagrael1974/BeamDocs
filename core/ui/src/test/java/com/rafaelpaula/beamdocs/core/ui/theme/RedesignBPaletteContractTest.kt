@@ -67,7 +67,7 @@ class RedesignBPaletteContractTest {
         // The App Lock gate (Options in B, C1); the disabled label has no AA floor but must stay readable.
         ContrastPair("lock gate title", "lock-gate-title", "lock-gate-background", 4.5),
         ContrastPair("lock gate body", "lock-gate-body", "lock-gate-background", 4.5),
-        ContrastPair("lock gate icon on its tile", "lock-gate-body", "lock-gate-tile", 3.0),
+        ContrastPair("lock gate icon on its tile", "lock-gate-icon", "lock-gate-tile", 3.0),
         ContrastPair("lock gate button label", "lock-gate-button-content", "lock-gate-button-container", 4.5),
         ContrastPair("lock gate button on the gate", "lock-gate-button-container", "lock-gate-background", 3.0),
         ContrastPair("lock gate disabled label", "lock-gate-disabled-content", "lock-gate-tile", 3.0),
@@ -137,7 +137,7 @@ class RedesignBPaletteContractTest {
     fun theLockGateLooksTheSameInLightAndDark() {
         val (light, dark) = listOf(RedesignBColor.light, RedesignBColor.dark)
             .map { tokens -> tokens.filterKeys { it.startsWith("lock-gate-") } }
-        assertEquals(7, light.size)
+        assertEquals(8, light.size)
         assertEquals(light, dark)
         assertEquals("the brand navy", RedesignBColor.light.getValue("scrim"), light.getValue("lock-gate-background"))
     }

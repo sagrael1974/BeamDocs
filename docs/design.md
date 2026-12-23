@@ -374,10 +374,11 @@ redesignB:
       privacy-hero-body: "#D6E2FF"  # derived (opcje-b P3)
       # App Lock gate: the same navy look in light and dark
       lock-gate-background: "#0B1640"  # derived (opcje-b C1)
-      lock-gate-tile: "#1E2C57"  # derived (opcje-b C1)
+      lock-gate-tile: "#1A2A66"  # board (opcje-b C1)
+      lock-gate-icon: "#D6E2FF"  # board (opcje-b C1)
       lock-gate-title: "#FFFFFF"  # derived (opcje-b C1)
-      lock-gate-body: "#D6E2FF"  # derived (opcje-b C1)
-      lock-gate-button-container: "#D6E2FF"  # derived (opcje-b C1)
+      lock-gate-body: "#C9D4F2"  # board (opcje-b C1)
+      lock-gate-button-container: "#4F8BFF"  # board (opcje-b C1)
       lock-gate-button-content: "#0B1640"  # derived (opcje-b C1)
       lock-gate-disabled-content: "#8A93AD"  # derived (opcje-b C1)
     dark:
@@ -482,10 +483,11 @@ redesignB:
       privacy-hero-body: "#C9D6F2"  # derived (opcje-b P3)
       # App Lock gate: the same navy look in light and dark
       lock-gate-background: "#0B1640"  # derived (opcje-b C1)
-      lock-gate-tile: "#1E2C57"  # derived (opcje-b C1)
+      lock-gate-tile: "#1A2A66"  # board (opcje-b C1)
+      lock-gate-icon: "#D6E2FF"  # board (opcje-b C1)
       lock-gate-title: "#FFFFFF"  # derived (opcje-b C1)
-      lock-gate-body: "#D6E2FF"  # derived (opcje-b C1)
-      lock-gate-button-container: "#D6E2FF"  # derived (opcje-b C1)
+      lock-gate-body: "#C9D4F2"  # board (opcje-b C1)
+      lock-gate-button-container: "#4F8BFF"  # board (opcje-b C1)
       lock-gate-button-content: "#0B1640"  # derived (opcje-b C1)
       lock-gate-disabled-content: "#8A93AD"  # derived (opcje-b C1)
   folders:
@@ -1029,7 +1031,7 @@ Professional value, or is not a colour:
 | `lastScanTileContainer`, `lastScanTileContent` | `last-scan-tile-container`, `last-scan-tile-content` (slice 2.2; Quiet Professional reads its `primary` and `on-primary`) |
 | `selectionBarContent` | `selection-bar-content` (slice 2.3b, the selection bar's icons and labels on the `bottom-nav-container` pill; Quiet Professional reads its `text`) |
 | `privacyHeroContainer`, `privacyHeroTile`, `privacyHeroTitle`, `privacyHeroBody` | `privacy-hero-container`, `privacy-hero-tile`, `privacy-hero-title`, `privacy-hero-body` (Options in B, P3, 2026-12-22: the hero card of the privacy screen; navy in light, a tonal container in dark; the light body is the light `primary-container` value; the shield on the tile is `onPrimaryCont`; Quiet Professional reads its selected container pair and `surface`) |
-| `lockGate*` (`Background`, `Tile`, `Title`, `Body`, `ButtonContainer`, `ButtonContent`, `DisabledContent`) | the `lock-gate-*` key of the same name (Options in B, C1, 2026-12-23: the App Lock gate, one navy look with the same value in light and dark, which `RedesignBPaletteContractTest` holds; `Body` is also the lock icon on the tile; a disabled button is `DisabledContent` on `Tile`; Quiet Professional reads its page, card, text and primary roles) |
+| `lockGate*` (`Background`, `Tile`, `Icon`, `Title`, `Body`, `ButtonContainer`, `ButtonContent`, `DisabledContent`) | the `lock-gate-*` key of the same name (Options in B, C1, 2026-12-23: the App Lock gate, one navy look with the same value in light and dark, which `RedesignBPaletteContractTest` holds; `Icon` is the lock on the tile; a disabled button is `DisabledContent` on `Tile`; Quiet Professional reads its page, card, text and primary roles) |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
 | `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices, read through the door `BeamDocumentPaper` by the PostScan preview since postscan-b P3) |
@@ -1494,10 +1496,10 @@ role: tonal parts are `primary-container` / `on-primary-container`, hairlines `o
 
 App Lock gate (Options in B, C1, 2026-12-23): one navy look, the same in light and dark and in both states of the
 gate (`Odblokuj`, `Ustaw blokadę ekranu`). Colours are the `lock-gate-*` roles, sizes `BeamLockGate`. One centred
-column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 36; 24 below the
-title; 16 below the body, `body-large` (16 / 24); 32 below the button, a pill as wide as its content and never wider
+column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 44; 16 below the
+title; 16 below the body, `body-large` (16 / 24), at most 300 wide; 32 below the button, a pill as wide as its content and never wider
 than the column, min height 56, lock icon 20, gap 10, label `title-medium` (16 / 22 / 700), which wraps and is never
-cut or scaled down. Side padding, of the gate and inside the button, is 40, and 24 from font scale 1.3. The title is
+cut or scaled down. The gate's side padding is 32 and the button's inner one 36; both are 24 from font scale 1.3. The title is
 `display-small` (30 / 36) and follows the whole-word rule of the subpage bar: the largest of `displaySmall`,
 `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every word fits one line; no line limit. A
 disabled `Odblokuj` (the system prompt is open) is `lock-gate-disabled-content` on `lock-gate-tile`. No new type style.

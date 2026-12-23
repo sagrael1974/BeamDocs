@@ -427,12 +427,13 @@ data class BeamPalette(
     val privacyHeroBody: Color,
     /**
      * The App Lock gate (`lock-gate-*`, Options in B, C1): one navy look with the same values in light
-     * and dark. [lockGateBody] is also the lock icon on [lockGateTile]; a disabled button is
+     * and dark. [lockGateIcon] is the lock on [lockGateTile]; a disabled button is
      * [lockGateDisabledContent] on [lockGateTile]. Quiet Professional has no such look and reads its
      * page, card, text and primary roles, so the fields exist in both designs.
      */
     val lockGateBackground: Color,
     val lockGateTile: Color,
+    val lockGateIcon: Color,
     val lockGateTitle: Color,
     val lockGateBody: Color,
     val lockGateButtonContainer: Color,
@@ -543,6 +544,7 @@ internal val BeamPaletteDark = BeamPalette(
     privacyHeroBody = OnSelectedContainerDark,
     lockGateBackground = BackgroundDark,
     lockGateTile = SurfaceDark,
+    lockGateIcon = TextSubDark,
     lockGateTitle = OnSurfaceDark,
     lockGateBody = TextSubDark,
     lockGateButtonContainer = PrimaryDark,
@@ -653,6 +655,7 @@ internal val BeamPaletteLight = BeamPalette(
     privacyHeroBody = OnSelectedContainerLight,
     lockGateBackground = BackgroundLight,
     lockGateTile = SurfaceLight,
+    lockGateIcon = TextSubLight,
     lockGateTitle = OnSurfaceLight,
     lockGateBody = TextSubLight,
     lockGateButtonContainer = PrimaryLight,

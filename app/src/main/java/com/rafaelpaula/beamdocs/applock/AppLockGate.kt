@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -90,7 +91,7 @@ private fun LockGateSurface(
             )
             .background(palette.lockGateBackground)
             .padding(
-                horizontal = lockGateSidePadding(),
+                horizontal = if (isLargeText()) BeamLockGate.sidePaddingLargeText else BeamLockGate.sidePadding,
                 vertical = BeamUi.space24
             ),
         contentAlignment = Alignment.Center
@@ -100,7 +101,7 @@ private fun LockGateSurface(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LockGateTile()
-            Spacer(Modifier.height(BeamUi.space24))
+            Spacer(Modifier.height(BeamUi.space16))
             LockGateTitle(stringResource(R.string.app_lock_locked_title))
             Spacer(Modifier.height(BeamUi.space16))
             Text(
@@ -110,6 +111,7 @@ private fun LockGateSurface(
                         AppLockGateMode.DeviceLockRequired -> R.string.app_lock_device_lock_required
                     }
                 ),
+                modifier = Modifier.widthIn(max = BeamLockGate.bodyMaxWidth),
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.lockGateBody,
                 textAlign = TextAlign.Center
@@ -132,10 +134,8 @@ private fun LockGateSurface(
 
 /** The large-text decision is the shared adaptive policy's; it does not depend on the width. */
 @Composable
-private fun lockGateSidePadding(): Dp {
-    val policy = BeamUi.adaptivePolicyFor(width = Dp.Infinity, fontScale = LocalDensity.current.fontScale)
-    return if (policy.isLargeFontScale) BeamLockGate.sidePaddingLargeText else BeamLockGate.sidePadding
-}
+private fun isLargeText(): Boolean =
+    BeamUi.adaptivePolicyFor(width = Dp.Infinity, fontScale = LocalDensity.current.fontScale).isLargeFontScale
 
 @Composable
 private fun LockGateTile() {
@@ -150,7 +150,7 @@ private fun LockGateTile() {
             imageVector = BeamIcons.Lock,
             contentDescription = null,
             modifier = Modifier.size(BeamLockGate.tileIcon),
-            tint = palette.lockGateBody
+            tint = palette.lockGateIcon
         )
     }
 }
@@ -198,7 +198,7 @@ private fun LockGateButton(label: String, enabled: Boolean = true, onClick: () -
             disabledContentColor = palette.lockGateDisabledContent
         ),
         contentPadding = PaddingValues(
-            horizontal = lockGateSidePadding(),
+            horizontal = if (isLargeText()) BeamLockGate.buttonPaddingLargeText else BeamLockGate.buttonPadding,
             vertical = BeamUi.space8
         )
     ) {
