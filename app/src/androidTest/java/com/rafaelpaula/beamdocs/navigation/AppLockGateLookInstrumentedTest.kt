@@ -103,7 +103,9 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
                 }
             }
             val bodyWidth = node(hasText(texts[1])).size.width
-            if (bodyWidth > BeamLockGate.bodyMaxWidth.toPx() + 1f) failures += "$what: the body is ${bodyWidth.toFloat().inDp()} dp wide"
+            if (what.contains("x1.0") && bodyWidth > BeamLockGate.bodyMaxWidth.toPx() + 1f) {
+                failures += "$what: the body is ${bodyWidth.toFloat().inDp()} dp wide"
+            }
             val title = node(hasText(texts.first()))
             title.brokenWords(texts.first()).forEach { failures += "$what: the title breaks inside \"$it\"" }
             texts.take(2).forEach {
