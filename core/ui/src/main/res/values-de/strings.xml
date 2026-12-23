@@ -339,6 +339,7 @@
     <string name="app_lock_locked_title">BeamDocs ist gesperrt</string>
     <string name="app_lock_locked_body">Verwende deine Ger&#228;tesperre, um deine Dokumente wieder zu sehen.</string>
     <string name="app_lock_unlock_action">Entsperren</string>
+    <string name="app_lock_set_device_lock_action">Ger&#228;tesperre einrichten</string>
 
     <!-- Categories -->
     <string name="category_invoice">Rechnung</string>

@@ -1577,6 +1577,112 @@ ordered element payloads, original/current PDFs and thumbnails.
   counts as a background after the last unlock. Without that, the session rule
   gates the user immediately after they authenticated. A real
   minimize-and-return after App Lock is on must still lock immediately.
+- App Lock on, no device credential (2026-12-23). Owners: the gate state and
+  tap rules `AppLockGatePolicy` in `core/security/.../AppLockGatePolicy.kt`;
+  the device-credential reads `DeviceCredential` in
+  `app/.../applock/DeviceCredential.kt`; `AppLockOverlay` applies both.
+  - **Purpose:** a locked app on a device without a secure lock must not be a
+    dead end. Before, the unlock button did nothing and said nothing there.
+    The gate now says what is missing and leads to Android's lock setup. The
+    contract does not depend on how the state arose: removing the device lock
+    while App Lock is on is the confirmed way, and device-to-device transfer
+    is not excluded. In this state the gate cannot add protection, because
+    anyone holding the device can set a new lock and then confirm it; it
+    removes the dead end and keeps the setting.
+  - **Invariants:**
+    - C1, state: while the app is locked, the gate offers unlock when
+      `KeyguardManager.isDeviceSecure` is true. When it is false, or there is
+      no `KeyguardManager`, the gate shows the same icon and title, the body
+      `app_lock_device_lock_required` and one always enabled button,
+      `app_lock_set_device_lock_action`; the unlock button is not shown.
+    - C2, setup: the button starts the first of `ACTION_SET_NEW_PASSWORD`,
+      `ACTION_SECURITY_SETTINGS` and `ACTION_SETTINGS` that starts. It is a
+      plain `startActivity`, not the unlock launcher, so the setup screen has
+      no result that can reach the unlock handling. It is not a trusted
+      external activity: the marker is not armed. When none starts, the gate
+      stays as it is and the button can be pressed again.
+    - C3, reads: the device state is read when the gate appears and on every
+      `ON_RESUME`, in both directions, and is never saved; a recreated
+      activity reads it again.
+    - C4, no prompt: when an unlock tap gets no credential intent, nothing is
+      launched, no prompt is pending and the gate changes to the C1 state
+      without a device credential.
+    - C5, unlock: only a confirmed credential (`RESULT_OK` of the prompt)
+      unlocks; setting a device lock alone does not. A cancelled prompt, or
+      one whose start throws `ActivityNotFoundException` or
+      `SecurityException`, leaves the app locked, no prompt pending and the
+      button enabled. Any other exception from a prompt or setup start is a
+      defect and propagates.
+    - C6, unchanged: this path never writes the App Lock setting, which stays
+      on throughout. The session rule above, `FLAG_SECURE` and what is
+      composed under the gate are the same in both states. Leaving for the
+      setup screen is an ordinary background, so the existing readable-cache
+      wipe runs then too (intended). "The return stays locked until
+      authentication succeeds" stays true as written.
+    - C7, one owner: `DeviceCredential` holds the only production reads of
+      `isDeviceSecure` and `createConfirmDeviceCredentialIntent`, and the list
+      of setup screens. No log line and no permission belongs to this path;
+      the only device state read is whether there is a secure lock.
+    - C8, low window: when the window is too low for the gate's content, the
+      content scrolls, so the button stays reachable in both states. Content
+      that fits stays centred.
+  - **Measured, not guaranteed by Android:**
+    - (observed) API 33 emulator without a device lock:
+      `ACTION_SET_NEW_PASSWORD` opens the screen-lock choice,
+      `ACTION_SECURITY_SETTINGS` the Security page (one tap more) and
+      `ACTION_SETTINGS` the Settings home.
+    - (observed) An API 34 emulator image without a Settings app starts none
+      of the three; each start throws `ActivityNotFoundException`. What they
+      open on API 34 with a Settings app is not measured.
+    - (observed) On API 33 the way out pauses and stops the activity; one Back
+      starts and resumes the same instance.
+  - **Consumers:** `AppLockOverlay` (`navigation/AppLockOverlay.kt`), the one
+    caller of `AppLockGate`; `rememberSettingsPlatformHost`
+    (`navigation/SettingsPlatformHostFactory.kt`), whose enable flow in
+    Settings is unchanged. Both take a `DeviceCredential` as a parameter; the
+    test double is `FakeDeviceCredential` (androidTest).
+  - **Tests per invariant** (`AppLockOverlayInstrumentedTest` drives the
+    production overlay in the production shell with a fake device lock):
+    - C1: `AppLockGatePolicyTest` (JVM), `AppLockGateModeInstrumentedTest`
+      (body, single button, callback, enabled state) and
+      `AppLockOverlayInstrumentedTest`
+      (`firstShownWithoutADeviceLockAsksForOne`,
+      `firstShownWithADeviceLockOffersUnlock`,
+      `aDeviceWithoutAKeyguardServiceAsksForADeviceLock`).
+    - C2: `AppLockGatePolicyTest` (order, first start wins, none starts) and
+      `AppLockOverlayInstrumentedTest` (`setupStartsTheFirstScreenThatOpens`,
+      `setupFallsBackInOrder`, `setupThatOpensNothingCanBeTriedAgain`: plain
+      starts in order, never the unlock launcher).
+    - C3: `AppLockOverlayInstrumentedTest`
+      (`aDeviceLockSetWhileAwayIsSeenOnResume`,
+      `aDeviceLockRemovedWhileAwayIsSeenOnResume`,
+      `aRecreatedActivityReadsTheDeviceAgain`,
+      `aDeviceLockRemovedDuringThePromptAsksForOneAfterTheCancel`).
+    - C4: `AppLockGatePolicyTest` and `AppLockOverlayInstrumentedTest`
+      (`unlockWithoutAPromptSaysADeviceLockIsNeeded`).
+    - C5: `AppLockGatePolicyTest` (a prompt that does not start, other
+      exceptions) and `AppLockOverlayInstrumentedTest`
+      (`aPromptThatCannotStartCanBeTriedAgain`,
+      `aCancelledPromptKeepsTheAppLockedAndTheButtonEnabled`,
+      `onlyAConfirmedPromptUnlocks`).
+    - C6: `AppLockGateCoversShellInstrumentedTest` (in both states the gate
+      fills the window, takes the taps and is alone in the accessibility
+      tree), `AppLockViewModelTest` (a background locks and wipes, the return
+      stays locked) and `AppLockOverlayInstrumentedTest`
+      (`leavingForSetupIsAnOrdinaryBackground`: the wipe on the way to setup;
+      `setupDoesNotExemptTheNextBackgroundFromTheLock`: the marker is not
+      armed).
+    - C7: `DeviceCredentialOwnershipTest` (structural: it counts names in
+      source) and `SettingsPlatformHostInstrumentedTest`.
+    - C8: `AppLockGateLegibilityInstrumentedTest`
+      (`inALowSplitScreenTheButtonCanBeReachedAndPressed` 360 x 320 dp,
+      `inANarrowSplitScreenTheButtonCanBeReachedAndPressed` 320 x 360 dp,
+      `onASmallPhoneOnItsSideTheButtonCanBeReachedAndPressed` 640 x 360 dp:
+      PL, DE and FR up to 200 % text, both states). Lower windows and a real
+      split screen have no committed test.
+  - **Not proven by a test:** the real credential prompt and Android's setup
+    screens opened from the gate (checked by hand), an API 34 image with a
+    Settings app, a physical phone, and TalkBack.
 
 ---
 

@@ -344,6 +344,7 @@
     <string name="app_lock_locked_title">BeamDocs is locked</string>
     <string name="app_lock_locked_body">Use your device lock to view your documents again.</string>
     <string name="app_lock_unlock_action">Unlock</string>
+    <string name="app_lock_set_device_lock_action">Set up screen lock</string>
     <string name="privacy_local_only">Local Processing Only</string>
     <string name="privacy_trust_footer">Your documents are processed on this device only</string>
 

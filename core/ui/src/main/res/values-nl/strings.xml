@@ -335,6 +335,7 @@
     <string name="app_lock_locked_title">BeamDocs is vergrendeld</string>
     <string name="app_lock_locked_body">Gebruik de apparaatvergrendeling om uw documenten weer te bekijken.</string>
     <string name="app_lock_unlock_action">Ontgrendelen</string>
+    <string name="app_lock_set_device_lock_action">Schermvergrendeling instellen</string>
     <string name="category_invoice">Factuur</string>
     <string name="category_contract">Contract</string>
     <string name="category_receipt">Bon</string>

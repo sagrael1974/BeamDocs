@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.navigation
 
-import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -11,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.applock.DeviceCredential
 import com.rafaelpaula.beamdocs.settings.ui.AppLockCredentialResult
 import com.rafaelpaula.beamdocs.settings.ui.SettingsPlatformHost
 
@@ -30,7 +29,8 @@ private const val PRIVACY_POLICY_URL = "https://sagrael1974.github.io/beamdocs-p
  */
 @Composable
 internal fun rememberSettingsPlatformHost(
-    onTrustedExternalActivityStarted: () -> Unit
+    onTrustedExternalActivityStarted: () -> Unit,
+    deviceCredential: DeviceCredential
 ): SettingsPlatformHost {
     val context = LocalContext.current
     // The launcher is created once, so the callback that consumes its result is held in a slot the
@@ -43,11 +43,11 @@ internal fun rememberSettingsPlatformHost(
         pendingCredentialResult.value = null
     }
 
-    return remember(context, credentialLauncher, onTrustedExternalActivityStarted) {
+    return remember(context, credentialLauncher, onTrustedExternalActivityStarted, deviceCredential) {
         SettingsPlatformHost(
-            isDeviceCredentialAvailable = { context.keyguardManager()?.isDeviceSecure == true },
+            isDeviceCredentialAvailable = deviceCredential::isAvailable,
             requestDeviceCredential = { onResult ->
-                val intent = context.createAppLockCredentialIntent()
+                val intent = deviceCredential.confirmIntent()
                 if (intent == null) {
                     onResult(AppLockCredentialResult.Unavailable)
                 } else {
@@ -100,12 +100,3 @@ internal fun launchStoreListing(context: Context, onTrustedExternalActivityStart
         onStarted = onTrustedExternalActivityStarted
     )
 }
-
-private fun Context.createAppLockCredentialIntent(): Intent? =
-    keyguardManager()?.createConfirmDeviceCredentialIntent(
-        getString(R.string.app_lock_prompt_title),
-        getString(R.string.app_lock_prompt_body)
-    )
-
-private fun Context.keyguardManager(): KeyguardManager? =
-    getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
