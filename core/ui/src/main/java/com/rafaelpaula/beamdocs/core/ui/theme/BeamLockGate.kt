@@ -1,6 +1,5 @@
 package com.rafaelpaula.beamdocs.core.ui.theme
 
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -15,11 +14,9 @@ object BeamLockGate {
     val buttonIconGap = 10.dp
 
     /**
-     * The side padding of the gate, and inside its button. Large text gets the narrower one, so that
-     * the long German and French words stay whole.
+     * The side padding of the gate, and inside its button. At large text (`isLargeFontScale` of
+     * [BeamUi.adaptivePolicyFor]) the narrower one keeps the long German and French words whole.
      */
-    fun sidePadding(fontScale: Float): Dp =
-        if (fontScale >= LARGE_TEXT_FONT_SCALE) BeamUi.space24 else BeamUi.space40
-
-    private const val LARGE_TEXT_FONT_SCALE = 1.3f
+    val sidePadding = BeamUi.space40
+    val sidePaddingLargeText = BeamUi.space24
 }

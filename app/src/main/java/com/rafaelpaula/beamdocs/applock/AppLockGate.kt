@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
@@ -89,7 +90,7 @@ private fun LockGateSurface(
             )
             .background(palette.lockGateBackground)
             .padding(
-                horizontal = BeamLockGate.sidePadding(LocalDensity.current.fontScale),
+                horizontal = lockGateSidePadding(),
                 vertical = BeamUi.space24
             ),
         contentAlignment = Alignment.Center
@@ -127,6 +128,13 @@ private fun LockGateSurface(
             }
         }
     }
+}
+
+/** The large-text decision is the shared adaptive policy's; it does not depend on the width. */
+@Composable
+private fun lockGateSidePadding(): Dp {
+    val policy = BeamUi.adaptivePolicyFor(width = Dp.Infinity, fontScale = LocalDensity.current.fontScale)
+    return if (policy.isLargeFontScale) BeamLockGate.sidePaddingLargeText else BeamLockGate.sidePadding
 }
 
 @Composable
@@ -190,7 +198,7 @@ private fun LockGateButton(label: String, enabled: Boolean = true, onClick: () -
             disabledContentColor = palette.lockGateDisabledContent
         ),
         contentPadding = PaddingValues(
-            horizontal = BeamLockGate.sidePadding(LocalDensity.current.fontScale),
+            horizontal = lockGateSidePadding(),
             vertical = BeamUi.space8
         )
     ) {
