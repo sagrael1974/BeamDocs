@@ -985,6 +985,17 @@ slices):**
 - The App Lock screen uses the navy `#0B1640` background of the splash. Only
   its look changes: the App Lock policy, what is composed under it and the
   secure-window rules are unchanged.
+  **2026-12-23, current: the gate has two states.** With a device lock it
+  shows `Odblokuj`, which opens Android's prompt. Without one (for example the
+  user removed the device lock while App Lock was on) the body says „Najpierw
+  ustaw blokadę ekranu urządzenia. BeamDocs używa blokady Androida i nie tworzy
+  osobnego PIN-u.” and the only button is `Ustaw blokadę ekranu`, which opens
+  Android's screen-lock setup. Coming back without a lock shows the same gate;
+  after a lock is set the gate shows `Odblokuj` again and the app is still
+  locked until that lock is confirmed. The App Lock switch in Opcje stays on
+  throughout. Only the body text and the button differ between the states; the
+  look is the same. Contract: `BeamDocs_Security_Privacy_Architecture.md` ->
+  App Lock Boundary.
 
 **2026-12-20 (Options in B, B1; Rafael 2026-12-19 D3, D4; 2026-12-20 „Buduj
 B1”) - backup screen words and order (current):** the screen `Kopia zapasowa`
