@@ -218,7 +218,7 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
     /** The tile has no semantics (it is decorative): centred, one gap above the title. */
     private fun tileAbove(title: Rect): Rect {
         val size = BeamLockGate.tile.toPx()
-        val bottom = title.top - BeamUi.space16.toPx()
+        val bottom = title.top - BeamUi.space24.toPx()
         val left = gateBounds().center.x - size / 2
         return Rect(left, bottom - size, left + size, bottom)
     }

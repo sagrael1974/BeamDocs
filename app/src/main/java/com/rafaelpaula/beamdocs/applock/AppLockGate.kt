@@ -101,7 +101,7 @@ private fun LockGateSurface(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LockGateTile()
-            Spacer(Modifier.height(BeamUi.space16))
+            Spacer(Modifier.height(BeamUi.space24))
             LockGateTitle(stringResource(R.string.app_lock_locked_title))
             Spacer(Modifier.height(BeamUi.space16))
             Text(

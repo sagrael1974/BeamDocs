@@ -1496,7 +1496,7 @@ role: tonal parts are `primary-container` / `on-primary-container`, hairlines `o
 
 App Lock gate (Options in B, C1, 2026-12-23): one navy look, the same in light and dark and in both states of the
 gate (`Odblokuj`, `Ustaw blokadę ekranu`). Colours are the `lock-gate-*` roles, sizes `BeamLockGate`. One centred
-column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 44; 16 below the
+column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 44; 24 below the
 title; 16 below the body, `body-large` (16 / 24), at most 300 wide below font scale 1.3 and
 the whole column from it; 32 below the button, a pill as wide as its content and never wider
 than the column, min height 56, lock icon 20, gap 10, label `title-medium` (16 / 22 / 700), which wraps and is never
