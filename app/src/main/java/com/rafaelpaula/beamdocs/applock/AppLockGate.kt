@@ -111,7 +111,7 @@ private fun LockGateSurface(
                         AppLockGateMode.DeviceLockRequired -> R.string.app_lock_device_lock_required
                     }
                 ),
-                modifier = Modifier.widthIn(max = BeamLockGate.bodyMaxWidth),
+                modifier = Modifier.widthIn(max = if (isLargeText()) Dp.Unspecified else BeamLockGate.bodyMaxWidth),
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.lockGateBody,
                 textAlign = TextAlign.Center

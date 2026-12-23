@@ -10,7 +10,10 @@ object BeamLockGate {
     val tile = 96.dp
     val tileIcon = 44.dp
 
-    /** The body's lines stay short on a wide window; a narrower column wins. */
+    /**
+     * The body's widest line below large text. At large text it takes the whole column: the cap would
+     * add a line, and the long French body would no longer fit a low split screen.
+     */
     val bodyMaxWidth = 300.dp
 
     val buttonMinHeight = 56.dp
