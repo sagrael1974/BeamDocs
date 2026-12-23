@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamLockGate
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -60,7 +62,8 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             val fill = top.at(Offset(tile.center.x, tile.top + 8.dp.toPx()))
             expect(what, "the tile", expectedColors.lockGateTile, fill)
             expect(what, "the tile's rounded corner", background, top.at(tile.topLeft + Offset(2f, 2f)))
-            val icon = Rect(tile.center, 18.dp.toPx())
+            val icon = Rect(tile.center, BeamLockGate.tileIcon.toPx() / 2)
+            if (!top.holdsColor(icon, expectedColors.lockGateIcon)) failures += "$what: the lock icon is not in its role"
             val contrasts = mutableListOf(
                 Contrast("title", top.strongestContrast(title, background.luminance()), 4.5f),
                 Contrast("body", top.strongestContrast(body, background.luminance()), 4.5f),
@@ -85,7 +88,7 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
         showGate()
         forEachThemeAndCell { what ->
             dragToTop()
-            val side = (if (what.contains("x1.0")) 40.dp else 24.dp).toPx()
+            val side = (if (what.contains("x1.0")) BeamLockGate.sidePadding else BeamLockGate.sidePaddingLargeText).toPx()
             val column = gateBounds().let { Rect(it.left + side, it.top, it.right - side, it.bottom) }
             val texts = gateTexts()
             texts.forEach { text ->
@@ -99,6 +102,8 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
                     failures += "$what: $name leaves the column"
                 }
             }
+            val bodyWidth = node(hasText(texts[1])).size.width
+            if (bodyWidth > BeamLockGate.bodyMaxWidth.toPx() + 1f) failures += "$what: the body is ${bodyWidth.toFloat().inDp()} dp wide"
             val title = node(hasText(texts.first()))
             title.brokenWords(texts.first()).forEach { failures += "$what: the title breaks inside \"$it\"" }
             texts.take(2).forEach {
@@ -208,10 +213,10 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
         return unlockClicks to setDeviceLockClicks == expected
     }
 
-    /** The tile has no semantics (it is decorative): 96 dp, centred, 24 dp above the title. */
+    /** The tile has no semantics (it is decorative): centred, one gap above the title. */
     private fun tileAbove(title: Rect): Rect {
-        val size = 96.dp.toPx()
-        val bottom = title.top - 24.dp.toPx()
+        val size = BeamLockGate.tile.toPx()
+        val bottom = title.top - BeamUi.space16.toPx()
         val left = gateBounds().center.x - size / 2
         return Rect(left, bottom - size, left + size, bottom)
     }
@@ -227,6 +232,11 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
     private fun labelBounds(): Rect = node(hasText(gateTexts().last())).unclippedBounds()
 
     private fun capture(): PixelMap = composeRule.onNodeWithTag(GATE).captureToImage().toPixelMap()
+
+    private fun PixelMap.holdsColor(area: Rect, color: Color): Boolean =
+        (area.top.toInt() until area.bottom.toInt()).any { y ->
+            (area.left.toInt() until area.right.toInt()).any { x -> this[x, y] == color }
+        }
 
     private fun PixelMap.at(point: Offset): Color = this[point.x.toInt(), point.y.toInt()]
 
