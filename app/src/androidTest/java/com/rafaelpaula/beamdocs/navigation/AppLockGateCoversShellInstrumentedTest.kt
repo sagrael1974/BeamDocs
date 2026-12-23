@@ -64,7 +64,7 @@ class AppLockGateCoversShellInstrumentedTest(private val deviceHasLock: Boolean)
         controlTapReaches = false
     ) {
         it.beginPreparingReview(PreparingReviewSource.Scan, "synthetic-session")
-        it.handoffPreview = syntheticHandoffPreview()
+        it.handoffPreview = syntheticHandoffPreview(LockedPreviewName)
     }
 
     @Test

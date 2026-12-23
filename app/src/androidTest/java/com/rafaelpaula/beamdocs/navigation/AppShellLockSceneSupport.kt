@@ -3,7 +3,6 @@ package com.rafaelpaula.beamdocs.navigation
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.graphics.Bitmap
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -39,7 +38,6 @@ import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleaner
 import com.rafaelpaula.beamdocs.core.security.SensitiveOperationCacheCleanupResult
 import com.rafaelpaula.beamdocs.core.settings.SettingsRepository
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
-import com.rafaelpaula.beamdocs.documents.ui.postscan.PostScanHandoffPreview
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerClient
 import com.rafaelpaula.beamdocs.scanner.scannerapi.ScannerOptionsFactory
 import com.rafaelpaula.beamdocs.scanner.ui.ScanUiState
@@ -209,14 +207,6 @@ internal class NoKeyguardContext(base: Context) : ContextWrapper(base) {
         failure(intent)?.let { throw it }
     }
 }
-
-internal fun syntheticHandoffPreview() = PostScanHandoffPreview(
-    bitmap = Bitmap.createBitmap(120, 170, Bitmap.Config.ARGB_8888)
-        .apply { eraseColor(android.graphics.Color.WHITE) },
-    pageIndex = 0,
-    pageCount = 1,
-    documentName = LockedPreviewName
-)
 
 /** A down and up injected into the window at screen pixels, as a finger would. */
 internal fun tapOnScreen(x: Float, y: Float) {
