@@ -338,6 +338,7 @@
     <string name="app_lock_locked_title">BeamDocs est verrouillé</string>
     <string name="app_lock_locked_body">Utilisez le verrouillage de votre appareil pour revoir vos documents.</string>
     <string name="app_lock_unlock_action">Déverrouiller</string>
+    <string name="app_lock_set_device_lock_action">Configurer un verrouillage d’écran</string>
     <string name="category_invoice">Facture</string>
     <string name="category_contract">Contrat</string>
     <string name="category_receipt">Reçu</string>

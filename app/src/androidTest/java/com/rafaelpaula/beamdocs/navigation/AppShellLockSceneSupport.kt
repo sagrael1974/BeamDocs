@@ -29,6 +29,8 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.navigation.compose.rememberNavController
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.applock.AppLockViewModel
+import com.rafaelpaula.beamdocs.applock.DeviceCredential
+import com.rafaelpaula.beamdocs.applock.rememberDeviceCredential
 import com.rafaelpaula.beamdocs.backup.BdbakDeviceRestoreWiring
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListOrigin
 import com.rafaelpaula.beamdocs.core.navigation.Routes
@@ -61,6 +63,9 @@ internal class AppShellLockScene {
 
     /** The context the shell reads; a test can hide a system service with it. */
     var wrapContext: (Context) -> Context = { it }
+
+    /** The device lock the gate reads; null keeps the production owner over the scene's context. */
+    var deviceCredential: DeviceCredential? = null
 
     /** What reached the shell under the gate: a snackbar action, a scan or an import start. */
     val reached = mutableListOf<String>()
@@ -140,7 +145,8 @@ internal class AppShellLockScene {
             snackbarHostState = snackbarHostState,
             launchers = launchers,
             appLockState = appLockState,
-            appLockViewModel = viewModel
+            appLockViewModel = viewModel,
+            deviceCredential = deviceCredential ?: rememberDeviceCredential()
         )
     }
 }

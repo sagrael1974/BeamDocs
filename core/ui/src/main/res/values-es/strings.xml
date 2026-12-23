@@ -338,6 +338,7 @@
     <string name="app_lock_locked_title">BeamDocs está bloqueado</string>
     <string name="app_lock_locked_body">Usa el bloqueo de tu dispositivo para volver a ver tus documentos.</string>
     <string name="app_lock_unlock_action">Desbloquear</string>
+    <string name="app_lock_set_device_lock_action">Configurar bloqueo de pantalla</string>
     <string name="category_invoice">Factura</string>
     <string name="category_contract">Contrato</string>
     <string name="category_receipt">Recibo</string>

@@ -20,15 +20,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 
+/**
+ * Covers the app while it is locked. [mode] picks the body and the one button: unlock with the
+ * device lock, or set a device lock when there is none. The setup button stays enabled, so a setup
+ * screen that did not open can be tried again.
+ */
 @Composable
 fun AppLockGate(
     isLocked: Boolean,
+    mode: AppLockGateMode,
     authenticationPromptPending: Boolean,
-    onUnlockClick: () -> Unit
+    onUnlockClick: () -> Unit,
+    onSetDeviceLockClick: () -> Unit
 ) {
     if (!isLocked) return
     Box(
@@ -66,16 +74,26 @@ fun AppLockGate(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = stringResource(R.string.app_lock_locked_body),
+                text = stringResource(
+                    when (mode) {
+                        AppLockGateMode.Unlock -> R.string.app_lock_locked_body
+                        AppLockGateMode.DeviceLockRequired -> R.string.app_lock_device_lock_required
+                    }
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Button(
-                enabled = !authenticationPromptPending,
-                onClick = onUnlockClick
-            ) {
-                Text(stringResource(R.string.app_lock_unlock_action))
+            when (mode) {
+                AppLockGateMode.Unlock -> Button(
+                    enabled = !authenticationPromptPending,
+                    onClick = onUnlockClick
+                ) {
+                    Text(stringResource(R.string.app_lock_unlock_action))
+                }
+                AppLockGateMode.DeviceLockRequired -> Button(onClick = onSetDeviceLockClick) {
+                    Text(stringResource(R.string.app_lock_set_device_lock_action))
+                }
             }
         }
     }

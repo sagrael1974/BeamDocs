@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.ui.R as CoreUiR
@@ -19,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 
 /**
  * The App Lock gate over the production [AppShellSurface] (`applock-no-device-lock`, AC3): it fills
@@ -27,14 +27,23 @@ import org.junit.runner.RunWith
  * got its second state. Every case first runs without the gate (`StartupState.Loading`), where the
  * same probes must find the content underneath. The document destinations themselves are not
  * composed while locked, which is asserted; the snackbar and the review preview carry the names.
+ * Every case runs in both states of the gate: with a device lock and without one.
  */
-@RunWith(AndroidJUnit4::class)
-class AppLockGateCoversShellInstrumentedTest {
+@RunWith(Parameterized::class)
+class AppLockGateCoversShellInstrumentedTest(private val deviceHasLock: Boolean) {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private val scene = AppShellLockScene()
+    private lateinit var starts: NoKeyguardContext
+    private val scene = AppShellLockScene().apply {
+        deviceCredential = FakeDeviceCredential(available = deviceHasLock)
+        wrapContext = { base -> NoKeyguardContext(base).also { starts = it } }
+    }
+    private val gateBody =
+        if (deviceHasLock) CoreUiR.string.app_lock_locked_body else CoreUiR.string.app_lock_device_lock_required
+    private val gateAction =
+        if (deviceHasLock) CoreUiR.string.app_lock_unlock_action else CoreUiR.string.app_lock_set_device_lock_action
 
     @Test
     fun gateOverTheShellAndItsSnackbar() = assertGateCovers(
@@ -133,8 +142,8 @@ class AppLockGateCoversShellInstrumentedTest {
     private fun assertPlatformTreeHasOnlyTheGate() {
         val own = listOf(
             CoreUiR.string.app_lock_locked_title,
-            CoreUiR.string.app_lock_locked_body,
-            CoreUiR.string.app_lock_unlock_action
+            gateBody,
+            gateAction
         ).map(::string)
         val foreign = platformAccessibilityTexts().filter { text ->
             own.fold(text) { rest, part -> rest.replace(part, "") }.any(Char::isLetterOrDigit)
@@ -145,7 +154,7 @@ class AppLockGateCoversShellInstrumentedTest {
     private fun assertTapsReachNothing(snackbarAction: Offset?) {
         val title = string(CoreUiR.string.app_lock_locked_title)
         val button = composeRule.onNode(
-            hasText(string(CoreUiR.string.app_lock_unlock_action)) and hasClickAction() and !hasText(title)
+            hasText(string(gateAction)) and hasClickAction() and !hasText(title)
         ).fetchSemanticsNode().boundsInRoot
         val window = gate(title).boundsInRoot
         val grid = listOf(0.08f, 0.3f, 0.5f, 0.7f, 0.92f).flatMap { x ->
@@ -159,6 +168,7 @@ class AppLockGateCoversShellInstrumentedTest {
         assertTrue("only ${points.size} taps outside the button", points.size > 25)
         assertEquals("reached under the gate", emptyList<String>(), scene.reached.toList())
         assertEquals("activity-result launches", emptyList<Any?>(), scene.registry.launches.toList())
+        assertEquals("plain activity starts", 0, starts.started.size)
         assertTrue("still locked", scene.viewModel.uiState.value.isLocked)
         assertFalse("prompt pending", scene.viewModel.uiState.value.authenticationPromptPending)
     }
@@ -184,10 +194,14 @@ class AppLockGateCoversShellInstrumentedTest {
     private fun string(id: Int): String =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    private companion object {
-        const val WAIT_MILLIS = 5_000L
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "deviceHasLock={0}")
+        fun states() = listOf(true, false)
+
+        private const val WAIT_MILLIS = 5_000L
 
         /** Past the button's minimum touch target. */
-        const val TOUCH_SLACK_PX = 60f
+        private const val TOUCH_SLACK_PX = 60f
     }
 }
