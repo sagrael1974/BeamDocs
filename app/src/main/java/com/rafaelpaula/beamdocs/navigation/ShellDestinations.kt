@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.rafaelpaula.beamdocs.applock.rememberDeviceCredential
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.paywall.PaywallSource
 import com.rafaelpaula.beamdocs.paywall.ui.PaywallRoute
@@ -80,7 +81,10 @@ internal fun NavGraphBuilder.settingsDestinations(graph: AppNavGraphContext) {
                         navController.navigate(Routes.paywall(source))
                     },
                     onAppLockConfirmed = onAppLockConfirmed,
-                    platform = rememberSettingsPlatformHost(onTrustedExternalActivityStarted),
+                    platform = rememberSettingsPlatformHost(
+                        onTrustedExternalActivityStarted = onTrustedExternalActivityStarted,
+                        deviceCredential = rememberDeviceCredential()
+                    ),
                 )
             }
         }

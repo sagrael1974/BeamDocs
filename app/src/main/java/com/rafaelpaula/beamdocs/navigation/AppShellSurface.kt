@@ -22,6 +22,8 @@ import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.core.navigation.Routes
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 import com.rafaelpaula.beamdocs.applock.AppLockViewModel
+import com.rafaelpaula.beamdocs.applock.DeviceCredential
+import com.rafaelpaula.beamdocs.applock.rememberDeviceCredential
 import com.rafaelpaula.beamdocs.core.ui.debug.DebugTimelineLogger
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupProbeSurface
 import com.rafaelpaula.beamdocs.core.ui.debug.StartupSurface
@@ -53,7 +55,8 @@ internal fun AppShellSurface(
     snackbarHostState: SnackbarHostState,
     launchers: ScanFlowLaunchers,
     appLockState: AppLockUiState,
-    appLockViewModel: AppLockViewModel
+    appLockViewModel: AppLockViewModel,
+    deviceCredential: DeviceCredential = rememberDeviceCredential()
 ) {
     CompositionLocalProvider(LocalStartupRevealHolding provides state.startupReveal.holding) {
         AppShellLayers(
@@ -63,7 +66,8 @@ internal fun AppShellSurface(
             snackbarHostState = snackbarHostState,
             launchers = launchers,
             appLockState = appLockState,
-            appLockViewModel = appLockViewModel
+            appLockViewModel = appLockViewModel,
+            deviceCredential = deviceCredential
         )
     }
 }
@@ -76,7 +80,8 @@ private fun AppShellLayers(
     snackbarHostState: SnackbarHostState,
     launchers: ScanFlowLaunchers,
     appLockState: AppLockUiState,
-    appLockViewModel: AppLockViewModel
+    appLockViewModel: AppLockViewModel,
+    deviceCredential: DeviceCredential
 ) {
     val layout = state.layout
     val snackbarAnchor = remember { BottomShellSnackbarAnchor() }
@@ -157,7 +162,8 @@ private fun AppShellLayers(
         if (state.startupState == StartupState.Locked) {
             AppLockOverlay(
                 appLockState = appLockState,
-                appLockViewModel = appLockViewModel
+                appLockViewModel = appLockViewModel,
+                deviceCredential = deviceCredential
             )
         }
     }

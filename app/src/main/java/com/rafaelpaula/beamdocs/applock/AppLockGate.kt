@@ -1,8 +1,5 @@
 package com.rafaelpaula.beamdocs.applock
 
-import android.app.KeyguardManager
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
@@ -83,15 +80,3 @@ fun AppLockGate(
         }
     }
 }
-
-fun Context.isDeviceCredentialAvailable(): Boolean =
-    keyguardManager()?.isDeviceSecure == true
-
-fun Context.createAppLockCredentialIntent(): Intent? =
-    keyguardManager()?.createConfirmDeviceCredentialIntent(
-        getString(R.string.app_lock_prompt_title),
-        getString(R.string.app_lock_prompt_body)
-    )
-
-private fun Context.keyguardManager(): KeyguardManager? =
-    getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager

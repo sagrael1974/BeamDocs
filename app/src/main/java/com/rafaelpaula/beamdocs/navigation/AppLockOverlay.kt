@@ -4,10 +4,9 @@ import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import com.rafaelpaula.beamdocs.applock.AppLockGate
 import com.rafaelpaula.beamdocs.applock.AppLockViewModel
-import com.rafaelpaula.beamdocs.applock.createAppLockCredentialIntent
+import com.rafaelpaula.beamdocs.applock.DeviceCredential
 import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 
 /**
@@ -18,15 +17,15 @@ import com.rafaelpaula.beamdocs.core.security.AppLockUiState
 @Composable
 internal fun AppLockOverlay(
     appLockState: AppLockUiState,
-    appLockViewModel: AppLockViewModel
+    appLockViewModel: AppLockViewModel,
+    deviceCredential: DeviceCredential
 ) {
-    val context = LocalContext.current
     val appUnlockLauncher = rememberAppUnlockLauncher(appLockViewModel)
     AppLockGate(
         isLocked = true,
         authenticationPromptPending = appLockState.authenticationPromptPending,
         onUnlockClick = {
-            val intent = context.createAppLockCredentialIntent() ?: return@AppLockGate
+            val intent = deviceCredential.confirmIntent() ?: return@AppLockGate
             appLockViewModel.onAuthenticationPromptShown()
             appUnlockLauncher.launch(intent)
         }

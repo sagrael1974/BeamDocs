@@ -145,9 +145,20 @@ internal class AppShellLockScene {
     }
 }
 
-/** Records every activity-result launch and starts nothing. */
+/**
+ * Records every activity-result launch and starts nothing. With [failure] set the launch throws it
+ * instead, as a failed activity start does.
+ */
 internal class RecordingActivityResultRegistry : ActivityResultRegistry() {
     val launches = mutableListOf<Any?>()
+    var failure: RuntimeException? = null
+    private var lastRequestCode: Int? = null
+
+    /** Delivers [resultCode] to the last launch, as the activity it started would. */
+    fun deliver(resultCode: Int) {
+        val requestCode = checkNotNull(lastRequestCode) { "nothing was launched" }
+        check(dispatchResult(requestCode, resultCode, null)) { "no launcher took the result" }
+    }
 
     override fun <I, O> onLaunch(
         requestCode: Int,
@@ -155,6 +166,8 @@ internal class RecordingActivityResultRegistry : ActivityResultRegistry() {
         input: I,
         options: ActivityOptionsCompat?
     ) {
+        failure?.let { throw it }
+        lastRequestCode = requestCode
         launches += input
     }
 }
