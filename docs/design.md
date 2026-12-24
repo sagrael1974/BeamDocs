@@ -1497,10 +1497,13 @@ role: tonal parts are `primary-container` / `on-primary-container`, hairlines `o
 App Lock gate (Options in B, C1, 2026-12-23): one navy look, the same in light and dark and in both states of the
 gate (`Odblokuj`, `Ustaw blokadę ekranu`). Colours are the `lock-gate-*` roles, sizes `BeamLockGate`. One centred
 column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 44; 24 below the
-title; 16 below the body, `body-large` (16 / 24), at most 300 wide below font scale 1.3 and
-the whole column from it; 32 below the button, a pill as wide as its content and never wider
+title; 16 below the body, `body-large` (16 / 24), at most 300 wide; 32 below the button, a pill as wide as its content and never wider
 than the column, min height 56, lock icon 20, gap 10, label `title-medium` (16 / 22 / 700), which wraps and is never
-cut or scaled down. The gate's side padding is 32 and the button's inner one 36; both are 24 from font scale 1.3. The title is
+cut or scaled down. The gate's side padding is 32 and the button's inner one 36. The gate is compact when it is narrower
+than 360 or from font scale 1.3 at any width: then its side padding is 24, the button's inner one 16 and the body takes the
+whole column, so that long words stay whole; the icon stays. Known limits: the longest label, the Dutch `Schermvergrendeling
+instellen`, still breaks inside its first word at 360 from font scale 1.8 and at 320 from 1.5, and at 360 between about
+1.2 and 1.3, where the gate is not compact yet (calculated); the Dutch body does so at 320 at 2.0. The title is
 `display-small` (30 / 36) and follows the whole-word rule of the subpage bar: the largest of `displaySmall`,
 `headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every word fits one line; no line limit. A
 disabled `Odblokuj` (the system prompt is open) is `lock-gate-disabled-content` on `lock-gate-tile`. No new type style.

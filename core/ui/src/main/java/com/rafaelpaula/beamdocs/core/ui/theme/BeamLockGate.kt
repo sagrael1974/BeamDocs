@@ -11,7 +11,14 @@ object BeamLockGate {
     val tileIcon = 44.dp
 
     /**
-     * The body's widest line below large text. At large text it takes the whole column: the cap would
+     * The gate is compact when it is narrower than this, or at large text (`isLargeFontScale` of
+     * [BeamUi.adaptivePolicyFor]) at any width. Compact gives the texts room, so that the long Dutch,
+     * German and French words stay whole.
+     */
+    val compactBelowWidth = 360.dp
+
+    /**
+     * The body's widest line, not in the compact gate. There it takes the whole column: the cap would
      * add a line, and the long French body would no longer fit a low split screen.
      */
     val bodyMaxWidth = 300.dp
@@ -19,12 +26,9 @@ object BeamLockGate {
     val buttonMinHeight = 56.dp
     val buttonIconGap = 10.dp
 
-    /**
-     * The side padding of the gate, and the one inside its button. At large text (`isLargeFontScale`
-     * of [BeamUi.adaptivePolicyFor]) the narrower ones keep the long German and French words whole.
-     */
+    /** The side padding of the gate, and the one inside its button. */
     val sidePadding = BeamUi.space32
-    val sidePaddingLargeText = BeamUi.space24
+    val sidePaddingCompact = BeamUi.space24
     val buttonPadding = 36.dp
-    val buttonPaddingLargeText = BeamUi.space24
+    val buttonPaddingCompact = BeamUi.space16
 }

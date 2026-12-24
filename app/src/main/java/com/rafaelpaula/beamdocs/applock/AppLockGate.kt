@@ -81,7 +81,7 @@ private fun LockGateSurface(
     // The gate paints its background with a draw modifier and sits outside any Surface, so nothing
     // provides a content color for it. Every element here names its own.
     val palette = BeamColors.current
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .clickable(
@@ -89,15 +89,18 @@ private fun LockGateSurface(
                 indication = null,
                 onClick = {}
             )
-            .background(palette.lockGateBackground)
-            .padding(
-                horizontal = if (isLargeText()) BeamLockGate.sidePaddingLargeText else BeamLockGate.sidePadding,
-                vertical = BeamUi.space24
-            ),
+            .background(palette.lockGateBackground),
         contentAlignment = Alignment.Center
     ) {
+        val compact = isCompactGate(maxWidth)
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier
+                .padding(
+                    horizontal = if (compact) BeamLockGate.sidePaddingCompact else BeamLockGate.sidePadding,
+                    vertical = BeamUi.space24
+                )
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             LockGateTile()
@@ -111,7 +114,7 @@ private fun LockGateSurface(
                         AppLockGateMode.DeviceLockRequired -> R.string.app_lock_device_lock_required
                     }
                 ),
-                modifier = Modifier.widthIn(max = if (isLargeText()) Dp.Unspecified else BeamLockGate.bodyMaxWidth),
+                modifier = Modifier.widthIn(max = if (compact) Dp.Unspecified else BeamLockGate.bodyMaxWidth),
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.lockGateBody,
                 textAlign = TextAlign.Center
@@ -120,11 +123,13 @@ private fun LockGateSurface(
             when (mode) {
                 AppLockGateMode.Unlock -> LockGateButton(
                     label = stringResource(R.string.app_lock_unlock_action),
+                    compact = compact,
                     enabled = !authenticationPromptPending,
                     onClick = onUnlockClick
                 )
                 AppLockGateMode.DeviceLockRequired -> LockGateButton(
                     label = stringResource(R.string.app_lock_set_device_lock_action),
+                    compact = compact,
                     onClick = onSetDeviceLockClick
                 )
             }
@@ -132,10 +137,11 @@ private fun LockGateSurface(
     }
 }
 
-/** The large-text decision is the shared adaptive policy's; it does not depend on the width. */
+/** Large text (the shared adaptive policy's decision) or a narrow gate: long words need the room. */
 @Composable
-private fun isLargeText(): Boolean =
-    BeamUi.adaptivePolicyFor(width = Dp.Infinity, fontScale = LocalDensity.current.fontScale).isLargeFontScale
+private fun isCompactGate(gateWidth: Dp): Boolean =
+    gateWidth < BeamLockGate.compactBelowWidth ||
+        BeamUi.adaptivePolicyFor(width = gateWidth, fontScale = LocalDensity.current.fontScale).isLargeFontScale
 
 @Composable
 private fun LockGateTile() {
@@ -185,7 +191,7 @@ private fun lockGateTitleRoles(typography: Typography): List<TextStyle> = listOf
 
 /** The gate's one action: Material's pill in the gate's colours; a long label wraps inside it. */
 @Composable
-private fun LockGateButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+private fun LockGateButton(label: String, compact: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = BeamColors.current
     Button(
         onClick = onClick,
@@ -198,7 +204,7 @@ private fun LockGateButton(label: String, enabled: Boolean = true, onClick: () -
             disabledContentColor = palette.lockGateDisabledContent
         ),
         contentPadding = PaddingValues(
-            horizontal = if (isLargeText()) BeamLockGate.buttonPaddingLargeText else BeamLockGate.buttonPadding,
+            horizontal = if (compact) BeamLockGate.buttonPaddingCompact else BeamLockGate.buttonPadding,
             vertical = BeamUi.space8
         )
     ) {
