@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -105,19 +107,22 @@ private fun LockGateSurface(
         ) {
             LockGateTile()
             Spacer(Modifier.height(BeamUi.space24))
-            LockGateTitle(stringResource(R.string.app_lock_locked_title))
+            LockGateText(
+                text = stringResource(R.string.app_lock_locked_title),
+                roles = lockGateTitleRoles(MaterialTheme.typography),
+                color = palette.lockGateTitle
+            )
             Spacer(Modifier.height(BeamUi.space16))
-            Text(
+            LockGateText(
                 text = stringResource(
                     when (mode) {
                         AppLockGateMode.Unlock -> R.string.app_lock_locked_body
                         AppLockGateMode.DeviceLockRequired -> R.string.app_lock_device_lock_required
                     }
                 ),
-                modifier = Modifier.widthIn(max = if (compact) Dp.Unspecified else BeamLockGate.bodyMaxWidth),
-                style = MaterialTheme.typography.bodyLarge,
+                roles = lockGateBodyRoles(MaterialTheme.typography),
                 color = palette.lockGateBody,
-                textAlign = TextAlign.Center
+                modifier = Modifier.widthIn(max = if (compact) Dp.Unspecified else BeamLockGate.bodyMaxWidth)
             )
             Spacer(Modifier.height(BeamUi.space32))
             when (mode) {
@@ -161,22 +166,19 @@ private fun LockGateTile() {
     }
 }
 
-/** The largest of [lockGateTitleRoles] that keeps every word whole; no line limit, so it wraps. */
+/**
+ * [text] in the largest of [roles] that keeps every word whole in the width it really has; no line
+ * limit, so it wraps, and only a word too wide for the last role may break.
+ */
 @Composable
-private fun LockGateTitle(title: String) {
-    BoxWithConstraints {
-        val roles = lockGateTitleRoles(MaterialTheme.typography)
+private fun LockGateText(text: String, roles: List<TextStyle>, color: Color, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier) {
         val measurer = rememberTextMeasurer()
         val available = constraints.maxWidth
-        val index = remember(title, roles, available, measurer) {
-            measurer.wholeWordRoleIndex(title, roles, available)
+        val index = remember(text, roles, available, measurer) {
+            measurer.wholeWordRoleIndex(text, roles, available)
         }
-        Text(
-            text = title,
-            style = roles[index],
-            color = BeamColors.current.lockGateTitle,
-            textAlign = TextAlign.Center
-        )
+        Text(text = text, style = roles[index], color = color, textAlign = TextAlign.Center)
     }
 }
 
@@ -188,6 +190,14 @@ private fun lockGateTitleRoles(typography: Typography): List<TextStyle> = listOf
     typography.headlineSmall,
     typography.titleLarge
 )
+
+private fun lockGateBodyRoles(typography: Typography): List<TextStyle> =
+    listOf(typography.bodyLarge, typography.bodyMedium)
+
+/** The label steps down in size only: every step keeps the weight of the first. */
+private fun lockGateLabelRoles(typography: Typography): List<TextStyle> =
+    listOf(typography.titleMedium, typography.labelLarge, typography.labelMedium)
+        .map { it.copy(fontWeight = typography.titleMedium.fontWeight) }
 
 /** The gate's one action: Material's pill in the gate's colours; a long label wraps inside it. */
 @Composable
@@ -214,11 +224,11 @@ private fun LockGateButton(label: String, compact: Boolean, enabled: Boolean = t
             modifier = Modifier.size(BeamUi.iconMd)
         )
         Spacer(Modifier.width(BeamLockGate.buttonIconGap))
-        Text(
+        LockGateText(
             text = label,
-            modifier = Modifier.weight(1f, fill = false),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
+            roles = lockGateLabelRoles(MaterialTheme.typography),
+            color = LocalContentColor.current,
+            modifier = Modifier.weight(1f, fill = false)
         )
     }
 }
