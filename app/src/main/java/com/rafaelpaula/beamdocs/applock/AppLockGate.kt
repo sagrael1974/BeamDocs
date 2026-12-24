@@ -8,14 +8,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -29,11 +31,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
@@ -44,6 +55,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamLockGate
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.navigation.ShellTheme
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Covers the app while it is locked. [mode] picks the body and the one button: unlock with the
@@ -52,7 +66,7 @@ import com.rafaelpaula.beamdocs.navigation.ShellTheme
  * scrolls, so the button can always be reached.
  *
  * It wraps itself in the shell's Redesign B, so it looks the same wherever it is called: the
- * `lockGate*` roles, one navy look in light and dark (Options in B, C1). Nothing under it is wrapped.
+ * `lockGate*` roles, one navy look in light and dark. Nothing under it is wrapped.
  */
 @Composable
 fun AppLockGate(
@@ -91,28 +105,33 @@ private fun LockGateSurface(
                 indication = null,
                 onClick = {}
             )
-            .background(palette.lockGateBackground),
-        contentAlignment = Alignment.Center
+            .background(palette.lockGateBackground)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.BottomCenter
     ) {
         val compact = isCompactGate(maxWidth)
         Column(
             modifier = Modifier
-                .padding(
-                    horizontal = if (compact) BeamLockGate.sidePaddingCompact else BeamLockGate.sidePadding,
-                    vertical = BeamUi.space24
-                )
+                .padding(horizontal = if (compact) BeamLockGate.sidePaddingCompact else BeamLockGate.sidePadding)
+                .widthIn(max = BeamLockGate.columnMaxWidth)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(vertical = BeamUi.space32)
         ) {
-            LockGateTile()
-            Spacer(Modifier.height(BeamUi.space24))
+            // Only the artwork takes spare height. In a short window it gives way to the action.
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val diameter = minOf(maxWidth, maxHeight, BeamLockGate.sealMaxSize)
+                if (diameter >= BeamUi.space48) LockGateEngraving(diameter)
+            }
+            Spacer(Modifier.height(BeamUi.space32))
             LockGateText(
                 text = stringResource(R.string.app_lock_locked_title),
                 roles = lockGateTitleRoles(MaterialTheme.typography),
-                color = palette.lockGateTitle
+                color = palette.lockGateTitle,
+                modifier = Modifier.semantics { heading() }
             )
-            Spacer(Modifier.height(BeamUi.space16))
+            Spacer(Modifier.height(BeamUi.space12))
             LockGateText(
                 text = stringResource(
                     when (mode) {
@@ -121,20 +140,17 @@ private fun LockGateSurface(
                     }
                 ),
                 roles = lockGateBodyRoles(MaterialTheme.typography),
-                color = palette.lockGateBody,
-                modifier = Modifier.widthIn(max = if (compact) Dp.Unspecified else BeamLockGate.bodyMaxWidth)
+                color = palette.lockGateBody
             )
             Spacer(Modifier.height(BeamUi.space32))
             when (mode) {
                 AppLockGateMode.Unlock -> LockGateButton(
                     label = stringResource(R.string.app_lock_unlock_action),
-                    compact = compact,
                     enabled = !authenticationPromptPending,
                     onClick = onUnlockClick
                 )
                 AppLockGateMode.DeviceLockRequired -> LockGateButton(
                     label = stringResource(R.string.app_lock_set_device_lock_action),
-                    compact = compact,
                     onClick = onSetDeviceLockClick
                 )
             }
@@ -149,18 +165,46 @@ private fun isCompactGate(gateWidth: Dp): Boolean =
         BeamUi.adaptivePolicyFor(width = gateWidth, fontScale = LocalDensity.current.fontScale).isLargeFontScale
 
 @Composable
-private fun LockGateTile() {
+private fun LockGateEngraving(diameter: Dp) {
     val palette = BeamColors.current
     Box(
         modifier = Modifier
-            .size(BeamLockGate.tile)
-            .background(color = palette.lockGateTile, shape = MaterialTheme.shapes.extraLarge),
+            .size(diameter)
+            .drawWithCache {
+                // Interlaced ellipses like the guilloche on security paper. Cache the linework
+                // at the measured size, with a clear centre for the lock.
+                val radius = size.minDimension / 2f
+                val lines = Path()
+                val loopCount = 72
+                repeat(loopCount) { index ->
+                    val angle = index * 2 * PI / loopCount
+                    val axis = Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius
+                    val cross = Offset(-axis.y, axis.x)
+                    val near = size.center + axis * 0.39f
+                    val far = size.center + axis
+                    val tangent = cross * 0.51f
+                    lines.moveTo(near.x, near.y)
+                    lines.cubicTo(
+                        near.x + tangent.x, near.y + tangent.y,
+                        far.x + tangent.x, far.y + tangent.y, far.x, far.y
+                    )
+                    lines.cubicTo(
+                        far.x - tangent.x, far.y - tangent.y,
+                        near.x - tangent.x, near.y - tangent.y, near.x, near.y
+                    )
+                }
+                val ink = Brush.linearGradient(
+                    listOf(palette.lockGateTile, palette.lockGateIcon, palette.lockGateTile, palette.lockGateIcon)
+                )
+                val stroke = Stroke(width = radius * 0.0045f)
+                onDrawBehind { drawPath(lines, ink, style = stroke) }
+            },
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = BeamIcons.Lock,
             contentDescription = null,
-            modifier = Modifier.size(BeamLockGate.tileIcon),
+            modifier = Modifier.fillMaxSize(0.23f),
             tint = palette.lockGateIcon
         )
     }
@@ -171,19 +215,26 @@ private fun LockGateTile() {
  * limit, so it wraps, and only a word too wide for the last role may break.
  */
 @Composable
-private fun LockGateText(text: String, roles: List<TextStyle>, color: Color, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
+private fun LockGateText(
+    text: String,
+    roles: List<TextStyle>,
+    color: Color,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Start
+) {
+    BoxWithConstraints {
         val measurer = rememberTextMeasurer()
         val available = constraints.maxWidth
         val index = remember(text, roles, available, measurer) {
             measurer.wholeWordRoleIndex(text, roles, available)
         }
-        Text(text = text, style = roles[index], color = color, textAlign = TextAlign.Center)
+        Text(text = text, modifier = modifier, style = roles[index], color = color, textAlign = textAlign)
     }
 }
 
-/** Existing roles of the theme, largest first: 30, 26, 24, 22 and 19 sp. */
+/** Existing roles of the theme, largest first. */
 private fun lockGateTitleRoles(typography: Typography): List<TextStyle> = listOf(
+    typography.displayMedium,
     typography.displaySmall,
     typography.headlineLarge,
     typography.headlineMedium,
@@ -193,20 +244,22 @@ private fun lockGateTitleRoles(typography: Typography): List<TextStyle> = listOf
 
 private fun lockGateBodyRoles(typography: Typography): List<TextStyle> =
     listOf(typography.bodyLarge, typography.bodyMedium)
+        .map { it.copy(lineBreak = LineBreak.Heading) }
 
 /** The label steps down in size only: every step keeps the weight of the first. */
 private fun lockGateLabelRoles(typography: Typography): List<TextStyle> =
     listOf(typography.titleMedium, typography.labelLarge, typography.labelMedium)
         .map { it.copy(fontWeight = typography.titleMedium.fontWeight) }
 
-/** The gate's one action: Material's pill in the gate's colours; a long label wraps inside it. */
+/** The gate's one action shares the text column's edges and grows around a long label. */
 @Composable
-private fun LockGateButton(label: String, compact: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
+private fun LockGateButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
     val palette = BeamColors.current
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.heightIn(min = BeamLockGate.buttonMinHeight),
+        modifier = Modifier.fillMaxWidth().heightIn(min = BeamLockGate.buttonMinHeight),
+        shape = MaterialTheme.shapes.large,
         colors = ButtonDefaults.buttonColors(
             containerColor = palette.lockGateButtonContainer,
             contentColor = palette.lockGateButtonContent,
@@ -214,21 +267,15 @@ private fun LockGateButton(label: String, compact: Boolean, enabled: Boolean = t
             disabledContentColor = palette.lockGateDisabledContent
         ),
         contentPadding = PaddingValues(
-            horizontal = if (compact) BeamLockGate.buttonPaddingCompact else BeamLockGate.buttonPadding,
+            horizontal = BeamLockGate.buttonPadding,
             vertical = BeamUi.space8
         )
     ) {
-        Icon(
-            imageVector = BeamIcons.Lock,
-            contentDescription = null,
-            modifier = Modifier.size(BeamUi.iconMd)
-        )
-        Spacer(Modifier.width(BeamLockGate.buttonIconGap))
         LockGateText(
             text = label,
             roles = lockGateLabelRoles(MaterialTheme.typography),
             color = LocalContentColor.current,
-            modifier = Modifier.weight(1f, fill = false)
+            textAlign = TextAlign.Center
         )
     }
 }

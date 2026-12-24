@@ -7,8 +7,8 @@ import androidx.compose.ui.unit.dp
  * never fixed heights. Nothing here is a colour: the roles are `lockGate*` in `BeamColors.current`.
  */
 object BeamLockGate {
-    val tile = 96.dp
-    val tileIcon = 44.dp
+    val columnMaxWidth = 412.dp
+    val sealMaxSize = 248.dp
 
     /**
      * The gate is compact when it is narrower than this, or at large text (`isLargeFontScale` of
@@ -17,18 +17,10 @@ object BeamLockGate {
      */
     val compactBelowWidth = 360.dp
 
-    /**
-     * The body's widest line, not in the compact gate. There it takes the whole column: the cap would
-     * add a line, and the long French body would no longer fit a low split screen.
-     */
-    val bodyMaxWidth = 300.dp
-
     val buttonMinHeight = 56.dp
-    val buttonIconGap = 10.dp
 
     /** The side padding of the gate, and the one inside its button. */
     val sidePadding = BeamUi.space32
     val sidePaddingCompact = BeamUi.space24
-    val buttonPadding = 36.dp
-    val buttonPaddingCompact = BeamUi.space16
+    val buttonPadding = BeamUi.space16
 }
