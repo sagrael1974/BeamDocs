@@ -1499,13 +1499,16 @@ gate (`Odblokuj`, `Ustaw blokadę ekranu`). Colours are the `lock-gate-*` roles,
 column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 44; 24 below the
 title; 16 below the body, `body-large` (16 / 24), at most 300 wide; 32 below the button, a pill as wide as its content and never wider
 than the column, min height 56, lock icon 20, gap 10, label `title-medium` (16 / 22 / 700), which wraps and is never
-cut or scaled down. The gate's side padding is 32 and the button's inner one 36. The gate is compact when it is narrower
+cut. The gate's side padding is 32 and the button's inner one 36. The gate is compact when it is narrower
 than 360 or from font scale 1.3 at any width: then its side padding is 24, the button's inner one 16 and the body takes the
-whole column, so that long words stay whole; the icon stays. Known limits: the longest label, the Dutch `Schermvergrendeling
-instellen`, still breaks inside its first word at 360 from font scale 1.8 and at 320 from 1.5, and at 360 between about
-1.2 and 1.3, where the gate is not compact yet (calculated); the Dutch body does so at 320 at 2.0. The title is
-`display-small` (30 / 36) and follows the whole-word rule of the subpage bar: the largest of `displaySmall`,
-`headlineLarge`, `headlineMedium`, `headlineSmall`, `titleLarge` in which every word fits one line; no line limit. A
+whole column, so that long words stay whole; the icon stays. Title, body and label follow the whole-word rule of the
+subpage bar (coordinator's decision of 2026-12-24 from Rafael's folder-name rule): each takes the largest of its roles in
+which every word fits one line of the width it really has, and only when a word fits none may it break in the last one.
+The title's roles are `displaySmall` (30 / 36), `headlineLarge`, `headlineMedium`, `headlineSmall` and `titleLarge`; the
+body's `bodyLarge` (16 / 24) and `bodyMedium` (15 / 22); the label's `titleMedium` (16 / 22), `labelLarge` (14 / 20) and
+`labelMedium` (13 / 18), all at weight 700. At 360 and wider at text 1.0 body and label are in their first role. No
+text has a line limit. Known limit, measured on API 33 and the same before C1: the longest label, the Dutch
+`Schermvergrendeling instellen`, breaks inside its first word at 320 at font scales 1.8 and 2.0. A
 disabled `Odblokuj` (the system prompt is open) is `lock-gate-disabled-content` on `lock-gate-tile`. No new type style.
 The gate writes nothing to the window, so the status bar icons keep the theme's appearance (dark icons in light mode).
 
