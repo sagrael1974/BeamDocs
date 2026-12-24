@@ -72,7 +72,8 @@ recorded in their sections below with `supersedes 2026-11-28`:
   Welcome Value)*
 - Group 2: wrong-password error inside the restore dialog (Settings; current
   since B4, 2026-12-21), tonal "Przywróć
-  kopię zapasową" (current since B1, 2026-12-20), navy App Lock screen, spinner
+  kopię zapasową" (current since B1, 2026-12-20), navy App Lock screen (current since
+  C1, 2026-12-23), spinner
   inside "Utwórz kopię zapasową" (Settings; current since B3, 2026-12-21).
 
 Not superseded: routes, tab order, selected origin, Scan/import ownership, the
@@ -982,9 +983,10 @@ slices):**
   (at least 1 character since B4, 2026-12-21) have one owner,
   `BdbakPasswordRules`. The length hint „Użyj co najmniej 8 znaków.
   Przechowuj je w bezpiecznym miejscu.” belongs to the create dialog only.
-- The App Lock screen uses the navy `#0B1640` background of the splash. Only
-  its look changes: the App Lock policy, what is composed under it and the
-  secure-window rules are unchanged.
+- The App Lock screen uses the navy `#0B1640` background of the splash, the
+  same in light and dark (current since 2026-12-23, Options in B, C1; look:
+  `docs/design.md` -> App Lock gate). Only its look changed: the App Lock
+  policy, what is composed under it and the secure-window rules are unchanged.
   **2026-12-23, current: the gate has two states.** With a device lock it
   shows `Odblokuj`, which opens Android's prompt. Without one (for example the
   user removed the device lock while App Lock was on) the body says „Najpierw

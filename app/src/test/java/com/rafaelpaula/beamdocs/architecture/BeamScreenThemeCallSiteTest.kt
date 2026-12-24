@@ -26,7 +26,8 @@ import org.junit.Test
  * called nowhere else; Search has
  * exactly one, in `DocumentsSearchOverlayHost.kt`, around its `SearchOverlay`; Shell has exactly one, the
  * body of `ShellTheme` in `ShellTheme.kt`, called around the shell parts and, since slice 2.3c, once in
- * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain; since
+ * `ScanFlowCovers.kt` by `ScanCoverSurface`, which never encloses the review handoff curtain, and, since
+ * Options in B C1, once in `AppLockGate.kt` by `AppLockGate` around `LockGateSurface` alone; since
  * `postscan-b-screen` PostScan has exactly one, the body of `PostScanTheme` in `PostScanTheme.kt`, and
  * `PostScanTheme` is called exactly three times: once inside each PostScan destination of
  * `PostScanDestinations.kt` around that destination's route (`PostScanReviewRoute`,
@@ -184,6 +185,7 @@ class BeamScreenThemeCallSiteTest {
             Source(key, KotlinSourceAnalyzer.parse(key, file.readText()))
         }
         assertTrue("the scan covers' file is in the corpus", files.any { it.key == SCAN_COVERS })
+        assertTrue("the lock gate's file is in the corpus", files.any { it.key == LOCK_GATE })
         assertEquals("ShellTheme call sites", emptyList<String>(), shellThemeViolations(files))
     }
 
@@ -248,6 +250,18 @@ class BeamScreenThemeCallSiteTest {
 
         val missing = shellThemeViolations(listOf(slot(), chrome(), source(SCAN_COVERS, "package x\nfun E() { Box() }")))
         assertTrue(missing.toString(), missing.any { "0 ShellTheme wrappers in $SCAN_COVERS, expected 1" in it })
+    }
+
+    @Test
+    fun theLockGateHasOneShellThemeAroundItsOwnSurfaceOnly() {
+        fun gate(body: String) = source(LOCK_GATE, "package x\nfun AppLockGate() { $body }")
+        fun problems(body: String) = shellThemeViolations(listOf(slot(), chrome(), gate(body)))
+        assertEquals(emptyList<String>(), problems("ShellTheme { LockGateSurface() }"))
+        assertTrue(problems("LockGateSurface()").any { "0 ShellTheme wrappers in $LOCK_GATE, expected 1" in it })
+        assertTrue(problems("ShellTheme { Box() }").any { "ShellTheme does not hold LockGateSurface alone" in it })
+        val shared = problems("ShellTheme { LockGateSurface(); AppShellContent() }")
+        assertTrue(shared.toString(), shared.any { "wraps AppShellContent" in it })
+        assertTrue(shared.toString(), shared.any { "ShellTheme does not hold LockGateSurface alone" in it })
     }
 
     @Test
@@ -512,19 +526,29 @@ class BeamScreenThemeCallSiteTest {
      * slot holds exactly three (band, tabs' layer, selection bar; slice 2.3b), and the selection
      * bar's is in the slot. Since slice 2.3c the scan covers' file holds exactly one, the body of
      * `ScanCoverSurface`, which wraps no shell part; no `ShellTheme` and no `ScanCoverSurface` call
-     * encloses the review handoff curtain, which keeps PostScan's design.
+     * encloses the review handoff curtain, which keeps PostScan's design. Since Options in B C1 the
+     * lock gate's file holds exactly one, in `AppLockGate`, around `LockGateSurface` and nothing else.
      */
     private fun shellThemeViolations(files: List<Source>): List<String> {
         val problems = mutableListOf<String>()
         val wrappers = files.flatMap { source -> calls(source.file, setOf(SHELL_THEME_NAME)).map { source.key to it } }
         wrappers.forEach { (key, call) ->
-            if (key != SHELL_SLOT && key != SHELL_CHROME && key != SHELL_THEME && key != SCAN_COVERS) {
+            if (key != SHELL_SLOT && key != SHELL_CHROME && key != SHELL_THEME &&
+                key != SCAN_COVERS && key != LOCK_GATE
+            ) {
                 problems += "$key: ShellTheme outside the shell parts' files"
             }
             (SHELL_FORBIDDEN + CURTAIN).filter { encloses(call, it) }.forEach { problems += "$key: ShellTheme wraps $it" }
             if (key == SCAN_COVERS) {
                 val owner = PsiTreeUtil.getParentOfType(call, KtNamedFunction::class.java)?.name
                 if (owner != SCAN_COVER_SURFACE) problems += "$key: ShellTheme outside $SCAN_COVER_SURFACE"
+            } else if (key == LOCK_GATE) {
+                val owner = PsiTreeUtil.getParentOfType(call, KtNamedFunction::class.java)?.name
+                val held = call.lambdaArguments.singleOrNull()?.getLambdaExpression()?.bodyExpression?.statements.orEmpty()
+                    .map { (it as? KtCallExpression)?.calleeExpression?.text }
+                if (owner != "AppLockGate" || held != listOf(LOCK_GATE_SURFACE)) {
+                    problems += "$key: ShellTheme does not hold $LOCK_GATE_SURFACE alone"
+                }
             } else if (SHELL_PARTS.none { encloses(call, it) }) {
                 problems += "$key: ShellTheme wraps no shell part"
             }
@@ -536,6 +560,10 @@ class BeamScreenThemeCallSiteTest {
         val inCovers = wrappers.count { (key, _) -> key == SCAN_COVERS }
         if (files.any { it.key == SCAN_COVERS } && inCovers != 1) {
             problems += "$inCovers ShellTheme wrappers in $SCAN_COVERS, expected 1"
+        }
+        val inGate = wrappers.count { (key, _) -> key == LOCK_GATE }
+        if (files.any { it.key == LOCK_GATE } && inGate != 1) {
+            problems += "$inGate ShellTheme wrappers in $LOCK_GATE, expected 1"
         }
         SHELL_PARTS.forEach { part ->
             val count = wrappers.count { (_, call) -> encloses(call, part) }
@@ -785,6 +813,8 @@ class BeamScreenThemeCallSiteTest {
         const val SLOT_WRAPPERS = 3
         const val SCAN_COVERS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/ScanFlowCovers.kt"
         const val SCAN_COVER_SURFACE = "ScanCoverSurface"
+        const val LOCK_GATE = "app/src/main/java/com/rafaelpaula/beamdocs/applock/AppLockGate.kt"
+        const val LOCK_GATE_SURFACE = "LockGateSurface"
         const val POSTSCAN_THEME = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PostScanTheme.kt"
         const val POSTSCAN_DESTINATIONS = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/PostScanDestinations.kt"
         const val POSTSCAN_THEME_NAME = "PostScanTheme"

@@ -64,6 +64,13 @@ class RedesignBPaletteContractTest {
         ContrastPair("privacy hero title on its card", "privacy-hero-title", "privacy-hero-container", 4.5),
         ContrastPair("privacy hero body on its card", "privacy-hero-body", "privacy-hero-container", 4.5),
         ContrastPair("privacy hero shield on its tile", "on-primary-container", "privacy-hero-tile", 3.0),
+        // The App Lock gate (Options in B, C1); the disabled label has no AA floor but must stay readable.
+        ContrastPair("lock gate title", "lock-gate-title", "lock-gate-background", 4.5),
+        ContrastPair("lock gate body", "lock-gate-body", "lock-gate-background", 4.5),
+        ContrastPair("lock gate icon on its tile", "lock-gate-icon", "lock-gate-tile", 3.0),
+        ContrastPair("lock gate button label", "lock-gate-button-content", "lock-gate-button-container", 4.5),
+        ContrastPair("lock gate button on the gate", "lock-gate-button-container", "lock-gate-background", 3.0),
+        ContrastPair("lock gate disabled label", "lock-gate-disabled-content", "lock-gate-tile", 3.0),
         // The selection bar's icons and labels on its pill (slice 2.3b; measured 13.45:1 light, 12.23:1 dark).
         ContrastPair("selection bar ink on its pill", "selection-bar-content", "bottom-nav-container", 4.5),
         ContrastPair("FAB content on FAB", "fab-content", "fab-container", 3.0),
@@ -124,6 +131,15 @@ class RedesignBPaletteContractTest {
     fun theLightPrivacyHeroBodyIsTheTonalContainerColour() {
         val light = RedesignBColor.light
         assertEquals(light.getValue("primary-container"), light.getValue("privacy-hero-body"))
+    }
+
+    @Test
+    fun theLockGateLooksTheSameInLightAndDark() {
+        val (light, dark) = listOf(RedesignBColor.light, RedesignBColor.dark)
+            .map { tokens -> tokens.filterKeys { it.startsWith("lock-gate-") } }
+        assertEquals(8, light.size)
+        assertEquals(light, dark)
+        assertEquals("the brand navy", RedesignBColor.light.getValue("scrim"), light.getValue("lock-gate-background"))
     }
 
     @Test

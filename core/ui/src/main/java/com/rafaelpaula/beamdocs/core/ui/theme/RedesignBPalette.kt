@@ -176,7 +176,15 @@ private fun redesignBPalette(
         privacyHeroContainer = k("privacy-hero-container"),
         privacyHeroTile = k("privacy-hero-tile"),
         privacyHeroTitle = k("privacy-hero-title"),
-        privacyHeroBody = k("privacy-hero-body")
+        privacyHeroBody = k("privacy-hero-body"),
+        lockGateBackground = k("lock-gate-background"),
+        lockGateTile = k("lock-gate-tile"),
+        lockGateIcon = k("lock-gate-icon"),
+        lockGateTitle = k("lock-gate-title"),
+        lockGateBody = k("lock-gate-body"),
+        lockGateButtonContainer = k("lock-gate-button-container"),
+        lockGateButtonContent = k("lock-gate-button-content"),
+        lockGateDisabledContent = k("lock-gate-disabled-content")
     )
 }
 
@@ -341,7 +349,15 @@ internal fun redesignBPaletteSources(dark: Boolean): Map<String, RedesignBSource
         "privacyHeroContainer" to token("privacy-hero-container"),
         "privacyHeroTile" to token("privacy-hero-tile"),
         "privacyHeroTitle" to token("privacy-hero-title"),
-        "privacyHeroBody" to token("privacy-hero-body")
+        "privacyHeroBody" to token("privacy-hero-body"),
+        "lockGateBackground" to token("lock-gate-background"),
+        "lockGateTile" to token("lock-gate-tile"),
+        "lockGateIcon" to token("lock-gate-icon"),
+        "lockGateTitle" to token("lock-gate-title"),
+        "lockGateBody" to token("lock-gate-body"),
+        "lockGateButtonContainer" to token("lock-gate-button-container"),
+        "lockGateButtonContent" to token("lock-gate-button-content"),
+        "lockGateDisabledContent" to token("lock-gate-disabled-content")
     )
 }
 
