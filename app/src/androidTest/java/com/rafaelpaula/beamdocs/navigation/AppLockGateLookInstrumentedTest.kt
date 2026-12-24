@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -141,12 +142,26 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
     fun onAWidePhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(412.dp, listOf(1f))
 
     @Test
-    fun onA360DpPhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(360.dp, listOf(1f, 1.15f, 1.3f, 1.5f))
+    fun onA360DpPhoneEveryLanguageKeepsItsWordsWhole() =
+        assertWholeWords(360.dp, listOf(1f, 1.15f, 1.25f, 1.3f, 1.5f, 1.8f, 2f))
 
     @Test
-    fun onA320DpPhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(320.dp, listOf(1f, 1.3f))
+    fun onA320DpPhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(320.dp, listOf(1f, 1.3f, 1.5f))
 
-    /** Whole words, and the label in its own role: it wraps between words and is never made smaller. */
+    /** The one body word that needs the body's second role. */
+    @Test
+    fun theLongDutchBodyStepsDownAndKeepsItsWordsWhole() {
+        showGate(320.dp)
+        forEachCell(listOf("nl"), listOf(2f)) { cell ->
+            val text = gateTexts()[1]
+            val body = node(hasText(text))
+            body.brokenWords(text).forEach { failures += "320 dp $cell: a line breaks inside \"$it\"" }
+            expect("320 dp $cell", "the body", sizes(expectedType.bodyMedium), sizes(body.textLayout().layoutInput.style))
+        }
+        assertEquals("failures", emptyList<String>(), failures)
+    }
+
+    /** Whole words; body and label step down through their roles, and only when a word needs it. */
     private fun assertWholeWords(width: Dp, scales: List<Float>) {
         showGate(width)
         forEachCell(appLanguages(), scales) { cell ->
@@ -155,12 +170,26 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             texts.forEach { text ->
                 node(hasText(text)).brokenWords(text).forEach { failures += "$what: a line breaks inside \"$it\"" }
             }
-            val label = node(hasText(texts.last())).textLayout()
-            expect(what, "the label's size", expectedType.titleMedium.fontSize, label.layoutInput.style.fontSize)
-            Log.i(TAG, "$what: label ${label.lineCount} lines, up to ${label.layoutInput.constraints.maxWidth.toFloat().inDp()} dp")
+            val (body, label) = texts.drop(1).map { node(hasText(it)).textLayout().layoutInput }
+            val bodyRoles = expectedType.run { listOf(bodyLarge, bodyMedium) }.map(::sizes)
+            val labelRoles = expectedType.run { listOf(titleMedium, labelLarge, labelMedium) }.map(::sizes)
+            if (sizes(body.style) !in bodyRoles) failures += "$what: the body is ${sizes(body.style)}, not one of $bodyRoles"
+            if (sizes(label.style) !in labelRoles) failures += "$what: the label is ${sizes(label.style)}, not one of $labelRoles"
+            expect(what, "the label's weight", expectedType.titleMedium.fontWeight, label.style.fontWeight)
+            if (cell.contains("x1.0") && width >= 360.dp) {
+                expect(what, "the body", bodyRoles.first(), sizes(body.style))
+                expect(what, "the label", labelRoles.first(), sizes(label.style))
+            }
+            Log.i(
+                TAG,
+                "$what: body ${sizes(body.style)} in ${body.constraints.maxWidth.toFloat().inDp()} dp, " +
+                    "label ${sizes(label.style)} in ${label.constraints.maxWidth.toFloat().inDp()} dp"
+            )
         }
         assertEquals("failures", emptyList<String>(), failures)
     }
+
+    private fun sizes(style: TextStyle) = style.fontSize to style.lineHeight
 
     @Test
     fun theTitleIsSetInTheBricolageTitleRoles() {
