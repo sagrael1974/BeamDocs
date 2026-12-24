@@ -7,7 +7,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -37,7 +36,8 @@ import org.junit.runner.RunWith
  * The navy look of the lock gate (Options in B, C1, AC1): the real gate under its own theme in a
  * 360 x 640 dp window, light and dark, Polish and German at 100 / 150 / 200 % text, in both of its
  * states. Colours and contrast are read from drawn pixels, positions are never clipped by the
- * window, and what does not fit has to come into view under a real drag.
+ * window, and what does not fit has to come into view under a real drag. In every language of the
+ * app title, body and button label keep their words whole on narrow phones and at larger text.
  */
 @RunWith(AndroidJUnit4::class)
 class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
@@ -88,7 +88,7 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
         showGate()
         forEachThemeAndCell { what ->
             dragToTop()
-            val side = (if (what.contains("x1.0")) BeamLockGate.sidePadding else BeamLockGate.sidePaddingLargeText).toPx()
+            val side = (if (what.contains("x1.0")) BeamLockGate.sidePadding else BeamLockGate.sidePaddingCompact).toPx()
             val column = gateBounds().let { Rect(it.left + side, it.top, it.right - side, it.bottom) }
             val texts = gateTexts()
             texts.forEach { text ->
@@ -133,6 +133,31 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
                 failures += "$what: touch target ${touch.width.inDp()} x ${touch.height.inDp()} dp"
             }
             if (!tapReachesItsCallback()) failures += "$what: the tap does not reach the callback"
+        }
+        assertEquals("failures", emptyList<String>(), failures)
+    }
+
+    @Test
+    fun onAWidePhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(412.dp, listOf(1f))
+
+    @Test
+    fun onA360DpPhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(360.dp, listOf(1f, 1.15f, 1.3f, 1.5f))
+
+    @Test
+    fun onA320DpPhoneEveryLanguageKeepsItsWordsWhole() = assertWholeWords(320.dp, listOf(1f, 1.3f))
+
+    /** Whole words, and the label in its own role: it wraps between words and is never made smaller. */
+    private fun assertWholeWords(width: Dp, scales: List<Float>) {
+        showGate(width)
+        forEachCell(appLanguages(), scales) { cell ->
+            val what = "${width.value.toInt()} dp $cell"
+            val texts = gateTexts()
+            texts.forEach { text ->
+                node(hasText(text)).brokenWords(text).forEach { failures += "$what: a line breaks inside \"$it\"" }
+            }
+            val label = node(hasText(texts.last())).textLayout()
+            expect(what, "the label's size", expectedType.titleMedium.fontSize, label.layoutInput.style.fontSize)
+            Log.i(TAG, "$what: label ${label.lineCount} lines, up to ${label.layoutInput.constraints.maxWidth.toFloat().inDp()} dp")
         }
         assertEquals("failures", emptyList<String>(), failures)
     }
@@ -221,14 +246,6 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
         val bottom = title.top - BeamUi.space24.toPx()
         val left = gateBounds().center.x - size / 2
         return Rect(left, bottom - size, left + size, bottom)
-    }
-
-    /** Words of the title that a line end cuts in two. */
-    private fun SemanticsNode.brokenWords(text: String): List<String> {
-        val layout = textLayout()
-        return (0 until layout.lineCount - 1).map { layout.getLineEnd(it) }
-            .filterNot { text[it - 1].isWhitespace() || text[it].isWhitespace() }
-            .map { end -> text.substring(text.lastIndexOf(' ', end - 1) + 1).substringBefore(' ') }
     }
 
     private fun labelBounds(): Rect = node(hasText(gateTexts().last())).unclippedBounds()

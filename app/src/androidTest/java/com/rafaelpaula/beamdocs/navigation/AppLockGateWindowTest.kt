@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.rafaelpaula.beamdocs.R
 import com.rafaelpaula.beamdocs.applock.AppLockGate
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
@@ -44,7 +45,9 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.xmlpull.v1.XmlPullParser
 
 /**
  * The production [AppLockGate] in a window of a chosen size, text size, language, state and theme,
@@ -103,9 +106,13 @@ abstract class AppLockGateWindowTest {
         createConfigurationContext(Configuration(resources.configuration).apply { densityDpi = dpi })
     }
 
-    protected fun forEachCell(languages: List<String> = listOf("pl", "de"), check: (String) -> Unit) {
+    protected fun forEachCell(
+        languages: List<String> = listOf("pl", "de"),
+        scales: List<Float> = listOf(1f, 1.5f, 2f),
+        check: (String) -> Unit
+    ) {
         languages.forEach { language ->
-            listOf(1f, 1.5f, 2f).forEach { scale ->
+            scales.forEach { scale ->
                 AppLockGateMode.entries.forEach { state ->
                     composeRule.runOnIdle {
                         cell = ShellConfig(width = WIDTH, fontScale = scale, locale = Locale.forLanguageTag(language))
@@ -116,6 +123,25 @@ abstract class AppLockGateWindowTest {
                 }
             }
         }
+    }
+
+    /** Every language the app offers, from its own `locales_config`, so a new one is checked too. */
+    protected fun appLanguages(): List<String> {
+        val parser = composeRule.activity.resources.getXml(R.xml.locales_config)
+        val languages = generateSequence { parser.next() }.takeWhile { it != XmlPullParser.END_DOCUMENT }
+            .filter { it == XmlPullParser.START_TAG && parser.name == "locale" }
+            .map { parser.getAttributeValue("http://schemas.android.com/apk/res/android", "name") }
+            .toList()
+        assertTrue("languages of the app: $languages", "en" in languages && "nl" in languages)
+        return languages
+    }
+
+    /** Words that a line end cuts in two. */
+    protected fun SemanticsNode.brokenWords(text: String): List<String> {
+        val layout = textLayout()
+        return (0 until layout.lineCount - 1).map { layout.getLineEnd(it) }
+            .filterNot { text[it - 1].isWhitespace() || text[it].isWhitespace() }
+            .map { end -> text.substring(text.lastIndexOf(' ', end - 1) + 1).substringBefore(' ') }
     }
 
     /** Title, body and button label of the current cell, in the cell's language. */
