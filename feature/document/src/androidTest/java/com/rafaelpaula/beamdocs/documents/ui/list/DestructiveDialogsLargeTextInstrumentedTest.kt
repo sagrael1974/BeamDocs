@@ -166,7 +166,7 @@ class DestructiveDialogsLargeTextInstrumentedTest(private val languageTag: Strin
         composeRule.waitForIdle()
         val window = composeRule.onNode(isDialog()).fetchSemanticsNode()
         assertEquals("window width in dp", WIDTH_DP.toFloat(), window.size.width / resources.displayMetrics.density, 1f)
-        val scale = layoutOf(window.let { text(string(R.string.cancel)).fetchSemanticsNode() }).layoutInput.density.fontScale
+        val scale = layoutOf(text(string(R.string.cancel)).fetchSemanticsNode()).layoutInput.density.fontScale
         assertEquals("font scale", 2f, scale, 0.01f)
     }
 

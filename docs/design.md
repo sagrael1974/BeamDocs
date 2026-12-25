@@ -1198,8 +1198,9 @@ Invariants:
    `displaySmall`; the bento numerals still read the B `screen-title` style through
    `BeamType.screenTitle` (slice 2.2, picked by the design provided, Quiet
    Professional keeps `BeamScreenTitleStyle`); the selection count keeps
-   `BeamScreenTitleStyle`, and `BeamDialogFrame` keeps `BeamRadius.xl`
-   (20 dp) until the group 1 slice. The `BeamRadius` reads on the rendered Start
+   `BeamScreenTitleStyle`, and `BeamDialogFrame` reads
+   `MaterialTheme.shapes.extraLarge` (28 dp in B) since `okna-b-usun`
+   (2026-12-25; before it `BeamRadius.xl`, 20 dp). The `BeamRadius` reads on the rendered Start
    path were `md` and `lg` when 2.1 was planned (observed, not held by a source
    check), and those two are equal in both designs. Dokumenty and the nested list
    in B (S3-B1) keep today's layout except the Dokumenty ROOT header (both
@@ -1216,8 +1217,8 @@ Invariants:
    reflow row does for Dokumenty (`DocumentRemindersTitleMatrixInstrumentedTest`:
    one heading node, the 4 dp inset and no ellipsis, 8 locales x 360 / 412 dp x
    100 / 150 / 200 %). Nested-list and
-   selection titles stay `BeamScreenTitleStyle`, the selection count and
-   `BeamDialogFrame` keep their values, and the same two radii are equal in
+   selection titles stay `BeamScreenTitleStyle`, the selection count
+   keeps its value, `BeamDialogFrame` follows B as above, and the same two radii are equal in
    both designs.
 6. Inside Start, Dokumenty, Terminy and the nested list in B, primary-coloured text and links (and an icon that is part
    of a link) read `primary-label` through `BeamColors.current.primaryLabel`

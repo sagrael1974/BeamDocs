@@ -1638,6 +1638,10 @@ Current product decisions:
   inverse slab; a success and a failure share the look and the message says
   which. The "Scan/PDF ready to review" snackbars are gone: they announced a
   screen that was already showing and sat over Save and Discard.
+  Since 2026-12-25 (`okna-b-usun`) every dialog has the Redesign B frame, and
+  the destructive one a trash tile, an outlined Cancel, a filled confirm and a
+  message that scrolls when it is long. What each dialog asks and does is
+  unchanged; `BeamDocs_UI_System.md` owns the look.
   `SharedSurfaceOwnershipTest` pins the owners from parsed calls.
 
 ### Privacy, security and storage
