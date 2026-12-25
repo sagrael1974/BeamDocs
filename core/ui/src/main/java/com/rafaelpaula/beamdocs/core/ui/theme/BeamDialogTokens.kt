@@ -38,4 +38,12 @@ object BeamDialogTokens {
         get() = BeamColors.current.let { palette ->
             if (palette.isDark) palette.surfaceRaised else palette.surface
         }
+
+    /** The outline that carries Cancel. `outline` is too faint on the dark container (Rafael, 2026-12-25). */
+    val destructiveCancelOutline: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = BeamColors.current.let { palette ->
+            if (palette.isDark) palette.outlineStrong else palette.outline
+        }
 }

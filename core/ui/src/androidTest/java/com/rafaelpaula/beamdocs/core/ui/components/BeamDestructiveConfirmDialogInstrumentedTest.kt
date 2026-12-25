@@ -56,12 +56,12 @@ class BeamDestructiveConfirmDialogInstrumentedTest {
 
     private class Look(
         val mode: ThemeMode, val container: Int, val text: Int, val textSub: Int,
-        val error: Int, val onError: Int, val errorCont: Int, val outline: Int
+        val error: Int, val onError: Int, val errorCont: Int, val cancelOutline: Int
     )
 
     private val looks = listOf(
         Look(ThemeMode.LIGHT, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0xB3261E, 0xFFFFFF, 0xF9DEDC, 0xB4C0DE),
-        Look(ThemeMode.DARK, 0x1B2030, 0xE8EBF2, 0xA7AEC2, 0xF2B8B5, 0x410E0B, 0x8C1D18, 0x343B4D)
+        Look(ThemeMode.DARK, 0x1B2030, 0xE8EBF2, 0xA7AEC2, 0xF2B8B5, 0x410E0B, 0x8C1D18, 0x6B7489)
     )
 
     @Test
@@ -98,7 +98,7 @@ class BeamDestructiveConfirmDialogInstrumentedTest {
             assertEquals("${look.mode} confirm label", look.onError, style(CONFIRM).color)
 
             val cancel = button(cancelLabel).captureToImage().asAndroidBitmap()
-            assertNear("${look.mode} Cancel outline", look.outline, cancel.getPixel(cancel.width / 2, px(1f).toInt()) and RGB)
+            assertNear("${look.mode} Cancel outline", look.cancelOutline, cancel.getPixel(cancel.width / 2, px(1f).toInt()) and RGB)
             assertNear("${look.mode} Cancel fill", look.container, cancel.getPixel(cancel.width / 2, px(6f).toInt()) and RGB)
             val confirm = button(CONFIRM).captureToImage().asAndroidBitmap()
             assertNear("${look.mode} confirm fill", look.error, confirm.getPixel(confirm.width / 2, px(6f).toInt()) and RGB)

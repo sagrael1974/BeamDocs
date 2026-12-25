@@ -102,7 +102,7 @@ private fun DestructiveCancelButton(onClick: () -> Unit) {
         modifier = Modifier.heightIn(min = BeamDialogTokens.destructiveButtonMinHeight),
         shape = RoundedCornerShape(BeamRadius.pill),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.text),
-        border = BorderStroke(BeamDialogTokens.destructiveCancelBorder, palette.outline),
+        border = BorderStroke(BeamDialogTokens.destructiveCancelBorder, BeamDialogTokens.destructiveCancelOutline),
         contentPadding = PaddingValues(horizontal = BeamDialogTokens.destructiveCancelPadding)
     ) {
         DestructiveButtonLabel(stringResource(R.string.cancel))
