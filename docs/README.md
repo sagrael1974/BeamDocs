@@ -52,10 +52,10 @@ Route documentation updates to the smallest durable source of truth:
   written as `none`.
 - `docs/codex/GIT_WORKFLOW.md` - branches, commits, PRs, tags and stacked PRs.
 - `docs/codex/WORKER_BRIEF.md` - coordinator and workers (subagent by default): which
-  steps a slice gets by what it touches, brief fields,
-  acceptance criteria gate, Codex scope review, independent QA agent, slice
-  size, context cap, verification tiers, review before PR.
-- `docs/codex/AUTOPILOT.md` - scheduled coordinator runs: queue, state file,
+  steps a slice gets by what it changes, brief fields,
+  acceptance criteria gate, Codex scope review, look check, independent QA
+  agent, slice size, context cap, look evidence, review before PR.
+- `docs/codex/AUTOPILOT.md` - scheduled coordinator runs (paused 2026-12-25): queue, state file,
   stop points and push calls to Rafael.
 - `docs/codex/SCOPE_REVIEW_PROMPT.md` - the prompt `scripts/scope_review.py`
   sends to Codex for a scope-table review.
@@ -80,6 +80,7 @@ Open:
 - `docs/codex/WORK_ORDER_PLAN.md` - work order agreed with Rafael on
   2026-11-26: warm-up, Redesign B (tokens, then screens), page tools UI, ID/passport
   scan, PDF merge, Free/Pro and billing, release. Points to each topic's own plan.
+  Short: next steps and open items only.
 - `docs/codex/PAGE_TOOLS_PLAN.md` - persistent page rotation and page
   reorder of a saved document as a page layout in the document revision
   (`/Rotate` and page order, source untouched), then an optional CropBox
@@ -95,6 +96,9 @@ Open:
 
 Closed (history only):
 
+- `docs/codex/WORK_ORDER_HISTORY.md` - the work order plan as it stood on
+  2026-12-25: PRs, quoted decisions and full descriptions of the open items of
+  steps 0-2.
 - `docs/codex/LIST_ENTRY_MOTION_PLAN.md` - list arrival at rest, one crossfade
   for every page change, spinner fix. Closed 2026-10-22 (L0-L4 in #230,
   Settings sub-screens in #231).
