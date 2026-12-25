@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -122,18 +123,20 @@ fun ScannerAppTheme(
     val values = beamThemeValues(design, darkTheme)
     val background = values.colorScheme.background
     val view = LocalView.current
+    val iconRequests = remember { StatusBarIconRequests() }
+    val lightIcons = darkTheme || iconRequests.wantLightIcons
 
     // No status bar colour is written: `enableEdgeToEdge()` in MainActivity keeps the bar transparent
     // on every supported API, and each screen paints its own page under it (docs/design.md -> Theme
-    // switch (F4a)). Only the icon appearance follows the mode.
+    // switch (F4a)). Only the icon appearance follows the mode, or a page that asks for light icons.
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !lightIcons
         }
     }
 
-    CompositionLocalProvider(LocalBeamDesign provides design) {
+    CompositionLocalProvider(LocalBeamDesign provides design, LocalStatusBarIconRequests provides iconRequests) {
         MaterialTheme(
             colorScheme = values.colorScheme,
             typography = values.typography,

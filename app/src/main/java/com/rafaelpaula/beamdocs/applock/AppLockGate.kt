@@ -54,6 +54,7 @@ import com.rafaelpaula.beamdocs.core.ui.layout.wholeWordRoleIndex
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamLockGate
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.core.ui.theme.LightStatusBarIcons
 import com.rafaelpaula.beamdocs.navigation.ShellTheme
 import kotlin.math.PI
 import kotlin.math.cos
@@ -77,6 +78,7 @@ fun AppLockGate(
     onSetDeviceLockClick: () -> Unit
 ) {
     if (!isLocked) return
+    LightStatusBarIcons()
     ShellTheme {
         LockGateSurface(
             mode = mode,

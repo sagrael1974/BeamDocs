@@ -1076,6 +1076,9 @@ Invariants:
 - `ScannerAppTheme(themeMode, design = QuietProfessional, content)` applies that
   triple, provides `LocalBeamDesign`, paints the root background from the chosen
   scheme's `background` and sets the status bar icon appearance from the mode.
+  A page that is dark in both modes keeps the icons light while it is composed
+  by calling `LightStatusBarIcons()`; the theme stays the only writer, so a mode
+  change under that page cannot undo it (since 2026-12-25, the App Lock gate).
   It writes no status bar colour: the window keeps the colour it had.
   `FLAG_SECURE` is not touched here (`SecureWindowEffect` owns it).
 - Status bar (since 2026-12-01, `status-bar-transparent`): in `MainActivity`'s
@@ -1123,7 +1126,9 @@ background pixel and status bar icons per design and mode, and a status bar
 colour painted on the window before the first composition kept, with the system
 mode set on the composition (`BeamDesignThemeInstrumentedTest`, D1); no
 production Kotlin, Java or XML file writes the status bar colour, and
-`MainActivity` calls `enableEdgeToEdge()` (`StatusBarColorGuardTest`); the band
+`MainActivity` calls `enableEdgeToEdge()` (`StatusBarColorGuardTest`); light icons
+over the App Lock gate in both modes, back to the mode after it, also when the
+mode changed under it (`AppLockGateStatusBarIconsInstrumentedTest`); the band
 over Start in B on API 33 and 37 (device steps of `status-bar-transparent`, D2
 and D0); the default and explicit
 Quiet Professional values equal to the shipped constants (the same class); the
@@ -1496,6 +1501,7 @@ role: tonal parts are `primary-container` / `on-primary-container`, hairlines `o
 
 App Lock gate (2026-12-24, supersedes the C1 layout). Both states share an opaque navy background in light
 and dark. The gate uses the shell theme, the `lock-gate-*` colours and the sizes in `BeamLockGate`.
+The status bar icons are light over it in both modes (`LightStatusBarIcons()`).
 The column is centred horizontally, at most 412 dp wide, with 32 dp margins inside the safe drawing area.
 Below 360 dp or from font scale 1.3 the side margins drop to 24 dp. The title and body share the start edge.
 The gap between them is 12 dp. The single action spans the column 32 dp below the body, with a 56 dp
