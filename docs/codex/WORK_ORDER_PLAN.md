@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka | zrobione (#346, #347); trzy sprawdzenia na telefonie odłożone, sekcja 3 |
 | 1 | Redesign B — fundament; obrót stron R0–R4 bez interfejsu | zrobione (29.11) |
-| 2 | Redesign B — ekrany | w toku: zostały Wypełnij i podpisz, grupa 1, puste stany; wygląd blokady w PR #445 |
+| 2 | Redesign B — ekrany | w toku: zostały Wypełnij i podpisz, grupa 1, puste stany |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
@@ -30,15 +30,14 @@ Terminy obok kolejności:
 
 ### Krok 2 — Redesign B: ekrany
 
-**Zrobione:** Start i powłoka, Dokumenty (lista, hub, wnętrze folderu), Terminy, PostScan, Podgląd, Szukaj, Opcje z kopią zapasową i podstronami, ekran blokady C1 (#444). Nawigacja v2 (Start, Dokumenty, Terminy, Opcje) wdrożona.
+**Zrobione:** Start i powłoka, Dokumenty (lista, hub, wnętrze folderu), Terminy, PostScan, Podgląd, Szukaj, Opcje z kopią zapasową i podstronami, ekran blokady (#444, nowy wygląd #445, jasne ikony paska stanu). Nawigacja v2 (Start, Dokumenty, Terminy, Opcje) wdrożona.
 
 **Zostało:**
 
-1. **Ekran blokady po C1** — nowy wygląd w szkicu PR #445 (`codex/lock-screen-redesign`). Zastępuje planszę B-Blokada; Rafael zatwierdził nowe ostatnie zdanie C8, C1–C7 bez zmian. Ręczna kontrola C1 (Rafael, 24.12, D2, API 33, gesty): blokada po wyjściu i po przejściu do innej aplikacji, odblokowanie i anulowanie działają; odchylenia i różnice do decyzji są w sekcji 3.
-2. **Wypełnij i podpisz** w B.
-3. **Grupa 1:** okna i arkusze — wspólna ramka okien B i okno usuwania B-Usun (osobny slice, Rafael 15.12), Przenieś, Dodaj przypomnienie, „Więcej”.
-4. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
-5. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
+1. **Wypełnij i podpisz** w B.
+2. **Grupa 1:** okna i arkusze — wspólna ramka okien B i okno usuwania B-Usun (osobny slice, Rafael 15.12), Przenieś, Dodaj przypomnienie, „Więcej”.
+3. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
+4. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
 
 **Zasady tego kroku:**
 
@@ -142,7 +141,6 @@ Jedna linia na pozycję; pełny opis i dowody w `WORK_ORDER_HISTORY.md` pod nazw
 
 ### Błędy i ryzyka
 
-- Zegar i ikony paska stanu są w jasnym trybie prawie niewidoczne na granatowym ekranie blokady, potwierdzone przez Rafaela 24.12; właściciel `ScannerAppTheme`, osobny zakres (Opcje, C1 a).
 - Wybór motywu „Systemowy” po wymuszonym przeciwnym trybie zostawia stary wygląd do odtworzenia ekranu; zimny start w wymuszonym trybie może mignąć kolorem systemu (Opcje, M1 b).
 - Prośba o wybór folderu kopii wysłana tuż przed odtworzeniem ekranu ginie; śmierć procesu przy otwartym wyborze bez dowodu (Opcje, B2 a, b).
 - Utworzenie kopii odrzucone przez inną trwającą operację: okno zostaje puste, bez słowa (Opcje, B3 c).
@@ -165,7 +163,7 @@ Jedna linia na pozycję; pełny opis i dowody w `WORK_ORDER_HISTORY.md` pod nazw
 ### Decyzje Rafaela
 
 - Podgląd ostatnich aplikacji i powrót na tę samą kartę nie blokują aplikacji (blokada działa przy `ON_STOP`, `AppShellEffects.kt`), a karta pokazuje wtedy żywą treść mimo `FLAG_SECURE` i braku zgody na zrzuty. Zrzut jest zablokowany, a po wyjściu karta jest pusta. Zmierzone 24.12 tylko na D2 (API 33, gesty). Opisać jako zamierzone albo osobny zakres chroniony.
-- Różnice C1 bez planszy: ustawienie blokady, nieaktywny przycisk, rysunek kłódki (Opcje, C1 e, AC5).
+- Ekran blokady: nieaktywny przycisk (Rafael go jeszcze nie oceniał) i rysunek kłódki, pałąk przesunięty w prawo (Opcje, C1 e, g).
 - Własny kolor, ikona i kolejność folderów; jedna migracja i jedna zmiana kopii (S3-B3 i, D9).
 - Gwiazdka „Ważne” także w Oryginale (Podgląd, P4 a).
 - Czy przeniesienie danych między urządzeniami ma być wykluczone (`applock-no-device-lock` f).
