@@ -56,10 +56,11 @@ class SharedSurfaceOwnershipTest {
     fun `every dialog renders through the one frame`() {
         assertOwnerNames(
             DialogFrameOwner,
-            "color = BeamSurface.surfaceFloating",
-            "shape = RoundedCornerShape(BeamRadius.xl)",
+            "color = BeamDialogTokens.container",
+            "shape = MaterialTheme.shapes.extraLarge",
             "BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont"
         )
+        assertOwnerNames(DestructiveDialogOwner, "containerColor = palette.error,", "contentColor = palette.onError,")
         listOf(DialogOwner, DestructiveDialogOwner, UnsavedChangesDialogOwner).forEach { owner ->
             assertOwnerNames(owner, "BeamDialogFrame(")
         }

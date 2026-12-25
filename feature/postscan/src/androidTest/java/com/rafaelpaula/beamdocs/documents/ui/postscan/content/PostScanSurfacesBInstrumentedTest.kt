@@ -88,7 +88,7 @@ class PostScanSurfacesBInstrumentedTest {
     private lateinit var palette: BeamPalette
 
     @Test
-    fun sheetsAreSurfaceHighDialogsSurfaceRaisedAndTheirTextsReadBRoles() {
+    fun sheetsAreSurfaceHighDialogsTheDialogSurfaceAndTheirTextsReadBRoles() {
         val surface = mutableStateOf(Surface.Picker)
         host {
             when (surface.value) {
@@ -127,11 +127,11 @@ class PostScanSurfacesBInstrumentedTest {
 
             surface.value = Surface.CreateFolder
             composeRule.waitForIdle()
-            assertColor("$themeMode create-folder dialog", palette.surfaceRaised, backgroundOf(text(R.string.new_folder_title)))
+            assertColor("$themeMode create-folder dialog", dialogSurface(), backgroundOf(text(R.string.new_folder_title)))
 
             surface.value = Surface.Discard
             composeRule.waitForIdle()
-            assertColor("$themeMode discard dialog", palette.surfaceRaised, backgroundOf(text(R.string.post_scan_discard_title)))
+            assertColor("$themeMode discard dialog", dialogSurface(), backgroundOf(text(R.string.post_scan_discard_title)))
 
             surface.value = Surface.Recovery
             composeRule.waitForIdle()
@@ -373,6 +373,9 @@ class PostScanSurfacesBInstrumentedTest {
     private fun text(id: Int) = composeRule.onNodeWithText(string(id), useUnmergedTree = true)
 
     private fun string(id: Int) = composeRule.activity.getString(id)
+
+    /** White in light, the raised step in dark. */
+    private fun dialogSurface(): Color = if (palette.isDark) palette.surfaceRaised else palette.surface
 
     /** The colour most of a node's captured pixels have: the surface behind a short text or a text button. */
     private fun backgroundOf(node: SemanticsNodeInteraction): Color {

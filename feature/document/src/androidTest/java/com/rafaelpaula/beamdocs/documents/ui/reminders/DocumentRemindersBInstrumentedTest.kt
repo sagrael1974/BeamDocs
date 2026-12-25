@@ -69,11 +69,11 @@ class DocumentRemindersBInstrumentedTest {
     private class Look(
         val mode: ThemeMode,
         val page: Int, val surface: Int, val text: Int, val textSub: Int, val primary: Int, val onPrimary: Int,
-        val error: Int, val overdue: Int, val border: Int, val raised: Int
+        val error: Int, val overdue: Int, val border: Int, val raised: Int, val dialog: Int
     )
 
-    private val light = Look(ThemeMode.LIGHT, 0xF2F5FC, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0x1D4ED8, 0xFFFFFF, 0xB3261E, 0x4D3A00, 0xDBE2F2, 0xE6EBF5)
-    private val dark = Look(ThemeMode.DARK, 0x0C0F17, 0x151924, 0xE8EBF2, 0xA7AEC2, 0x3D6BF0, 0xFFFFFF, 0xF2B8B5, 0xFFB89C, 0x252B3A, 0x1B2030)
+    private val light = Look(ThemeMode.LIGHT, 0xF2F5FC, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0x1D4ED8, 0xFFFFFF, 0xB3261E, 0x4D3A00, 0xDBE2F2, 0xE6EBF5, 0xFFFFFF)
+    private val dark = Look(ThemeMode.DARK, 0x0C0F17, 0x151924, 0xE8EBF2, 0xA7AEC2, 0x3D6BF0, 0xFFFFFF, 0xF2B8B5, 0xFFB89C, 0x252B3A, 0x1B2030, 0x1B2030)
     private val looks = listOf(light, dark)
 
     private fun board(mode: ThemeMode = ThemeMode.LIGHT) {
@@ -256,7 +256,7 @@ class DocumentRemindersBInstrumentedTest {
     // ---- AC3 hosted surfaces -----------------------------------------------------------------
 
     @Test
-    fun ac3TheDeleteDialogIsTheRaisedSurfaceAndTheMenuHasTwoEntries() {
+    fun ac3TheDeleteDialogIsTheDialogSurfaceAndTheMenuHasTwoEntries() {
         board()
         looks.forEach { look ->
             inMode(look)
@@ -269,7 +269,7 @@ class DocumentRemindersBInstrumentedTest {
             composeRule.onNodeWithText(scene.string(R.string.reminder_delete)).performClick()
             scene.settle()
             val image = composeRule.onAllNodesWithText(scene.string(R.string.reminder_delete_title)).onFirst().captureToImage().asAndroidBitmap()
-            assertNear("${look.mode} dialog container", look.raised, image.getPixel(2, 2), 0)
+            assertNear("${look.mode} dialog container", look.dialog, image.getPixel(2, 2), 0)
             composeRule.onNodeWithText(scene.string(R.string.cancel)).performClick()
             scene.settle()
         }

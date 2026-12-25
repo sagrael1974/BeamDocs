@@ -45,8 +45,8 @@ import org.junit.runner.RunWith
  * `BeamScreenTheme(BeamScreen.Folders)` under a root theme in the Quiet Professional default
  * (S3-B1, AC3). One test per surface; each renders the real composable the tab shows and reads the
  * colour of its container just inside the top-left corner of a text it holds (pattern of
- * `ShellBInstrumentedTest`); the row menu is a popup window and is read by role (see its test). Sheets read `surface-high` and dialogs and the menu `surface-raised`;
- * both are the same literal in Redesign B (`#E6EBF5` light, `#1B2030` dark) and differ from Quiet
+ * `ShellBInstrumentedTest`); the row menu is a popup window and is read by role (see its test). Sheets read `surface-high` and the menu `surface-raised`,
+ * the same literal in Redesign B (`#E6EBF5` light, `#1B2030` dark); dialogs are white in light and `surface-raised` in dark. All differ from Quiet
  * Professional (`#E8EDF3`, `#27334A`), so a surface that fell back to the root theme would fail.
  * Emulator `BeamDocs_D1` only, synthetic content.
  */
@@ -106,19 +106,19 @@ class DocumentsDokumentyBHostedSurfacesInstrumentedTest {
     }
 
     @Test
-    fun theRenameFolderDialogIsRedesignB() = assertSurface("rename folder dialog", string(R.string.rename_folder_title)) {
+    fun theRenameFolderDialogIsRedesignB() = assertSurface("rename folder dialog", string(R.string.rename_folder_title), DIALOG_LIGHT) {
         RenameFolderDialog(currentName = FOLDER_NAME, onConfirm = {}, onDismiss = {})
     }
 
     @Test
-    fun theDeleteFolderDialogIsRedesignB() = assertSurface("delete folder dialog", string(R.string.delete_folder_title)) {
+    fun theDeleteFolderDialogIsRedesignB() = assertSurface("delete folder dialog", string(R.string.delete_folder_title), DIALOG_LIGHT) {
         DeleteFolderConfirmDialog(folderName = FOLDER_NAME, documentCount = 2, onConfirm = {}, onDismiss = {})
     }
 
     @Test
     fun theDeleteDocumentsDialogIsRedesignB() {
         val title = composeRule.activity.resources.getQuantityString(R.plurals.delete_documents_confirm_title, 1, 1)
-        assertSurface("delete documents dialog", title) {
+        assertSurface("delete documents dialog", title, DIALOG_LIGHT) {
             DeleteConfirmDialog(count = 1, onConfirm = {}, onDismiss = {})
         }
     }
@@ -154,13 +154,14 @@ class DocumentsDokumentyBHostedSurfacesInstrumentedTest {
     private fun assertSurface(
         label: String,
         text: String,
+        light: Color = B_LIGHT,
         content: @Composable () -> Unit
     ) {
         composeRule.setContent {
             ScannerAppTheme(themeMode = mode) { BeamScreenTheme(BeamScreen.Folders) { content() } }
         }
         composeRule.waitForIdle()
-        listOf(Triple(ThemeMode.LIGHT, B_LIGHT, QP_LIGHT), Triple(ThemeMode.DARK, B_DARK, QP_DARK)).forEach { (chosen, expected, quiet) ->
+        listOf(Triple(ThemeMode.LIGHT, light, QP_LIGHT), Triple(ThemeMode.DARK, B_DARK, QP_DARK)).forEach { (chosen, expected, quiet) ->
             composeRule.runOnIdle { mode = chosen }
             composeRule.waitForIdle()
             val image = composeRule.onAllNodesWithText(text).onFirst().captureToImage().asAndroidBitmap()
@@ -202,6 +203,7 @@ class DocumentsDokumentyBHostedSurfacesInstrumentedTest {
     private companion object {
         const val FOLDER_NAME = "Synthetic Alpha"
         val B_LIGHT = Color(0xFFE6EBF5)
+        val DIALOG_LIGHT = Color(0xFFFFFFFF)
         val B_DARK = Color(0xFF1B2030)
         val QP_LIGHT = Color(0xFFE8EDF3)
         val QP_DARK = Color(0xFF27334A)
