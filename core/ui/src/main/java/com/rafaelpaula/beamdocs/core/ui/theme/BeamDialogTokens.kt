@@ -15,6 +15,10 @@ object BeamDialogTokens {
     val paddingBottom = BeamUi.space20
     val blockGap = BeamUi.space12
 
+    /** From the header (the destructive tile) to the title, and from the body to the buttons. */
+    val headerGap = BeamUi.space16
+    val buttonsGap = BeamUi.space20
+
     val destructiveTile = 52.dp
     val destructiveTileRadius = 18.dp
     val destructiveTileIcon = 26.dp

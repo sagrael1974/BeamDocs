@@ -106,7 +106,7 @@ internal fun BeamDialogFrame(
             ) {
                 header?.let { draw ->
                     draw()
-                    Spacer(Modifier.height(BeamDialogTokens.blockGap))
+                    Spacer(Modifier.height(BeamDialogTokens.headerGap))
                 }
                 BeamDialogTitle(title)
                 // The body may shrink so the buttons stay on screen in a short
@@ -120,7 +120,7 @@ internal fun BeamDialogFrame(
                     message?.let { text -> BeamDialogMessage(text) }
                     content?.invoke(this)
                 }
-                Spacer(Modifier.height(BeamDialogTokens.blockGap))
+                Spacer(Modifier.height(BeamDialogTokens.buttonsGap))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(buttonGap, Alignment.End),
