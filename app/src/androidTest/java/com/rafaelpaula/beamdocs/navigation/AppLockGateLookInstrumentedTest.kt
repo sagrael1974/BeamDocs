@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -26,8 +28,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.security.AppLockGateMode
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamLockGate
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import java.util.Locale
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -42,6 +44,54 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
+
+    @Test
+    fun onlyTheTitleIsAHeadingAndTheGateKeepsItsThreeTexts() {
+        showGate()
+        forEachCell(scales = listOf(1f)) {
+            val texts = composeRule.onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true
+            ).fetchSemanticsNodes()
+            assertEquals(gateTexts(), texts.flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } })
+            val heading = node(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            assertEquals(texts.first().id, heading.id)
+            assertEquals(2, composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun theSealFirstAppearsAt48DpOfFreeHeight() {
+        showGate(dpi = 320)
+        forEachCell(listOf("pl"), listOf(1f)) {
+            composeRule.runOnIdle { heightOverride = null }
+            composeRule.waitForIdle()
+            val title = gateTexts().first()
+            val fixed = HEIGHT - (node(hasText(title)).unclippedBounds().top / 2f - 64f).dp
+            for (free in listOf(47, 48)) {
+                composeRule.runOnIdle { heightOverride = fixed + free.dp }
+                composeRule.waitForIdle()
+                val pixels = capture()
+                val x = pixels.width / 2
+                val ink = (64 until 64 + free * 2).any { y ->
+                    (x - free until x + free).any { col -> pixels[col, y] != pixels[2, 2] }
+                }
+                assertEquals("$mode at $free dp", free >= 48, ink)
+            }
+        }
+    }
+
+    @Test
+    fun measureDutchSetupAtRest() {
+        showGate()
+        forEachCell(listOf("nl"), listOf(2f)) {
+            if (mode == AppLockGateMode.DeviceLockRequired) {
+                val button = buttonNode().unclippedBounds()
+                Log.i(TAG, "NL 360x640 200% button=${button.top.inDp()}..${button.bottom.inDp()} dp, " +
+                    "whole=${gateBounds().holds(button)}")
+            }
+        }
+    }
+
 
     private val failures = mutableListOf<String>()
 
@@ -59,17 +109,15 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             expect(what, "the background", expectedColors.lockGateBackground, background)
 
             val (title, body) = gateTexts().take(2).map { node(hasText(it)).unclippedBounds() }
-            val tile = tileAbove(title)
-            val fill = top.at(Offset(tile.center.x, tile.top + 8.dp.toPx()))
-            expect(what, "the tile", expectedColors.lockGateTile, fill)
-            expect(what, "the tile's rounded corner", background, top.at(tile.topLeft + Offset(2f, 2f)))
-            val icon = Rect(tile.center, BeamLockGate.tileIcon.toPx() / 2)
-            if (!top.holdsColor(icon, expectedColors.lockGateIcon)) failures += "$what: the lock icon is not in its role"
             val contrasts = mutableListOf(
                 Contrast("title", top.strongestContrast(title, background.luminance()), 4.5f),
-                Contrast("body", top.strongestContrast(body, background.luminance()), 4.5f),
-                Contrast("lock icon on its tile", top.strongestContrast(icon, fill.luminance()), 3f)
+                Contrast("body", top.strongestContrast(body, background.luminance()), 4.5f)
             )
+            if (what.contains("x1.0")) {
+                val icon = Rect(Offset(gateBounds().center.x, title.top / 2), 32.dp.toPx())
+                if (!top.holdsColor(icon, expectedColors.lockGateIcon)) failures += "$what: missing lock"
+                contrasts += Contrast("lock", top.strongestContrast(icon, background.luminance()), 3f)
+            }
 
             dragToButton()
             val bottom = capture()
@@ -103,9 +151,13 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
                     failures += "$what: $name leaves the column"
                 }
             }
-            val bodyWidth = node(hasText(texts[1])).size.width
-            if (what.contains("x1.0") && bodyWidth > BeamLockGate.bodyMaxWidth.toPx() + 1f) {
-                failures += "$what: the body is ${bodyWidth.toFloat().inDp()} dp wide"
+            texts.take(2).forEach {
+                val bounds = node(hasText(it)).unclippedBounds()
+                val layout = node(hasText(it)).textLayout()
+                if ((0 until layout.lineCount).any { line ->
+                        abs(bounds.left + layout.getLineLeft(line) - column.left) > 1f
+                    }
+                ) failures += "$what: text is not start aligned"
             }
             val title = node(hasText(texts.first()))
             title.brokenWords(texts.first()).forEach { failures += "$what: the title breaks inside \"$it\"" }
@@ -119,6 +171,12 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             dragToButton()
             val button = buttonNode()
             val drawn = button.unclippedBounds()
+            if (abs(drawn.left - column.left) > 1f || abs(drawn.right - column.right) > 1f) {
+                failures += "$what: the button does not span the text column"
+            }
+            if (what.contains("x1.0") && (!atRest || gateBounds().bottom - drawn.bottom > 40.dp.toPx())) {
+                failures += "$what: the action is not near the bottom at rest"
+            }
             val touch = button.touchBoundsInRoot
             Log.i(
                 TAG,
@@ -197,16 +255,17 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
         forEachThemeAndCell { what ->
             val style = node(hasText(gateTexts().first())).textLayout().layoutInput.style
             val role = expectedType.run {
-                listOf(displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge)
+                listOf(displayMedium, displaySmall, headlineLarge, headlineMedium, headlineSmall, titleLarge)
             }.firstOrNull { it.fontSize == style.fontSize && it.lineHeight == style.lineHeight }
             Log.i(TAG, "$what: title ${style.fontSize} / ${style.lineHeight}, ${style.fontWeight}")
-            expect(what, "the title's family", expectedType.displaySmall.fontFamily, style.fontFamily)
+            // Bricolage sets the optical size on each role's own font family.
+            expect(what, "the title's family", role?.fontFamily, style.fontFamily)
             expect(what, "the title's weight", role?.fontWeight, style.fontWeight)
             if (what.contains("x1.0")) {
-                expect(what, "the title", listOf(30.sp, 36.sp, FontWeight(800)), style.run { listOf(fontSize, lineHeight, fontWeight) })
+                expect(what, "the title", listOf(34.sp, 40.sp, FontWeight(800)), style.run { listOf(fontSize, lineHeight, fontWeight) })
             }
         }
-        assertNotEquals("the title family is not the body's", expectedType.bodyLarge.fontFamily, expectedType.displaySmall.fontFamily)
+        assertNotEquals("the title family is not the body's", expectedType.bodyLarge.fontFamily, expectedType.displayMedium.fontFamily)
         assertEquals("failures", emptyList<String>(), failures)
     }
 
@@ -240,14 +299,14 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             forEachCell { check("$drawn $it") }
         }
 
-    /** What the gate shows of its content: the window without the 24 dp above and below. */
+    /** Require at least 24 dp clearance from both edges when content is brought into view. */
     private fun viewport(): Rect = gateBounds().let {
         Rect(it.left, it.top + 24.dp.toPx(), it.right, it.bottom - 24.dp.toPx())
     }
 
     /** Drags only when the part is not whole in the window, so a gate that fits is left alone. */
     private fun dragToTop() {
-        if (tileAbove(node(hasText(gateTexts().first())).unclippedBounds()).top >= viewport().top - 1f) return
+        if (node(hasText(gateTexts().first())).unclippedBounds().top >= viewport().top - 1f) return
         composeRule.onNodeWithTag(GATE).performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.85f) }
         composeRule.waitForIdle()
     }
@@ -267,14 +326,6 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             AppLockGateMode.DeviceLockRequired -> before.copy(second = before.second + 1)
         }
         return unlockClicks to setDeviceLockClicks == expected
-    }
-
-    /** The tile has no semantics (it is decorative): centred, one gap above the title. */
-    private fun tileAbove(title: Rect): Rect {
-        val size = BeamLockGate.tile.toPx()
-        val bottom = title.top - BeamUi.space24.toPx()
-        val left = gateBounds().center.x - size / 2
-        return Rect(left, bottom - size, left + size, bottom)
     }
 
     private fun labelBounds(): Rect = node(hasText(gateTexts().last())).unclippedBounds()

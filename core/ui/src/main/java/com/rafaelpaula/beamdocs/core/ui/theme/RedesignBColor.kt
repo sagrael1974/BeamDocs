@@ -106,7 +106,7 @@ internal object RedesignBColor {
         "lock-gate-icon"                to 0xFFD6E2FF,
         "lock-gate-title"               to 0xFFFFFFFF,
         "lock-gate-body"                to 0xFFC9D4F2,
-        "lock-gate-button-container"    to 0xFF4F8BFF,
+        "lock-gate-button-container"    to 0xFFD6E2FF,
         "lock-gate-button-content"      to 0xFF0B1640,
         "lock-gate-disabled-content"    to 0xFF8A93AD,
     )
@@ -202,7 +202,7 @@ internal object RedesignBColor {
         "lock-gate-icon"                to 0xFFD6E2FF,
         "lock-gate-title"               to 0xFFFFFFFF,
         "lock-gate-body"                to 0xFFC9D4F2,
-        "lock-gate-button-container"    to 0xFF4F8BFF,
+        "lock-gate-button-container"    to 0xFFD6E2FF,
         "lock-gate-button-content"      to 0xFF0B1640,
         "lock-gate-disabled-content"    to 0xFF8A93AD,
     )

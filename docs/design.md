@@ -378,7 +378,7 @@ redesignB:
       lock-gate-icon: "#D6E2FF"  # board (opcje-b C1)
       lock-gate-title: "#FFFFFF"  # derived (opcje-b C1)
       lock-gate-body: "#C9D4F2"  # board (opcje-b C1)
-      lock-gate-button-container: "#4F8BFF"  # board (opcje-b C1)
+      lock-gate-button-container: "#D6E2FF"  # lock gate, 2026-12-24
       lock-gate-button-content: "#0B1640"  # derived (opcje-b C1)
       lock-gate-disabled-content: "#8A93AD"  # derived (opcje-b C1)
     dark:
@@ -487,7 +487,7 @@ redesignB:
       lock-gate-icon: "#D6E2FF"  # board (opcje-b C1)
       lock-gate-title: "#FFFFFF"  # derived (opcje-b C1)
       lock-gate-body: "#C9D4F2"  # board (opcje-b C1)
-      lock-gate-button-container: "#4F8BFF"  # board (opcje-b C1)
+      lock-gate-button-container: "#D6E2FF"  # lock gate, 2026-12-24
       lock-gate-button-content: "#0B1640"  # derived (opcje-b C1)
       lock-gate-disabled-content: "#8A93AD"  # derived (opcje-b C1)
   folders:
@@ -1031,7 +1031,7 @@ Professional value, or is not a colour:
 | `lastScanTileContainer`, `lastScanTileContent` | `last-scan-tile-container`, `last-scan-tile-content` (slice 2.2; Quiet Professional reads its `primary` and `on-primary`) |
 | `selectionBarContent` | `selection-bar-content` (slice 2.3b, the selection bar's icons and labels on the `bottom-nav-container` pill; Quiet Professional reads its `text`) |
 | `privacyHeroContainer`, `privacyHeroTile`, `privacyHeroTitle`, `privacyHeroBody` | `privacy-hero-container`, `privacy-hero-tile`, `privacy-hero-title`, `privacy-hero-body` (Options in B, P3, 2026-12-22: the hero card of the privacy screen; navy in light, a tonal container in dark; the light body is the light `primary-container` value; the shield on the tile is `onPrimaryCont`; Quiet Professional reads its selected container pair and `surface`) |
-| `lockGate*` (`Background`, `Tile`, `Icon`, `Title`, `Body`, `ButtonContainer`, `ButtonContent`, `DisabledContent`) | the `lock-gate-*` key of the same name (Options in B, C1, 2026-12-23: the App Lock gate, one navy look with the same value in light and dark, which `RedesignBPaletteContractTest` holds; `Icon` is the lock on the tile; a disabled button is `DisabledContent` on `Tile`; Quiet Professional reads its page, card, text and primary roles) |
+| `lockGate*` (`Background`, `Tile`, `Icon`, `Title`, `Body`, `ButtonContainer`, `ButtonContent`, `DisabledContent`) | Each field reads its corresponding `lock-gate-*` role. `RedesignBPaletteContractTest` checks parity across themes. The lock uses `Icon` on `Background`. The engraving uses `Icon` and `Tile`. A disabled button uses `DisabledContent` on `Tile`. |
 | `folderChipContainer`, `folderChipContent` | `folders` "bez-folderu" container and ink |
 | alias | `tertiary*` = `secondary*`; `textTertiary` = `textMuted`; `pressedSurface` = `surfaceHigh`; `danger`, `dangerCont`, `actionDestructiveContainer`, `badgeErrorContainer`, `badgeErrorContent` = the error family; `actionDefaultContainer` = `surfaceMuted`; `actionEmphasizedContainer` = `primaryCont`; `documentPillContainer` = `surfaceLow`; `documentPillBorder`, `bottomNavBorder` = `borderSoft`, `divider`; `badgePendingContent` = `textSub`; `badgeSuccess*` = the success container family; `badgeProcessing*` = the secondary container family; `smartSuggestionBorder` = `outline` |
 | `kept` (Quiet Professional value) | `previewOverlay`, `onPreviewOverlay` (chrome over a rendered PDF), `documentThumbnailBorder`, `thumbnailBrightness` (document paper dimming; the paper tone `document-paper` is a named role for the screen slices, read through the door `BeamDocumentPaper` by the PostScan preview since postscan-b P3) |
@@ -1494,23 +1494,21 @@ disc 40, status row inset 4 past the card padding, content gap 14, button side p
 role: tonal parts are `primary-container` / `on-primary-container`, hairlines `outline`, the destructive button
 `error`.
 
-App Lock gate (Options in B, C1, 2026-12-23): one navy look, the same in light and dark and in both states of the
-gate (`Odblokuj`, `Ustaw blokadę ekranu`). Colours are the `lock-gate-*` roles, sizes `BeamLockGate`. One centred
-column that scrolls when the window is too low: a 96 tile (`extraLarge`, 28) with the lock icon at 44; 24 below the
-title; 16 below the body, `body-large` (16 / 24), at most 300 wide; 32 below the button, a pill as wide as its content and never wider
-than the column, min height 56, lock icon 20, gap 10, label `title-medium` (16 / 22 / 700), which wraps and is never
-cut. The gate's side padding is 32 and the button's inner one 36. The gate is compact when it is narrower
-than 360 or from font scale 1.3 at any width: then its side padding is 24, the button's inner one 16 and the body takes the
-whole column, so that long words stay whole; the icon stays. Title, body and label follow the whole-word rule of the
-subpage bar (coordinator's decision of 2026-12-24 from Rafael's folder-name rule): each takes the largest of its roles in
-which every word fits one line of the width it really has, and only when a word fits none may it break in the last one.
-The title's roles are `displaySmall` (30 / 36), `headlineLarge`, `headlineMedium`, `headlineSmall` and `titleLarge`; the
-body's `bodyLarge` (16 / 24) and `bodyMedium` (15 / 22); the label's `titleMedium` (16 / 22), `labelLarge` (14 / 20) and
-`labelMedium` (13 / 18), all at weight 700. At 360 and wider at text 1.0 body and label are in their first role. No
-text has a line limit. Known limit, measured on API 33 and the same before C1: the longest label, the Dutch
-`Schermvergrendeling instellen`, breaks inside its first word at 320 at font scales 1.8 and 2.0. A
-disabled `Odblokuj` (the system prompt is open) is `lock-gate-disabled-content` on `lock-gate-tile`. No new type style.
-The gate writes nothing to the window, so the status bar icons keep the theme's appearance (dark icons in light mode).
+App Lock gate (2026-12-24, supersedes the C1 layout). Both states share an opaque navy background in light
+and dark. The gate uses the shell theme, the `lock-gate-*` colours and the sizes in `BeamLockGate`.
+The column is centred horizontally, at most 412 dp wide, with 32 dp margins inside the safe drawing area.
+Below 360 dp or from font scale 1.3 the side margins drop to 24 dp. The title and body share the start edge.
+The gap between them is 12 dp. The single action spans the column 32 dp below the body, with a 56 dp
+minimum height, `large` corners and 16 dp horizontal padding. Its centred label can wrap.
+While the Android prompt is open the disabled action uses `lock-gate-disabled-content` on `lock-gate-tile`.
+
+The lock sits inside a static guilloche above the title. This decorative mark uses only the space remaining
+above the text and action, up to 248 dp. Below 48 dp it disappears. The column scrolls if needed.
+Title, body and label use the largest role that keeps each word whole in the available width.
+Only a word too wide for the last role may break. No text has a line limit.
+The title starts at `displayMedium` (34 / 40), followed by `displaySmall`, `headlineLarge`, `headlineMedium`,
+`headlineSmall` and `titleLarge`. Body roles are `bodyLarge` and `bodyMedium`. The label uses `titleMedium`,
+`labelLarge` and `labelMedium`, all at weight 700. The gate leaves the window's system bar appearance unchanged.
 
 Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, build approved with Q-c1, P8, P9, P12, P13):
 the lists scoped to one folder (`isScopedToOneFolder`) draw the hero as the first list item and the

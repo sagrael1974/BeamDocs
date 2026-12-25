@@ -1624,8 +1624,8 @@ ordered element payloads, original/current PDFs and thumbnails.
       of setup screens. No log line and no permission belongs to this path;
       the only device state read is whether there is a secure lock.
     - C8, low window: when the window is too low for the gate's content, the
-      content scrolls, so the button stays reachable in both states. Content
-      that fits stays centred.
+      content scrolls, so the button stays reachable in both states. When the
+      content fits, the action sits near the bottom of the safe drawing area.
   - **Measured, not guaranteed by Android:**
     - (observed) API 33 emulator without a device lock:
       `ACTION_SET_NEW_PASSWORD` opens the screen-lock choice,
