@@ -10,6 +10,9 @@
 #   Privacy_Policy.md - PrivacyBaselineConfigTest reads it.
 #   AGENTS.md, docs/codex/PROTECTED_DECISION_REGISTRY.md
 #                     - ProtectedDecisionRegistryTest reads them.
+#   docs/design.md, docs/design.html
+#                     - the RedesignB*SyncTest classes and BeamScreenRegistryTest
+#                       in :core:ui read them.
 #   */src/*           - source sets, whatever the extension.
 # A new test that reads a documentation file must add it to that list.
 set -u
@@ -37,7 +40,8 @@ fi
 
 while IFS= read -r path; do
   case "$path" in
-    Privacy_Policy.md | AGENTS.md | docs/codex/PROTECTED_DECISION_REGISTRY.md | */src/*)
+    Privacy_Policy.md | AGENTS.md | docs/codex/PROTECTED_DECISION_REGISTRY.md | \
+      docs/design.md | docs/design.html | */src/*)
       echo "full run: $path is read by the build or tests" >&2
       echo false
       exit 0
