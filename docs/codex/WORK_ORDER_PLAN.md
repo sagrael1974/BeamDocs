@@ -35,7 +35,7 @@ Terminy obok kolejności:
 **Zostało:**
 
 1. **Wypełnij i podpisz** w B.
-2. **Grupa 1:** okna i arkusze — wspólna ramka okien B i okno usuwania B-Usun (osobny slice, Rafael 15.12), Przenieś, Dodaj przypomnienie, „Więcej”.
+2. **Grupa 1:** okna i arkusze. Zrobione: wspólna ramka okien B i okno usuwania B-Usun (#448). Zostało: okna neutralne (przyciski, ikony, wspólne pole tekstowe z wierszem błędu), Przenieś, Dodaj przypomnienie, „Więcej”. Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
 3. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
 4. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
 
@@ -162,6 +162,7 @@ Jedna linia na pozycję; pełny opis i dowody w `WORK_ORDER_HISTORY.md` pod nazw
 
 ### Decyzje Rafaela
 
+- Ekran „nie znaleziono pliku” usuwa osierocony wpis bez pytania o potwierdzenie (`DetailEmptyStates.kt:50`): czy ma pytać.
 - Podgląd ostatnich aplikacji i powrót na tę samą kartę nie blokują aplikacji (blokada działa przy `ON_STOP`, `AppShellEffects.kt`), a karta pokazuje wtedy żywą treść mimo `FLAG_SECURE` i braku zgody na zrzuty. Zrzut jest zablokowany, a po wyjściu karta jest pusta. Zmierzone 24.12 tylko na D2 (API 33, gesty). Opisać jako zamierzone albo osobny zakres chroniony.
 - Ekran blokady: nieaktywny przycisk (Rafael go jeszcze nie oceniał) i rysunek kłódki, pałąk przesunięty w prawo (Opcje, C1 e, g).
 - Własny kolor, ikona i kolejność folderów; jedna migracja i jedna zmiana kopii (S3-B3 i, D9).
@@ -197,6 +198,7 @@ Jedna linia na pozycję; pełny opis i dowody w `WORK_ORDER_HISTORY.md` pod nazw
 ### Testy i sprzątanie
 
 - Testy urządzeniowe czerwone już na `main` albo niestabilne: `DocumentsDokumentyBInstrumentedTest`, `DocumentsListPageMotionInstrumentedTest`, `DetailRouteHostInstrumentedTest` (4), `SearchFieldNestedBInstrumentedTest`, `InlineSearchFieldInstrumentedTest`, `DocumentsStartBInstrumentedTest` (przy 200%), `SearchFocusReturnInstrumentedTest`, `FolderPickerSheetInstrumentedTest`, `DetailEditorImeScreenSizeInstrumentedTest`, `ScanFlowCoversBInstrumentedTest`, `PostScanSurfacesBInstrumentedTest`, `DetailReturnOnceInstrumentedTest`. Naprawić albo usunąć jednym slice'em, bo każdy worker bada je od nowa.
+- `DetailMoreGroupsInstrumentedTest`: 8 z 12 przypadków czerwonych na D2 także na `main` (eb0f8628); `Espresso.pressBack()` nie znajduje okna z fokusem, przyczyna nieustalona. Do naprawy: to jedyny test pytania o usunięcie w Podglądzie.
 - Brakujące testy: czytnik folderu kopii z fałszywym dostawcą (Opcje, B1 a), `SecureWindowForRoute` (Szukaj, P5 e), lista ekranów ustawiania blokady (`applock-no-device-lock` b), Wstecz podczas skanu lub importu (S4b a).
 - Martwy kod: stan szybkiego filtra i trasa `RECENT` (S3-B3 xv, xxvii), `HomeFolderRow.kt` (S3-B3 v), `SettingsClick` (S4b d), własny host snackbara Terminów (Terminy a), nieaktualne komentarze i nagłówki (S3-B3 xii, xxvi, xxxi; Opcje, B4 a).
 - Podwójne reguły: porównanie zapytania w „Brak wyników” (Szukaj, P2 e), pomiar najszerszego słowa w `BulkActionBar.kt` (Opcje, P3 c), malowanie pigułki (Podgląd, P1–P3 a), pomocnik plakietki folderu (S3-B3 vi).

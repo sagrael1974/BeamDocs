@@ -31,7 +31,7 @@ import org.junit.runner.RunWith
  * naming sheets (opened from the real root screen), the screenshot consent dialog, both backup
  * password dialogs, the PDF import sheet, the signature source sheet and the delete-signature
  * dialog (rendered directly), in light and dark. Measured: the container (sheet `surface-high`,
- * dialog `surface-raised`, both `#E6EBF5` / `#1B2030`), the title text and one action label,
+ * `#E6EBF5` / `#1B2030`; dialog white / `surface-raised` `#1B2030`), the title text and one action label,
  * each in the overlay's own window. `DrawSignatureDialog` is `SettingsThemeDrawSignatureInstrumentedTest`
  * in `:app`. Synthetic state only; popup windows read the device locale, so the scene stays on it.
  */
@@ -41,14 +41,14 @@ class SettingsOverlaysBInstrumentedTest {
 
     private val scene = SettingsBScene(composeRule)
 
-    private class Look(val mode: ThemeMode, val container: Int, val text: Int, val labels: Set<Int>)
+    private class Look(val mode: ThemeMode, val container: Int, val dialog: Int, val text: Int, val labels: Set<Int>)
 
-    // Labels allowed on an action: on-surface, text-sub, text-muted, text-disabled (a confirm waiting for a password), primary-label, on-primary, error text.
-    private val light = Look(ThemeMode.LIGHT, 0xE6EBF5, 0x0B1530, setOf(0x0B1530, 0x3E4A66, 0x556080, 0x8A93AD, 0x1D4ED8, 0xFFFFFF, 0xB3261E))
-    private val dark = Look(ThemeMode.DARK, 0x1B2030, 0xE8EBF2, setOf(0xE8EBF2, 0xA7AEC2, 0x8F97AD, 0x626A80, 0x9DB8FF, 0xFFFFFF, 0xF2B8B5))
+    // Labels allowed on an action: on-surface, text-sub, text-muted, text-disabled (a confirm waiting for a password), primary-label, on-primary, error text, on-error.
+    private val light = Look(ThemeMode.LIGHT, 0xE6EBF5, 0xFFFFFF, 0x0B1530, setOf(0x0B1530, 0x3E4A66, 0x556080, 0x8A93AD, 0x1D4ED8, 0xFFFFFF, 0xB3261E))
+    private val dark = Look(ThemeMode.DARK, 0x1B2030, 0x1B2030, 0xE8EBF2, setOf(0xE8EBF2, 0xA7AEC2, 0x8F97AD, 0x626A80, 0x9DB8FF, 0xFFFFFF, 0xF2B8B5, 0x410E0B))
     private val looks = listOf(light, dark)
 
-    private fun check(name: String, title: Int, label: Int, open: () -> Unit = {}, containerProbe: Boolean = true, content: @Composable () -> Unit) {
+    private fun check(name: String, title: Int, label: Int, open: () -> Unit = {}, containerProbe: Boolean = true, dialog: Boolean = false, content: @Composable () -> Unit) {
         scene.show(content)
         open()
         composeRule.waitForIdle()
@@ -64,7 +64,7 @@ class SettingsOverlaysBInstrumentedTest {
                     val frame = composeRule.onNode(isDialog()).captureToImage().asAndroidBitmap()
                     frame.getPixel(3, frame.height / 2)
                 } and 0xFFFFFF
-                assertNear("$name ${look.mode} container", look.container, container)
+                assertNear("$name ${look.mode} container", if (dialog) look.dialog else look.container, container)
             }
             assertTrue("$name ${look.mode} title ${"%06X".format(scene.textColor(titleText, last = true))}", scene.textColor(titleText, last = true) == look.text)
             val labelColor = scene.textColor(scene.string(label), last = true)
@@ -84,12 +84,12 @@ class SettingsOverlaysBInstrumentedTest {
 
     @Test
     fun backupCreatePasswordDialog() = check(
-        "backup create dialog", R.string.encrypted_backup_password_title, R.string.encrypted_backup_create_action
+        "backup create dialog", R.string.encrypted_backup_password_title, R.string.encrypted_backup_create_action, dialog = true
     ) { EncryptedBackupCreateDialog(hasSavedSignature = true, isRunning = false, onConfirm = { _, _ -> }, onDismiss = {}) }
 
     @Test
     fun backupRestorePasswordDialog() = check(
-        "backup restore dialog", R.string.encrypted_restore_password_title, R.string.encrypted_restore_action
+        "backup restore dialog", R.string.encrypted_restore_password_title, R.string.encrypted_restore_action, dialog = true
     ) { EncryptedBackupRestoreDialog(isRunning = false, isPasswordWrong = false, onConfirm = {}, onDismiss = {}) }
 
     @Test
@@ -103,12 +103,12 @@ class SettingsOverlaysBInstrumentedTest {
     }
 
     @Test
-    fun screenshotConsentDialog() = check("screenshot consent dialog", R.string.screenshots_allowed_dialog_title, R.string.screenshots_allowed_dialog_confirm) {
+    fun screenshotConsentDialog() = check("screenshot consent dialog", R.string.screenshots_allowed_dialog_title, R.string.screenshots_allowed_dialog_confirm, dialog = true) {
         ScreenshotPermissionConsentDialog(onConfirm = {}, onDismiss = {})
     }
 
     @Test
-    fun deleteSignatureDialog() = check("delete dialog", R.string.settings_delete_signature_confirm_title, R.string.delete) {
+    fun deleteSignatureDialog() = check("delete dialog", R.string.settings_delete_signature_confirm_title, R.string.delete, dialog = true) {
         DeleteSignatureConfirmationDialog(onConfirm = {}, onDismiss = {})
     }
 

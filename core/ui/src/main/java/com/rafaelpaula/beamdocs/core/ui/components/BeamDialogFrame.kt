@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.core.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,7 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -30,11 +33,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.layout.wholeWordRoleIndex
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDialogTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
@@ -54,6 +62,8 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * Dismissal stays with the window: Back and a tap outside the surface both call
  * [onDismissRequest], so a caller that must not be dismissed while it works
  * guards inside that lambda, as it did before.
+ *
+ * [header] is drawn above the title, start aligned. [buttonGap] is the space between the buttons.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -62,6 +72,8 @@ internal fun BeamDialogFrame(
     message: String?,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
+    buttonGap: Dp = BeamUi.space8,
     buttons: @Composable FlowRowScope.() -> Unit,
     content: (@Composable ColumnScope.() -> Unit)? = null
 ) {
@@ -76,46 +88,70 @@ internal fun BeamDialogFrame(
                 .widthIn(max = BeamUi.dialogMaxWidth)
                 .padding(horizontal = BeamUi.space24)
                 .semantics { paneTitle = title },
-            shape = RoundedCornerShape(BeamRadius.xl),
-            color = BeamSurface.surfaceFloating,
+            shape = MaterialTheme.shapes.extraLarge,
+            color = BeamDialogTokens.container,
             contentColor = palette.text,
             tonalElevation = BeamElevation.none,
             shadowElevation = BeamElevation.modal,
-            border = BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle)
+            // White stands out on the dimmed screen by itself; the dark step keeps its hairline.
+            border = if (palette.isDark) BorderStroke(BeamUi.borderHairline, BeamSurface.borderSubtle) else null
         ) {
             Column(
                 modifier = Modifier.padding(
-                    horizontal = BeamUi.space24,
-                    vertical = BeamUi.space20
+                    start = BeamDialogTokens.paddingHorizontal,
+                    top = BeamDialogTokens.paddingTop,
+                    end = BeamDialogTokens.paddingHorizontal,
+                    bottom = BeamDialogTokens.paddingBottom
                 )
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                header?.let { draw ->
+                    draw()
+                    Spacer(Modifier.height(BeamDialogTokens.headerGap))
+                }
+                BeamDialogTitle(title)
                 // The body may shrink so the buttons stay on screen in a short
                 // window, the way Material's AlertDialog keeps them.
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .padding(top = BeamUi.space12),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+                        .padding(top = BeamDialogTokens.blockGap),
+                    verticalArrangement = Arrangement.spacedBy(BeamDialogTokens.blockGap)
                 ) {
                     message?.let { text -> BeamDialogMessage(text) }
                     content?.invoke(this)
                 }
-                Spacer(Modifier.height(BeamUi.space12))
+                Spacer(Modifier.height(BeamDialogTokens.buttonsGap))
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(BeamUi.space8),
+                    horizontalArrangement = Arrangement.spacedBy(buttonGap, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(buttonGap),
                     content = buttons
                 )
             }
         }
     }
 }
+
+/** The title steps down only when one of its words would break, as at 200% text on a narrow phone. */
+@Composable
+private fun BeamDialogTitle(title: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val roles = dialogTitleRoles(MaterialTheme.typography)
+        val measurer = rememberTextMeasurer()
+        val available = constraints.maxWidth
+        val index = remember(title, roles, available, measurer) {
+            measurer.wholeWordRoleIndex(title, roles, available)
+        }
+        Text(text = title, style = roles[index])
+    }
+}
+
+/** Existing roles of the theme, largest first: 24, 22 and 19 sp in Redesign B. */
+private fun dialogTitleRoles(typography: Typography): List<TextStyle> = listOf(
+    typography.headlineMedium,
+    typography.headlineSmall,
+    typography.titleLarge
+)
 
 /**
  * A dialog's message text, as the frame renders its `message`. The frame's body shrinks but does
@@ -132,7 +168,10 @@ fun BeamDialogMessage(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** What a dialog's confirm button means. The frame owns how each one looks. */
+/**
+ * What a text-style confirm button means. The frame owns how each one looks. `Destructive` is the
+ * exit question's Discard; [BeamDestructiveConfirmDialog] has its own filled confirm.
+ */
 internal enum class BeamDialogConfirmTone { Neutral, Destructive }
 
 @Composable

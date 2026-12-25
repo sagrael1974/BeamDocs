@@ -1064,8 +1064,8 @@ structure without making every object look identical.
 | 8dp | Small detail | Mini chips, small handles, tight indicators. |
 | 12dp | Compact control | Text fields, tags, small option surfaces. |
 | 16dp | Rows and buttons | List rows, action rows, standard controls. |
-| 20dp | Content card | Important grouped surfaces and dialogs; the saved-document row's selected fill uses 16dp. |
-| 24-28dp | Modal surface | Bottom sheets and larger modal surfaces. |
+| 20dp | Content card | Important grouped surfaces; the saved-document row's selected fill uses 16dp. |
+| 24-28dp | Modal surface | Bottom sheets and larger modal surfaces; dialogs read `MaterialTheme.shapes.extraLarge`, 28dp in Redesign B. |
 
 Rules:
 
@@ -1413,7 +1413,7 @@ future extraction, not a component to import.
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. | none shared: `HomeEmptyState`, `FavoritesEmptyState`, `EmptyStateIllustration`, `EmptyStateMotif` |
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. | none yet |
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
-| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. | same name |
+| `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its label colour and shows a spinner before the label; it is not the disabled look. | same name |
 | `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
 | `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action under Quiet Professional (under Redesign B the four `snackbar-*` roles, `docs/design.md` -> Redesign B D4a), plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
@@ -2038,8 +2038,9 @@ PostScanReview:
     apart. Owner `postScanBarLayoutFor` (`SaveActions.kt`); Detail keeps
     `beamLabelledBarLayoutFor`.
   - Hosted surfaces: folder picker and Smart sheet on `surface-high`, discard
-    and create-folder dialogs on `surface-raised` (the shared frames,
-    unchanged); the picker's accent text, the Smart sheet's `Odrzuć sugestię`
+    and create-folder dialogs in the shared dialog frame (its
+    container since `okna-b-usun`, 2026-12-25: white in light, `surface-raised`
+    in dark; before it `surface-raised` in both); the picker's accent text, the Smart sheet's `Odrzuć sugestię`
     and the recovery screen's Discard in `primary-label`; the Smart sheet's
     `Zamknij` in `text-sub`. Discard keeps `BeamDestructiveConfirmDialog` and
     its callbacks on both surfaces.
@@ -2675,6 +2676,33 @@ Rules:
   owns the button row, which wraps rather than squeezing at large font scale.
   Back and a tap outside still dismiss unless the caller guards its lambda. The
   date/time pickers keep their own density-scaled container.
+- **Dialogs in Redesign B, 2026-12-25 (`okna-b-usun`, board B-Usun):**
+  supersedes the container, title and irreversible confirm of the 2026-09-10
+  entry above; ownership, dismissal and the wrapping button row stay.
+  Values: `BeamDialogTokens`.
+  - Every window on `BeamDialogFrame`: `surface` without an outline in light,
+    `surface-raised` with the `border-soft` hairline in dark; radius 28, 24dp
+    from the screen's sides, padding 26 / 24 / 20 (top / sides / bottom), 12dp
+    between blocks and 20dp above the buttons. Title `headlineMedium`
+    (Bricolage 24 / 30 / 800); it steps down to `headlineSmall` (22) and then
+    `titleLarge` (19) only when one of its words would break
+    (`wholeWordRoleIndex`). Message `bodyMedium` in `text-sub`.
+  - `BeamDestructiveConfirmDialog`: a 52dp tile (corner 18, `error-container`,
+    the 26dp `BeamIcons.Delete` in `error`) 16dp above the title, start
+    aligned. Cancel is a pill with a 2dp outline and an `on-surface` label; the
+    outline is `outline` in light and `outline-strong` in dark, where `outline`
+    is too faint. The confirm is a pill filled with `error`, label `on-error`.
+    Both are at least 52dp high, labels `titleSmall`, 10dp apart, end aligned,
+    Cancel first. The message and any supporting text scroll together, so a
+    long text at 200% is never cut; the frame itself never scrolls.
+  - Accepted differences from the board (Rafael, 2026-12-25): radius 28, not
+    32; Cancel's outline from the roles above; label weight 700, not 800, on
+    the confirm; the system dimming behind the window; the app's own trash
+    icon; the tile also on the discard and forget questions.
+  - Unchanged until their own slices: the buttons, icons and fields of
+    `BeamDialog` (Cancel in `text-sub`, a plain primary-label confirm) and the
+    three buttons of `BeamUnsavedChangesDialog`, whose Discard stays the tinted
+    danger pill.
 - **Full-screen search overlay, 2026-09-16:** top-level search (Start,
   Ulubione, Foldery) uses `SearchOverlay`, not a field inside the list. It is
   an opaque `background` layer over the whole tab, header included, that takes
