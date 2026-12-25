@@ -775,7 +775,7 @@ context" from the nearest `suspend fun`, coroutine builder block or
 | Smart Naming settings/contracts | Domain naming contract tests, Settings ViewModel tests when UI state changes, architecture dependency gate when module dependencies change, plus compile. |
 | Export/share/FileProvider | Targeted tests or manual smoke plus manifest/provider review. |
 | Backup/restore | Wrong-password, tamper, corruption and no-partial-commit tests where relevant. |
-| UI layout | Compile plus screenshot/device QA when practical, especially PL/DE 150%/200%. |
+| UI layout | Compile, Rafael's look check, then the captures in `docs/codex/WORKER_BRIEF.md` -> Look Evidence. |
 | String resources | `:app:testDebugUnitTest --tests "*localization*"` covers both halves of the gate: completeness/orphans per module and cross-module duplicates. Add device QA when visible text changes. |
 | Privacy/security | Leak checks for raw URI/path/password/OCR/entity values where practical. |
 | UI frame performance (2026-10-08, Rafael) | Before changing code, confirm the mechanism with one composition-traced block. Run one interleaved release A/B series (≥ 4 rounds × 25) at the end of the whole work package, not after every slice; per slice, the instrumented tests and the profile are enough. Judge motion by eye on release builds only. Background: `docs/codex/DETAIL_ENTRY_SMOOTHNESS_PLAN.md` sections 9–11. |

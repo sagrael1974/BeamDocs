@@ -30,15 +30,20 @@ SDK variables and every command: `docs/codex/COMMANDS.md`.
 
 Two workflows, with different jobs:
 
-- `.github/workflows/ci.yml` (`verify`) - runs for pushes to `main` and for pull
+- `.github/workflows/ci.yml` - runs for pushes to `main` and for pull
   requests based on `main` or on `codex/**`, so a stacked PR is covered too.
-  It checks the pushed range with `git diff --check`, the architecture gates,
-  every module's unit tests, `lintDebug` in every module, and
-  `:app:compileReleaseKotlin` plus `lintRelease` in every module. It does **not** run R8 or the shrinker.
+  `scope` checks the pushed range with `git diff --check`; then three jobs run
+  side by side: `tests` (every module's unit tests, the architecture gates
+  among them), `lint` (instrumented test sources compile, `lintDebug` in every
+  module) and `release` (`:app:compileReleaseKotlin`, `lintRelease` in every
+  module, the release privacy gate). `verify` (`Verify Android project`) is
+  the required check and passes only when all of them did. It does **not** run
+  R8 or the shrinker.
   A change that touches only documentation (`*.md` and `docs/**`, never
-  `Privacy_Policy.md`, `AGENTS.md`, the protected-decision registry or a
+  `Privacy_Policy.md`, `AGENTS.md`, the protected-decision registry,
+  `docs/design.md`, `docs/design.html` or a
   source set; `scripts/ci_docs_only_change.sh`)
-  runs the whitespace check and skips the Gradle steps, so the job still
+  runs the whitespace check and skips the Gradle jobs, so `verify` still
   reports success in well under a minute. Do not replace this with a
   workflow-level `paths-ignore`: a required check that never reports blocks
   the PR. A new test that reads a documentation file must be added to the

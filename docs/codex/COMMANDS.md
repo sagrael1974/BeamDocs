@@ -267,8 +267,7 @@ Install debug APK:
 .\gradlew.bat :app:installDebug --console=plain
 ```
 
-Use device/screenshot QA for UI work when practical, especially Polish/German,
-small screens, light/dark and 150%/200% font scale.
+For UI work take the captures in `WORKER_BRIEF.md` -> Look Evidence.
 
 ### Scripted emulator scenarios
 
@@ -490,29 +489,28 @@ It is wired in the tracked `.claude/settings.json`:
 
 ## Scope Review
 
-`scripts/scope_review.py` sends a slice's scope table to Codex for review
-(`WORKER_BRIEF.md` -> Codex Scope Review; only a slice that touches a
-protected area has one). It needs the Codex CLI on `PATH`
-(`npm install -g @openai/codex`, signed in with Rafael's account).
+`scripts/scope_review.py` sends a slice's scope table to Codex for its one
+review round (`WORKER_BRIEF.md` -> Codex Scope Review; only a slice that
+changes behavior in a protected area has one). It needs the Codex CLI on
+`PATH` (`npm install -g @openai/codex`, signed in with Rafael's account).
 
 ```powershell
 python -I scripts/scope_review.py --scope tmp/<slice>/scope.md --out tmp/<slice>/scope-review --plan <plan file>
-python -I scripts/scope_review.py --scope tmp/<slice>/scope.md --out tmp/<slice>/scope-review --reply tmp/<slice>/scope-reply.md
 python -I scripts/test_scope_review.py
 ```
 
-- Round 1 starts a Codex thread with `docs/codex/SCOPE_REVIEW_PROMPT.md`;
-  `--reply` resumes it with the revised table and the coordinator's answer.
+- The prompt is `docs/codex/SCOPE_REVIEW_PROMPT.md`: at most 5 findings, only
+  wrong behavior, lost data, privacy or security.
 - Codex runs on `gpt-6.2-sol` at high effort (`MODEL` and `EFFORT` in the
-  script), with `--sandbox read-only` and no MCP servers. A round at high
-  effort takes several minutes; run it in the background.
-- Status is OPEN when a blocker or major finding is left, otherwise CLEAN,
-  counted from the findings rather than Codex's verdict. Last stdout line:
-  `scope-review round=<n> status=CLEAN|OPEN blocker=<b> major=<m> minor=<k> tokens_in=<i> cached=<c> tokens_out=<o> out=<path>`
-  (token counts from Codex's `turn.completed` events, `?` when it reported none).
-- Exit 1 fails closed (Codex error, no thread id, answer not valid JSON);
-  exit 3 means still OPEN after `--max-rounds` (default 2: one round, plus
-  one follow-up only when WORKER_BRIEF allows it): ask Rafael.
+  script), with `--sandbox read-only` and no MCP servers. The round takes
+  several minutes; run it in the background.
+- Status is OPEN when there is any finding, otherwise CLEAN, counted from the
+  findings rather than Codex's verdict. Last stdout line:
+  `scope-review status=CLEAN|OPEN blocker=<b> major=<m> extra=<n> tokens_in=<i> cached=<c> tokens_out=<o> out=<path>`
+  (`extra` counts findings over the limit, kept in `round-1.json`; token counts
+  come from Codex's `turn.completed` events, `?` when it reported none).
+- Exit 1 fails closed (Codex error, answer not valid JSON, or a second round
+  for the same `--out`).
 
 ## Finish Slice
 

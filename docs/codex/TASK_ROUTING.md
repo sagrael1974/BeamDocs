@@ -198,7 +198,7 @@ Verify:
 
 - compile
 - screenshot/device QA when practical
-- Polish/German and 150%/200% font scale when text/layout is touched
+- `WORKER_BRIEF.md` -> Look Check and Look Evidence when text/layout is touched
 - diff check
 
 Keep token cleanup slices narrow. Do not mix with behavior, navigation, billing,

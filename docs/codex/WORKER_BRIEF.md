@@ -17,20 +17,37 @@ about 65-70k, so a subagent worker is about 15-20% cheaper for the same work.
 
 ## Steps By Slice Kind
 
-What a slice touches decides which steps it gets (Rafael, 2026-12-06: the
-full chain ran on every slice, and on SEC2k-SEC2l coordinator, QA and review
-were about 60% of a slice's cost):
+What a slice changes decides which steps it gets (Rafael, 2026-12-06; narrowed
+2026-12-25):
 
-| Slice touches | Scope | Codex scope review | QA agent | `Contract and impact` |
-|---|---|---|---|---|
-| Data model, persistence or a file lifecycle, a migration, backup/restore, privacy or security | scope table | yes | yes | full |
-| Any other protected area (`AGENTS.md` -> Protected Areas) | scope table | yes | no | full |
-| Nothing protected | short scope in the approval message | no | no | one line |
+| Slice changes | Scope | Codex scope review | QA agent | Mutations | `Contract and impact` |
+|---|---|---|---|---|---|
+| Behavior of the data model, persistence or a file lifecycle, a migration, backup/restore, privacy or security | scope table | yes | yes | yes | full |
+| Behavior in any other protected area (`AGENTS.md` -> Protected Areas) | scope table | yes | no | no | full |
+| Behavior outside the protected areas | short scope in the approval message | no | no | no | one line |
+| Look only, on any screen | short scope in the approval message | no | no | no | one line |
 
-- A slice that touches more than one row gets the highest one.
-- If it is unclear whether a slice touches a protected area, it does.
-- The acceptance criteria gate, the verification tier, the full gate, the
-  review before the PR and Rafael's "scal" apply to every row.
+- **Look only** means color, type, spacing, shape, icon drawing or
+  arrangement. What a control does, when it is shown or enabled, where Back
+  leads, what TalkBack can reach and what is stored all stay as they are.
+  Moving, adding or removing an entry point, and new wording about backup,
+  privacy or App Lock, are behavior.
+- A slice that fits more than one row gets the highest one.
+- If it is unclear whether a slice changes protected behavior, it does.
+- A look-only slice in a protected area still needs Rafael's approval of its
+  scope (`AGENTS.md` -> Protected Areas).
+- The acceptance criteria gate, the look check when a screen visibly changes,
+  the full gate, the review before the PR and Rafael's "scal" apply to every
+  row.
+
+Why the 2026-12-25 change (transcripts since 2026-12-06, Codex rounds since
+2026-11-28): a merged PR cost about 7.6M units against about 5M per slice in
+November, 59% of it in workers. All 85 Codex rounds came back with a blocker
+or major finding, so scopes and evidence kept growing. The lock screen (#444)
+went through 17 commits, mutations and two QA runs, and its redesign (#445)
+started the same day. **Check after three slices:** the coordinator compares
+cost per PR (`node ~/.claude/scripts/slice-usage.js <since>`) and defects found
+after the merge with these numbers and shows Rafael the result.
 
 ## Roles
 
@@ -67,8 +84,9 @@ were about 60% of a slice's cost):
   sessions three levels deep left follow-ups scattered across eight sessions).
 
 Order of one slice, full chain: acceptance criteria gate → Codex scope review →
-Rafael's approval → QA scenarios → build → review → QA check → Rafael's
-"scal". A slice skips the steps its kind does not get (Steps By Slice Kind).
+Rafael's approval → QA scenarios → build → look check → evidence and gate →
+review → PR → QA check → Rafael's "scal". A slice skips the steps its kind
+does not get (Steps By Slice Kind).
 
 ## Acceptance Criteria Gate
 
@@ -90,34 +108,25 @@ message (what changes, what stays out, the criteria as a short list; no
 
 ## Codex Scope Review
 
-The scope table of a slice that touches a protected area gets a second review
-by Codex before Rafael approves it. A slice that touches nothing protected has
-no scope table and no Codex round (Steps By Slice Kind).
-Until 2026-11 Rafael pasted each table into Codex and its findings back; each
-review found something to fix. The coordinator now runs that loop itself, so
-Rafael sees one approval question with both reviews already in it.
+The scope table of a slice that changes behavior in a protected area gets one
+review by Codex before Rafael approves it. Codex reports at most 5 findings,
+only about wrong behavior, lost data, privacy or security, and may report none
+(Rafael, 2026-12-25). It caught real defects this way, such as a folder losing
+"Importuj PDF"; the rest of what it used to send made scopes longer without
+changing what users get.
 
 1. Write the table to `tmp/<slice>/scope.md` in the main checkout and run
    `scripts/scope_review.py` with the plan file (`COMMANDS.md` -> Scope
-   Review). Only its last line and `round-<n>.md` enter the context.
+   Review). Only its last line and `round-1.md` enter the context.
 2. Judge each finding against the code, as with any agent's claim: accept it
    and revise the table, or reject it with the reason. Codex writing it does
    not make it right, and disagreeing with the coordinator does not make it
-   wrong.
-3. One round is the default. Accepted findings are fixed in the table and
-   go to Rafael without another round. Run a second round, and never a
-   third, only when round 1 had a blocker, so Codex confirms the fix, or
-   when the coordinator rejects a blocker or major finding, so Codex sees
-   the answer. For it, write the answer to each finding in
-   `tmp/<slice>/scope-reply.md` and run again with `--reply`; the same
-   Codex thread continues. Rafael, 2026-11-28: each resumed round re-reads
-   the whole thread and costs more tokens than the first. The last line
-   reports the tokens of each round.
-4. Ask Rafael once, with the final table, a short list of what changed after
-   Codex's review, and every finding still disputed: Codex's view, the
-   coordinator's view and a recommendation. Exit 3 (still OPEN after the
-   last round) or exit 1 (Codex failed) is stated in that question; a failed
-   review is never reported as clean.
+   wrong. An accepted finding corrects the row it names; it does not add
+   criteria for cases nobody raised.
+3. There is no second round. Ask Rafael once, with the final table, a short
+   list of what changed after the review, and every finding still disputed:
+   Codex's view, the coordinator's view and a recommendation. A failed review
+   (exit 1) is stated in that question and never reported as clean.
 
 - A product or protected-scope question either reviewer raises goes to
   Rafael. Neither reviewer decides it.
@@ -126,6 +135,26 @@ Rafael sees one approval question with both reviews already in it.
   `~/.codex/config.toml`, and it counts against his ChatGPT plan's limits.
 - Rafael may still review a table in the Codex app himself; the script only
   replaces the pasting.
+
+## Look Check
+
+A slice that visibly changes a screen is shown to Rafael as soon as it works,
+before mutations, the full evidence, the gate and the PR (Rafael, 2026-12-25).
+Until he accepts the look, everything proven about it may be thrown away.
+
+1. The worker builds the screen, compiles, runs the unit tests it touched and
+   captures the changed screen: light and dark, Polish, 100% text, on the
+   slice's emulator, with synthetic content. When the slice follows a board,
+   the board sits beside the capture at the same width, with a short list of
+   differences.
+2. It commits, pushes the branch and returns a report whose first line is
+   `LOOK <branch> <sha>`, with the paths of the captures. The build stays
+   installed on the emulator so Rafael can try it.
+3. The coordinator shows Rafael the captures and asks one question. His
+   corrections go back to the same worker, and the check is repeated.
+4. After his OK, the rest of the slice runs. A later change to the look needs
+   a new capture and his OK; a change that leaves the captures the same does
+   not.
 
 ## Worker Kind
 
@@ -147,6 +176,11 @@ Rafael sees one approval question with both reviews already in it.
 
 ## Brief Fields
 
+A brief is at most about 8 KB, addenda included (Rafael, 2026-12-25; the
+Opcje briefs were 18-36 KB). It does not restate this file, retell the history
+of the slice or copy code the worker can open. When it does not fit, the slice
+is too large: split it.
+
 The coordinator fills in:
 
 1. Slice ID and plan file path.
@@ -154,7 +188,7 @@ The coordinator fills in:
 3. Approved scope and its acceptance criteria, verbatim from the scope table
    or the approved message, plus anything out of scope. Not the QA scenarios.
 4. Files to touch and protected or out-of-scope files to leave alone.
-5. Risk tier (see Verification), model and effort (see Model And Effort), and
+5. The slice's kind (see Steps By Slice Kind), model and effort (see Model And Effort), and
    the device to use, with its serial.
 6. Anything already found that the worker must not re-derive: facts with file
    paths and line numbers.
@@ -174,6 +208,12 @@ The coordinator fills in:
 
 - Aim for at most about 100 worker turns: one behavior change, its tests and
   one device run.
+- **At most two workers per slice** (Rafael, 2026-12-25): one up to the look
+  check or a handoff, one to the PR. Each fresh worker starts at about 58k
+  tokens and re-reads what the last one knew; Opcje P3 (#442) started at
+  least ten subagents. A subagent resumed with `SendMessage`, the reviewer, the QA agent and
+  a fix in the open PR do not count. When two are not enough, the coordinator
+  stops, says what is done, and proposes to Rafael how to split the rest.
 - If the scope has independent groups (for example a format change, a UI
   dialog and a device suite), the coordinator splits it into sub-slices
   (a/b/c) before starting the worker.
@@ -205,8 +245,6 @@ The coordinator fills in:
   or when a finding can only be judged after the earlier fix is merged and
   running. Measured on SEC2k-SEC2l (2026-11-25): coordinator, QA and review
   were about 60% of a slice's cost.
-- **Short briefs for the Light tier:** fill in the fields and point to this
-  file. Do not restate its rules in the brief.
 
 ## Model And Effort
 
@@ -249,7 +287,7 @@ cost, so the model choice saves more than lowering the effort.
   write `tmp/<slice>-handoff.md`: done, left, open findings, the exact next
   command. The report starts with `HANDOFF <branch> <sha>`, and the
   coordinator starts a fresh worker on that branch without waiting to be
-  asked.
+  asked, within the limit of two workers per slice (Slice Size).
 - The coordinator checks the real context of finished workers with its usage
   measurement and adjusts these caps when they prove wrong.
 
@@ -310,17 +348,33 @@ named below (`COMMANDS.md` -> Finish Slice); nothing checks the emulator rule:
 
 ## Verification
 
-Done criteria come from `ACCEPTANCE_CRITERIA.md`. The tier sets how much
-evidence beyond them a slice gets:
+Done criteria come from `ACCEPTANCE_CRITERIA.md`. The slice's kind sets how
+much evidence beyond them it gets. Older text calls the first two rows of
+Steps By Slice Kind the Full tier and the last two the Light tier.
 
-- **Full:** data model, persistence, backup/restore, migration, privacy and
-  security, and other protected areas. This means mutations that turn the key
-  tests red, a device run and the full gate.
-- **Light:** UI copy, docs, pure layout. This means compile, unit tests, one
-  full gate and a screenshot when the UI changes. No mutation run unless the
-  slice changes logic.
+- **Every slice:** compile, the unit tests of the changed logic and one full
+  gate, not one per iteration.
+- **Data model, persistence, files, migration, backup/restore, privacy and
+  security:** also mutations that turn the key tests red, and a device run.
+- **Other protected behavior:** also a device run of the changed behavior. No
+  mutations; a bug fix still shows its test red before the fix.
+- **A visible change:** the look evidence below, after the look check.
 
-Run the full gate once per slice, not after every iteration.
+### Look Evidence
+
+One emulator, Polish and German, text at 100% and 200%, light and dark: eight
+captures of a changed screen state (Rafael, 2026-12-25).
+
+- The default emulator is `BeamDocs_D2` (API 33). A second one is used only
+  when the change depends on the Android version or that emulator cannot show
+  it, and the brief says why.
+- A layout that switches at a certain text size or width adds that one point,
+  just past the switch.
+- Text that steps down or wraps by whole words is checked by its JVM or
+  instrumented test in every language, not by more captures.
+- No other widths, languages, text sizes or whole-module device runs in a
+  slice. The full matrix belongs to the release pass
+  (`docs/qa/release-qa-matrix.md`).
 
 ## Review Before The PR
 
@@ -333,10 +387,10 @@ Run the full gate once per slice, not after every iteration.
 - Run the review once per slice. After fixing its findings, re-run the
   affected tests, not the review. A second review is needed only when a fix
   changes behavior beyond the finding, and the report says why.
-- **Full tier, or any slice that changes behavior:** the independent review is
+- **Any slice that changes behavior:** the independent review is
   required. If it cannot run, the worker stops and reports that, and does not
   substitute a self-review.
-- **Light tier without a behavior change** (copy, docs, build config): a
+- **No behavior change** (look only, copy, docs, build config): a
   self-review of the diff against `REVIEW_CHECKLIST.md` is enough. The report
   says "self-review" and lists what it checked.
 - The coordinator does not weaken this in a brief ("if available, otherwise
@@ -349,8 +403,8 @@ independent of the worker; the review is not.
 
 ## Independent QA
 
-When a slice touches the data model, persistence or a file lifecycle, a
-migration, backup/restore, privacy or security, the agent that wrote the code
+When a slice changes the behavior of the data model, persistence or a file
+lifecycle, a migration, backup/restore, privacy or security, the agent that wrote the code
 does not judge whether it works. A separate QA
 subagent does that, from scenarios the worker never sees.
 
@@ -426,8 +480,8 @@ reached 29%: 124 turns, 53 of them commands prefixed with `cd` and 41 single
 
 ## Report
 
-The first line is the PR number, head SHA and verdict, or `HANDOFF`, or
-`QUESTION`. Then, compactly, with tables and no log dumps, in at most about 30
+The first line is the PR number, head SHA and verdict, or `LOOK`, `HANDOFF`
+or `QUESTION`. Then, compactly, with tables and no log dumps, in at most about 30
 lines:
 
 - what changed and the files touched,

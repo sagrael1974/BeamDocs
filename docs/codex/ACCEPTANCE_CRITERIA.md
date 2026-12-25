@@ -82,7 +82,8 @@ Apply the items that match the change. These are what prove behavior.
 - One clear primary action remains visible where relevant.
 - Loading, empty, error and success states are preserved or improved.
 - Polish/German and long labels are considered.
-- 150%/200% font scale is checked or explicitly deferred.
+- The look check and the look evidence (`WORKER_BRIEF.md` -> Look Check, Look
+  Evidence) are done or explicitly deferred.
 - Touch targets remain at least 48dp.
 - Screenshot/device QA is run when practical for layout-sensitive changes.
 

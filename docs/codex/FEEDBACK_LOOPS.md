@@ -19,7 +19,8 @@ Agents should tighten the loop between change, evidence and follow-up.
 3. Make the smallest layout/design change.
 4. Compile.
 5. Run screenshot/device QA when practical.
-6. Check Polish/German and 150%/200% font scale when text or layout changes.
+6. When text or layout changes, show Rafael the working screen, then take the
+   captures in `WORKER_BRIEF.md` -> Look Evidence.
 7. Report what was visually checked and what remains deferred.
 
 ## Privacy/Security Loop
