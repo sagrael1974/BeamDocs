@@ -1,9 +1,9 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +15,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldInput
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldStatus
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogTextField
 
 @Composable
 internal fun DetailRenameDialog(
@@ -34,17 +37,18 @@ internal fun DetailRenameDialog(
             enabled = isValid
         )
     ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            label = { Text(stringResource(R.string.rename_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            isError = !isValid,
-            supportingText = {
-                if (!isValid) Text(stringResource(R.string.rename_empty_error))
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // The frame shrinks its body but does not scroll it: with the keyboard open at large text the
+        // field scrolls here instead of being cut.
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            BeamDialogTextField(
+                value = text,
+                onValueChange = { text = it },
+                label = stringResource(R.string.rename_hint),
+                status = BeamDialogFieldStatus(
+                    errorText = if (isValid) null else stringResource(R.string.rename_empty_error)
+                ),
+                input = BeamDialogFieldInput(KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+            )
+        }
     }
 }

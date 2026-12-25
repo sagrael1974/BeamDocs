@@ -1,14 +1,42 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDialogTokens
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
  * A dialog's confirm button: its label, what it does and whether it can be pressed now.
  *
  * [busy] is opt-in and is not [enabled] = false: the work the button started is running, so it
- * cannot be pressed, keeps its label colour and shows a spinner before the label.
+ * cannot be pressed, keeps its fill and label colour and shows a spinner before the label. Only
+ * [BeamDialog] shows it.
  */
 data class BeamDialogAction(
     val label: String,
@@ -22,18 +50,22 @@ const val BEAM_DIALOG_CONFIRM_SPINNER_TAG = "beam_dialog_confirm_spinner"
 
 /**
  * A non-destructive decision or short input: consent, a name, a password, a
- * choice from a list.
+ * choice from a list. A name or password goes into a [BeamDialogTextField].
  *
- * The frame, the Cancel button and the confirm styling belong to
- * [BeamDialogFrame]. An irreversible action uses [BeamDestructiveConfirmDialog]
+ * The frame belongs to [BeamDialogFrame]; the plain Cancel, the filled confirm and the tile are
+ * decided here. An irreversible action uses [BeamDestructiveConfirmDialog]
  * instead. Cancel always calls [onDismissRequest], so a dialog that must stay
  * open while it works passes `dismissEnabled = false` and guards the lambda.
+ *
+ * [icon] draws a decorative tile above the title while the window has room for it
+ * ([BeamDialogTokens.tileMinHeight], growing with the text size).
  */
 @Composable
 fun BeamDialog(
     title: String,
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
     message: String? = null,
     confirm: BeamDialogAction? = null,
     dismissEnabled: Boolean = true,
@@ -44,18 +76,104 @@ fun BeamDialog(
         message = message,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
+        header = icon?.let { vector -> { NeutralTile(vector) } },
+        fit = BeamDialogFrameFit(headerMinHeight = BeamDialogTokens.tileMinHeight, aboveKeyboard = true),
         buttons = {
-            BeamDialogDismissButton(onClick = onDismissRequest, enabled = dismissEnabled)
+            // Centred on each other: beside a confirm that wraps, Cancel stays in the middle.
+            NeutralCancelButton(
+                onClick = onDismissRequest,
+                enabled = dismissEnabled,
+                modifier = Modifier.align(Alignment.CenterVertically)
+            )
             confirm?.let { action ->
-                BeamDialogConfirmButton(
-                    label = action.label,
-                    onClick = action.onClick,
-                    tone = BeamDialogConfirmTone.Neutral,
-                    enabled = action.enabled,
-                    busy = action.busy
-                )
+                NeutralConfirmButton(action = action, modifier = Modifier.align(Alignment.CenterVertically))
             }
         },
         content = content
     )
+}
+
+/** Decoration: the title names the dialog, so the tile has no label of its own. */
+@Composable
+private fun NeutralTile(icon: ImageVector) {
+    val palette = BeamColors.current
+    Box(
+        modifier = Modifier
+            .size(BeamDialogTokens.tile)
+            .background(palette.primaryCont, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(BeamDialogTokens.tileIcon),
+            tint = palette.onPrimaryCont
+        )
+    }
+}
+
+@Composable
+private fun NeutralCancelButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
+    val palette = BeamColors.current
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.heightIn(min = BeamUi.minTouchTarget),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = palette.primaryLabel,
+            disabledContentColor = palette.disabledContent
+        ),
+        contentPadding = PaddingValues(
+            horizontal = BeamDialogTokens.cancelPadding,
+            vertical = BeamDialogTokens.destructiveButtonPaddingVertical
+        )
+    ) {
+        NeutralButtonLabel(stringResource(R.string.cancel))
+    }
+}
+
+@Composable
+private fun NeutralConfirmButton(action: BeamDialogAction, modifier: Modifier) {
+    val palette = BeamColors.current
+    Button(
+        onClick = action.onClick,
+        enabled = action.enabled && !action.busy,
+        modifier = modifier.heightIn(min = BeamDialogTokens.confirmMinHeight),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        // Busy is not disabled: the button cannot be pressed (and says so to accessibility, beside
+        // the spinner's progress), but it keeps its colours while its work runs.
+        colors = ButtonDefaults.buttonColors(
+            containerColor = palette.primary,
+            contentColor = palette.onPrimary,
+            disabledContainerColor = if (action.busy) {
+                palette.primary
+            } else {
+                palette.text.copy(alpha = BeamStateAlpha.DisabledContainer)
+            },
+            disabledContentColor = if (action.busy) palette.onPrimary else palette.disabledContent
+        ),
+        contentPadding = PaddingValues(
+            horizontal = BeamDialogTokens.confirmPadding,
+            vertical = BeamDialogTokens.destructiveButtonPaddingVertical
+        )
+    ) {
+        if (action.busy) {
+            CircularProgressIndicator(
+                modifier = Modifier
+                    .size(BeamDialogTokens.confirmSpinner)
+                    .testTag(BEAM_DIALOG_CONFIRM_SPINNER_TAG),
+                color = palette.onPrimary,
+                strokeWidth = BeamDialogTokens.confirmSpinnerStroke,
+                trackColor = palette.onPrimary.copy(alpha = BeamDialogTokens.confirmSpinnerTrackAlpha)
+            )
+            Spacer(Modifier.width(BeamUi.space10))
+        }
+        NeutralButtonLabel(action.label)
+    }
+}
+
+@Composable
+private fun NeutralButtonLabel(text: String) {
+    Text(text = text, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
 }
