@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -42,6 +44,54 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
+
+    @Test
+    fun onlyTheTitleIsAHeadingAndTheGateKeepsItsThreeTexts() {
+        showGate()
+        forEachCell(scales = listOf(1f)) {
+            val texts = composeRule.onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true
+            ).fetchSemanticsNodes()
+            assertEquals(gateTexts(), texts.flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } })
+            val heading = node(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            assertEquals(texts.first().id, heading.id)
+            assertEquals(2, composeRule.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun theSealFirstAppearsAt48DpOfFreeHeight() {
+        showGate(dpi = 320)
+        forEachCell(listOf("pl"), listOf(1f)) {
+            composeRule.runOnIdle { heightOverride = null }
+            composeRule.waitForIdle()
+            val title = gateTexts().first()
+            val fixed = HEIGHT - (node(hasText(title)).unclippedBounds().top / 2f - 64f).dp
+            for (free in listOf(47, 48)) {
+                composeRule.runOnIdle { heightOverride = fixed + free.dp }
+                composeRule.waitForIdle()
+                val pixels = capture()
+                val x = pixels.width / 2
+                val ink = (64 until 64 + free * 2).any { y ->
+                    (x - free until x + free).any { col -> pixels[col, y] != pixels[2, 2] }
+                }
+                assertEquals("$mode at $free dp", free >= 48, ink)
+            }
+        }
+    }
+
+    @Test
+    fun measureDutchSetupAtRest() {
+        showGate()
+        forEachCell(listOf("nl"), listOf(2f)) {
+            if (mode == AppLockGateMode.DeviceLockRequired) {
+                val button = buttonNode().unclippedBounds()
+                Log.i(TAG, "NL 360x640 200% button=${button.top.inDp()}..${button.bottom.inDp()} dp, " +
+                    "whole=${gateBounds().holds(button)}")
+            }
+        }
+    }
+
 
     private val failures = mutableListOf<String>()
 

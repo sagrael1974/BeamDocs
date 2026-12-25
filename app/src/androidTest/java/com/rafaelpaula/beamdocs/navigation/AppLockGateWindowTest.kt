@@ -60,6 +60,7 @@ abstract class AppLockGateWindowTest {
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private var cell by mutableStateOf(ShellConfig(width = WIDTH))
+    protected var heightOverride by mutableStateOf<Dp?>(null)
     protected var mode by mutableStateOf(AppLockGateMode.Unlock)
     protected var promptPending by mutableStateOf(false)
     protected var theme by mutableStateOf(ThemeMode.LIGHT)
@@ -88,7 +89,7 @@ abstract class AppLockGateWindowTest {
                     expectedType = MaterialTheme.typography
                 }
                 Box(Modifier.fillMaxSize().wrapContentSize(Alignment.TopStart, unbounded = true)) {
-                    Box(Modifier.size(width, height).testTag(GATE)) {
+                    Box(Modifier.size(width, heightOverride ?: height).testTag(GATE)) {
                         AppLockGate(
                             isLocked = true,
                             mode = mode,

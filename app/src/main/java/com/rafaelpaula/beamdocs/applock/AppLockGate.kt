@@ -164,6 +164,12 @@ private fun isCompactGate(gateWidth: Dp): Boolean =
     gateWidth < BeamLockGate.compactBelowWidth ||
         BeamUi.adaptivePolicyFor(width = gateWidth, fontScale = LocalDensity.current.fontScale).isLargeFontScale
 
+private const val SealLoops = 72
+private const val InnerRadiusFraction = 0.39f
+private const val TangentLengthFraction = 0.51f
+private const val StrokeRadiusFraction = 0.0045f
+private const val LockDiameterFraction = 0.23f
+
 @Composable
 private fun LockGateEngraving(diameter: Dp) {
     val palette = BeamColors.current
@@ -175,14 +181,13 @@ private fun LockGateEngraving(diameter: Dp) {
                 // at the measured size, with a clear centre for the lock.
                 val radius = size.minDimension / 2f
                 val lines = Path()
-                val loopCount = 72
-                repeat(loopCount) { index ->
-                    val angle = index * 2 * PI / loopCount
+                repeat(SealLoops) { index ->
+                    val angle = index * 2 * PI / SealLoops
                     val axis = Offset(cos(angle).toFloat(), sin(angle).toFloat()) * radius
                     val cross = Offset(-axis.y, axis.x)
-                    val near = size.center + axis * 0.39f
+                    val near = size.center + axis * InnerRadiusFraction
                     val far = size.center + axis
-                    val tangent = cross * 0.51f
+                    val tangent = cross * TangentLengthFraction
                     lines.moveTo(near.x, near.y)
                     lines.cubicTo(
                         near.x + tangent.x, near.y + tangent.y,
@@ -196,7 +201,7 @@ private fun LockGateEngraving(diameter: Dp) {
                 val ink = Brush.linearGradient(
                     listOf(palette.lockGateTile, palette.lockGateIcon, palette.lockGateTile, palette.lockGateIcon)
                 )
-                val stroke = Stroke(width = radius * 0.0045f)
+                val stroke = Stroke(width = radius * StrokeRadiusFraction)
                 onDrawBehind { drawPath(lines, ink, style = stroke) }
             },
         contentAlignment = Alignment.Center
@@ -204,7 +209,7 @@ private fun LockGateEngraving(diameter: Dp) {
         Icon(
             imageVector = BeamIcons.Lock,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(0.23f),
+            modifier = Modifier.fillMaxSize(LockDiameterFraction),
             tint = palette.lockGateIcon
         )
     }
