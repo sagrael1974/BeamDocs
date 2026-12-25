@@ -103,7 +103,10 @@ private fun DestructiveCancelButton(onClick: () -> Unit) {
         shape = RoundedCornerShape(BeamRadius.pill),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.text),
         border = BorderStroke(BeamDialogTokens.destructiveCancelBorder, BeamDialogTokens.destructiveCancelOutline),
-        contentPadding = PaddingValues(horizontal = BeamDialogTokens.destructiveCancelPadding)
+        contentPadding = PaddingValues(
+            horizontal = BeamDialogTokens.destructiveCancelPadding,
+            vertical = BeamDialogTokens.destructiveButtonPaddingVertical
+        )
     ) {
         DestructiveButtonLabel(stringResource(R.string.cancel))
     }
@@ -123,7 +126,10 @@ private fun DestructiveConfirmButton(label: String, onClick: () -> Unit, enabled
             disabledContainerColor = palette.text.copy(alpha = BeamStateAlpha.DisabledContainer),
             disabledContentColor = palette.disabledContent
         ),
-        contentPadding = PaddingValues(horizontal = BeamDialogTokens.destructiveConfirmPadding)
+        contentPadding = PaddingValues(
+            horizontal = BeamDialogTokens.destructiveConfirmPadding,
+            vertical = BeamDialogTokens.destructiveButtonPaddingVertical
+        )
     ) {
         DestructiveButtonLabel(label)
     }

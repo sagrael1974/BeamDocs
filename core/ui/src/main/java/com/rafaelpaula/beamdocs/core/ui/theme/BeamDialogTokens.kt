@@ -28,6 +28,9 @@ object BeamDialogTokens {
     val destructiveCancelPadding = 22.dp
     val destructiveConfirmPadding = 26.dp
 
+    /** Keeps a label that wraps off the pill's edge; one line at 200% text still fits the minimum. */
+    val destructiveButtonPaddingVertical = BeamUi.space6
+
     /**
      * White in light, the raised step in dark. Not [BeamSurface.surfaceFloating], which the dropdown
      * menu reads too.
