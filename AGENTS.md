@@ -142,8 +142,8 @@ Commands and gate modes: `docs/codex/COMMANDS.md`.
   The scoped compile misses test sources and other modules' unit tests. If the
   gate is genuinely unavailable, say so instead of reporting the compile.
 - Run the relevant unit tests when logic changes. Privacy/security slices need
-  targeted leak/failure checks; UI layout changes need screenshot/device QA when
-  practical (Polish/German, 150%/200% font scale).
+  targeted leak/failure checks; UI layout changes need Rafael's look check,
+  then the captures in `docs/codex/WORKER_BRIEF.md` -> Look Evidence.
 - Process completeness is not behavioral evidence. An impact note, a
   registered owner or a named test shows the process ran; only tests that
   exercise the behavior prove it (`docs/codex/ACCEPTANCE_CRITERIA.md` ->

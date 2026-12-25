@@ -5,6 +5,10 @@ so Rafael is called only when a decision is his. It follows
 `WORKER_BRIEF.md` in full; this file adds only how a run starts, when it
 stops and how it calls Rafael.
 
+**Paused since 2026-12-25** (Rafael): the queue had been empty since
+2026-11-29, and about 50 runs in December did no work. The scheduled task is
+disabled; turn it back on when Rafael adds a slice to the queue.
+
 Decided by Rafael on 2026-11-27: three runs a day, work only from the queue,
 calls by push notification to phone and desktop. Changed by Rafael on
 2026-11-29: no push notifications for now. Sessions started by the scheduled
