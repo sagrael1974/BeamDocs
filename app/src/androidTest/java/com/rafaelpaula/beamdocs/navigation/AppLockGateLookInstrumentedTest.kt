@@ -153,7 +153,11 @@ class AppLockGateLookInstrumentedTest : AppLockGateWindowTest() {
             }
             texts.take(2).forEach {
                 val bounds = node(hasText(it)).unclippedBounds()
-                if (abs(bounds.left - column.left) > 1f) failures += "$what: text is not start aligned"
+                val layout = node(hasText(it)).textLayout()
+                if ((0 until layout.lineCount).any { line ->
+                        abs(bounds.left + layout.getLineLeft(line) - column.left) > 1f
+                    }
+                ) failures += "$what: text is not start aligned"
             }
             val title = node(hasText(texts.first()))
             title.brokenWords(texts.first()).forEach { failures += "$what: the title breaks inside \"$it\"" }
