@@ -42,12 +42,14 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
@@ -62,7 +64,6 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolb
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFavoriteStarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTitleTag
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailDockCapsuleHeight
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailDockColors
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
@@ -295,7 +296,8 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
         composeRule.waitForIdle()
         val toolbar = composeRule.onNodeWithTag(DetailEditorToolbarTag).fetchSemanticsNode().boundsInRoot
         val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val expectedBar = with(density) { detailDockCapsuleHeight(fontScale).toPx() }
+        // The shell tab pill's 72 dp (Rafael 2026-12-26), grown only by a label line taller than 16 dp.
+        val expectedBar = with(density) { maxOf(BeamUi.shellNavBarMinHeight, 56.dp + 16.sp.toDp()).toPx() }
         val sideMargin = with(density) { DetailDockSideMargin.toPx() }
         assertTrue("$case $entry: the tool bar floats in the dock's capsule", abs(toolbar.left - sideMargin) <= Tolerance)
         assertTrue("$case $entry: capsule width ${toolbar.width}", abs(root.width - 2 * sideMargin - toolbar.width) <= Tolerance)

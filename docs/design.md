@@ -1096,8 +1096,8 @@ Invariants:
   the current scheme (`surface.luminance() < 0.5f`); `BeamColors.onPaper` stays
   the light Quiet Professional palette in both designs. What signing draws on the
   page takes the light B roles in both themes through the door `BeamSigningOnPaper`
-  (wypelnij-b A, 2026-12-26): toolbar `inverse-surface` / `inverse-on-surface`, Done
-  `inverse-primary`, selection frame `primary`, knob `on-primary`.
+  (wypelnij-b A, 2026-12-26): toolbar `surface` with its edge and icons in
+  `primary`, selection frame `primary`, knob `on-primary`.
 - `BeamSurface` reads `MaterialTheme.colorScheme` and `BeamColors.current`, so it
   follows the design as an indirect consumer, also under a nested
   `BeamScreenTheme`. The `BeamType` getters that read `MaterialTheme.typography`

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
@@ -45,8 +46,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * scrolls sideways instead of cutting or wrapping a label, inside the capsule's round ends.
  *
  * The ink is the dock's ([detailDockColors]). The armed tool has its icon on the shell tabs' selected
- * pill (`bottom-nav-selected-container`) and a bold label, as a selected tab does. The row is the
- * single-row dock height; the dock's own reserve keeps the page above the same size as while reading.
+ * pill (`bottom-nav-selected-container`) and a bold label, as a selected tab does. The capsule is
+ * as high as the shell's tab pill (`shellNavBarMinHeight`; Rafael 2026-12-26), lower than the reading
+ * dock, whose reserve still keeps the page above the same size as while reading.
  *
  * Beside the page the capsule is a card in the column ([DetailEditorCardMargins]), clear of the page
  * and level with the end of its room.
@@ -57,10 +59,12 @@ internal fun DetailEditorToolbar(
     modifier: Modifier = Modifier
 ) {
     val besideThePage = rememberDetailWorkspaceLayout().isSideBySide
+    val labelHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
     DetailDockCapsule(
-        rowsHeight = detailBottomRailShellHeight(LocalDensity.current.fontScale),
+        rowsHeight = detailEditorCapsuleHeight(labelHeight) - DetailDockPadding * 2,
         twoRows = false,
         margins = NoMargins,
+        minHeight = BeamUi.shellNavBarMinHeight,
         modifier = modifier
             // Outside the tag, so the bar's bounds are the capsule's own.
             .padding(if (besideThePage) DetailEditorCardMargins else DetailDockMargins)
@@ -91,6 +95,13 @@ internal fun DetailEditorToolbar(
         }
     }
 }
+
+/**
+ * The capsule's height for a tool label of [labelHeight]: the shell tab pill's, which holds a tool at
+ * 100% text (`label-small`, as on the tabs); larger text adds what its label grows by.
+ */
+private fun detailEditorCapsuleHeight(labelHeight: Dp): Dp =
+    (BeamUi.iconMd + BeamUi.space4 * 5 + labelHeight + DetailDockPadding * 2).coerceAtLeast(BeamUi.shellNavBarMinHeight)
 
 /** One tool: its icon, on the selected pill while armed, over its label. */
 @Composable
@@ -131,7 +142,7 @@ private fun DetailEditorTool(
         Spacer(Modifier.size(BeamUi.space4))
         Text(
             text = spec.label,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = content,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             maxLines = 1,

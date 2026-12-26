@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -36,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -48,8 +51,8 @@ import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
 import kotlin.math.roundToInt
 
 /**
- * The selected element's actions, in a navy pill ([BeamSigningOnPaper]) right above it with an arrow pointing
- * at it, below it when there is no room above. Icons only, each a 48 dp target that names
+ * The selected element's actions, in a white pill with a sapphire edge ([BeamSigningOnPaper]) right
+ * above it with an arrow pointing at it, below it when there is no room above. Icons only, each a 48 dp target that names
  * itself to TalkBack and shows its name on a long press: Edit for a text or date, Change for
  * the signature, then − and + (the drag-free resize of WCAG 2.2 SC 2.5.7, off at the bound
  * it would not pass), Remove and Done, which clears the selection and saves nothing.
@@ -133,14 +136,18 @@ private fun SelectionToolbarLayout(element: ToolbarRect, content: @Composable ()
     val density = LocalDensity.current
     val metrics = with(density) {
         ToolbarPlacementMetrics(
-            gapAbove = (SignatureFrameStyle.padding + BeamUi.space4).toPx(),
+            // Plus the inset: the touch area reaches past the drawn pill and must not cover more of
+            // a neighbouring element than the arrow's height leaves free.
+            gapAbove = (SignatureFrameStyle.padding + BeamUi.space4 + SelectionToolbarInset).toPx(),
             // Past the knob's touch area, which reaches half a target below the frame's corner.
-            gapBelow = (SignatureFrameStyle.padding + BeamUi.minTouchTarget / 2 + BeamUi.space4).toPx(),
+            gapBelow = (SignatureFrameStyle.padding + BeamUi.minTouchTarget / 2 + BeamUi.space4 + SelectionToolbarInset).toPx(),
             margin = BeamUi.space8.toPx(),
             // The arrow stays on the straight part of the edge, clear of the round ends.
-            arrowInset = (SelectionToolbarRadius + SelectionToolbarArrowWidth / 2).toPx()
+            arrowInset = (SelectionToolbarInset + SelectionToolbarRadius + SelectionToolbarArrowWidth / 2).toPx()
         )
     }
+    // The arrow starts inside the pill's edge, which lies this far inside the actions' touch area.
+    val arrowOverlap = with(density) { (SelectionToolbarInset + SelectionToolbarBorder + BeamUi.borderHairline).roundToPx() }
     Layout(content = content, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val arrow = measurables[0].measure(loose)
@@ -150,7 +157,7 @@ private fun SelectionToolbarLayout(element: ToolbarRect, content: @Composable ()
             viewWidth = constraints.maxWidth.toFloat(),
             viewHeight = constraints.maxHeight.toFloat(),
             toolbarWidth = actions.width.toFloat(),
-            toolbarHeight = (actions.height + arrow.height).toFloat(),
+            toolbarHeight = (actions.height + arrow.height - arrowOverlap).toFloat(),
             metrics = metrics
         )
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -161,11 +168,12 @@ private fun SelectionToolbarLayout(element: ToolbarRect, content: @Composable ()
             when (placement.side) {
                 ToolbarSide.Above -> {
                     actions.place(x, y)
-                    arrow.place(arrowX, y + actions.height)
+                    arrow.place(arrowX, y + actions.height - arrowOverlap)
                 }
                 ToolbarSide.Below -> {
+                    // The arrow last, so it opens the pill's edge on either side.
+                    actions.place(x, y + arrow.height - arrowOverlap)
                     arrow.placeWithLayer(arrowX, y) { rotationZ = 180f }
-                    actions.place(x, y + arrow.height)
                 }
                 ToolbarSide.Over -> actions.place(x, y)
             }
@@ -176,13 +184,14 @@ private fun SelectionToolbarLayout(element: ToolbarRect, content: @Composable ()
 @Composable
 private fun SelectionToolbarArrow() {
     Canvas(modifier = Modifier.size(SelectionToolbarArrowWidth, SelectionToolbarArrowHeight)) {
-        val tip = Path().apply {
-            moveTo(0f, 0f)
-            lineTo(size.width, 0f)
-            lineTo(size.width / 2f, size.height)
-            close()
+        val edge = SelectionToolbarBorder.toPx()
+        val sides = Path().apply {
+            moveTo(edge / 2, 0f)
+            lineTo(size.width / 2f, size.height - edge)
+            lineTo(size.width - edge / 2, 0f)
         }
-        drawPath(tip, BeamSigningOnPaper.toolbar)
+        drawPath(sides, BeamSigningOnPaper.toolbar)
+        drawPath(sides, BeamSigningOnPaper.toolbarEdge, style = Stroke(width = edge))
     }
 }
 
@@ -197,14 +206,16 @@ private fun SelectionToolbarActions(
     val labels = signingElementLabels(element)
     val reach = SigningElementsReducer.resizeReach(element, session.state.currentPageAspectRatio)
     val content = element.content
-    Surface(
-        modifier = Modifier.testTag(SigningSelectionToolbarTag),
-        shape = RoundedCornerShape(SelectionToolbarRadius),
-        color = BeamSigningOnPaper.toolbar,
-        contentColor = BeamSigningOnPaper.onToolbar,
-        shadowElevation = BeamElevation.floating
-    ) {
-        Row(modifier = Modifier.padding(horizontal = BeamUi.space4)) {
+    Box(modifier = Modifier.testTag(SigningSelectionToolbarTag)) {
+        Surface(
+            modifier = Modifier.matchParentSize().padding(SelectionToolbarInset),
+            shape = RoundedCornerShape(SelectionToolbarRadius),
+            color = BeamSigningOnPaper.toolbar,
+            border = BorderStroke(SelectionToolbarBorder, BeamSigningOnPaper.toolbarEdge),
+            shadowElevation = BeamElevation.floating,
+            content = {}
+        )
+        Row {
             when {
                 content is StampContent.Signature -> ToolbarAction(
                     icon = BeamIcons.Signature,
@@ -229,7 +240,6 @@ private fun SelectionToolbarActions(
             ToolbarAction(
                 icon = BeamIcons.Check,
                 label = stringResource(R.string.fill_sign_done),
-                tint = BeamSigningOnPaper.toolbarDone,
                 onClick = elements.onClearSelection
             )
         }
@@ -265,10 +275,14 @@ private fun ToolbarAction(
     }
 }
 
-/** Fully rounded: half the one row of 48 dp targets that is the toolbar's height. */
-private val SelectionToolbarRadius = BeamUi.minTouchTarget / 2
+/** The pill is drawn this far inside the actions' 48 dp targets, so it looks smaller than it is to touch. */
+private val SelectionToolbarInset = BeamUi.space4
+
+/** Fully rounded: half the drawn pill's height. */
+private val SelectionToolbarRadius = BeamUi.minTouchTarget / 2 - SelectionToolbarInset
+private val SelectionToolbarBorder = 1.5.dp
 private val SelectionToolbarArrowWidth = BeamUi.space12
-private val SelectionToolbarArrowHeight = BeamUi.space6
+private val SelectionToolbarArrowHeight = BeamUi.space6 + SelectionToolbarBorder + BeamUi.borderHairline
 
 /** After the page, before the host's tool bar. */
 private const val SelectionToolbarTraversalIndex = 1.5f

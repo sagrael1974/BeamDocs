@@ -42,7 +42,6 @@ class FillSignContrastTest {
             assertAtLeast("$mode armed tool icon on its pill", p.bottomNavSelectedContent, p.bottomNavSelectedContainer, 3.0)
         }
         assertAtLeast("element toolbar icons", BeamSigningOnPaper.onToolbar, BeamSigningOnPaper.toolbar, 3.0)
-        assertAtLeast("element toolbar Done", BeamSigningOnPaper.toolbarDone, BeamSigningOnPaper.toolbar, 3.0)
     }
 
     @Test
@@ -50,7 +49,7 @@ class FillSignContrastTest {
         listOf("light" to RedesignBColor.light, "dark" to RedesignBColor.dark).forEach { (mode, roles) ->
             val paper = roles.getValue("document-paper")
             assertAtLeast("$mode paper: frame", BeamSigningOnPaper.frame, paper, 3.0)
-            assertAtLeast("$mode paper: toolbar", BeamSigningOnPaper.toolbar, paper, 3.0)
+            assertAtLeast("$mode paper: toolbar edge", BeamSigningOnPaper.toolbarEdge, paper, 3.0)
         }
         assertAtLeast("knob in its ring", BeamSigningOnPaper.knob, BeamSigningOnPaper.frame, 3.0)
     }
@@ -58,9 +57,9 @@ class FillSignContrastTest {
     /** On paper both themes read the light roles. */
     @Test
     fun onPaperRolesAreTheLightOnes() {
-        assertEquals(RedesignBPaletteLight.inverseSurface, BeamSigningOnPaper.toolbar)
-        assertEquals(RedesignBPaletteLight.inverseOnSurface, BeamSigningOnPaper.onToolbar)
-        assertEquals(RedesignBPaletteLight.inversePrimary, BeamSigningOnPaper.toolbarDone)
+        assertEquals(RedesignBPaletteLight.surface, BeamSigningOnPaper.toolbar)
+        assertEquals(RedesignBPaletteLight.primary, BeamSigningOnPaper.onToolbar)
+        assertEquals(RedesignBPaletteLight.primary, BeamSigningOnPaper.toolbarEdge)
         assertEquals(RedesignBPaletteLight.primary, BeamSigningOnPaper.frame)
         assertEquals(RedesignBPaletteLight.onPrimary, BeamSigningOnPaper.knob)
     }

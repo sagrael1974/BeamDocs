@@ -58,7 +58,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * the Original dock and the editor's tool bar ([DetailEditorToolbar]) all draw it, so its geometry is
  * decided once here; the rows' height comes from [rememberDetailBottomChrome] (or the Original dock's
  * own measurement). [margins] is the floating room around it; the editor passes its own beside a
- * landscape page.
+ * landscape page, and its own lower [minHeight].
  */
 @Composable
 internal fun DetailDockCapsule(
@@ -66,6 +66,7 @@ internal fun DetailDockCapsule(
     twoRows: Boolean,
     modifier: Modifier = Modifier,
     margins: PaddingValues = DetailDockMargins,
+    minHeight: Dp = DetailDockMinHeight,
     content: @Composable ColumnScope.() -> Unit
 ) {
     BeamNavigationBarContrastOff(enabled = BeamColors.current.isDark)
@@ -81,7 +82,7 @@ internal fun DetailDockCapsule(
                 .testTag(DetailDockCapsuleTag)
                 .widthIn(max = DetailBottomRailMaxWidth)
                 .fillMaxWidth()
-                .heightIn(min = DetailDockMinHeight)
+                .heightIn(min = minHeight)
                 .beamTabPillSurface(shape)
                 .padding(DetailDockPadding),
             verticalArrangement = Arrangement.Center

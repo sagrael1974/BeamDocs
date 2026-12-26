@@ -10,14 +10,14 @@ import androidx.compose.ui.graphics.Color
  * This is the one public door to them; the values live in `RedesignBColor.kt`.
  */
 object BeamSigningOnPaper {
-    /** The element toolbar and its arrow: `inverse-surface`, navy. */
-    val toolbar: Color get() = role("inverse-surface")
+    /** The element toolbar and its arrow: `surface`, white. */
+    val toolbar: Color get() = role("surface")
 
-    /** The toolbar's icons: `inverse-on-surface`. */
-    val onToolbar: Color get() = role("inverse-on-surface")
+    /** The toolbar's icons, Done included: `primary`, sapphire. */
+    val onToolbar: Color get() = role("primary")
 
-    /** The toolbar's one accent, Done: `inverse-primary`. */
-    val toolbarDone: Color get() = role("inverse-primary")
+    /** The line around the toolbar and its arrow, which sets it off the white paper: `primary`, as the frame. */
+    val toolbarEdge: Color get() = role("primary")
 
     /** The selection frame and the resize knob's ring: `primary`, sapphire. */
     val frame: Color get() = role("primary")

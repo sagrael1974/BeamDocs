@@ -33,14 +33,19 @@ below (R3, R4, R6, K2V, 2026-10-18); their behaviour clauses stand.
   both in `bottom-nav-selected-content`, as a selected shell tab. The same four
   tools, order, labels ("Zaznacz", not the board's "Ptaszek") and sideways
   scrolling. Beside a landscape page the same capsule stands as a card in the
-  column, 12dp from the page's room, 20dp from the window edge. Supersedes the R3
+  column, 12dp from the page's room, 20dp from the window edge. It is 72dp high at
+  100% text, as the shell's tab pill, with the tabs' `label-small` (Rafael
+  2026-12-26); larger text adds what the label grows by. The reading dock keeps
+  its own height, and the reserve under the page does not change. Supersedes the R3
   Grafit band, its neutral pill and the K2V pill.
 - Element toolbar: **stays at the element. The board draws a fixed row under the
   page (`Podpis`, −, +, `Zmień`, `Usuń`); Rafael confirmed the toolbar at the
   element over the board on 2026-12-26, and that row is not built.** Only the
-  look changes: fully rounded, navy `#0B1640` with white icons and Done in
-  `#4F8BFF`, in both themes, as it lies on light paper (`BeamSigningOnPaper`).
-  The arrow stays on the straight part of the edge. Supersedes `#20262D`, the
+  look changes: fully rounded, white with a 1.5dp sapphire `#1D4ED8` edge and
+  sapphire icons, Done included, in both themes, as it lies on light paper
+  (`BeamSigningOnPaper`; Rafael 2026-12-26, over a navy pill). It is drawn 40dp
+  high, 4dp inside its actions' 48dp targets, which keep their size. The arrow
+  carries the same edge and stays on its straight part. Supersedes `#20262D`, the
   12dp corners and the green Done of R3.
 - Selection frame: sapphire `#1D4ED8` on the page in both themes, a 2dp stroke
   with 6dp corners, the knob white in a sapphire ring (`BeamSigningOnPaper`).
