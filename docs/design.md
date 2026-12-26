@@ -1058,7 +1058,8 @@ links (D4d); `primary` stays the fill. Quiet Professional's `primaryLabel` is it
 Quiet Professional screen. Consumers since 2.1: the section header action and
 its chevron (`BeamSectionHeader`, Start "Zobacz wszystkie"), the exit question's
 Save (`BeamDialogConfirmButton`), Cancel of the neutral dialogs (`BeamDialog`, since
-`okna-b-pola`, 2026-12-25), the Move sheet "New folder" label and its icon, the
+`okna-b-pola`, 2026-12-25), the check of the selected folder row (`FolderChoiceRow`,
+`arkusze-b`, 2026-12-26; the "New folder" label is `on-surface` since then), the
 text buttons of the filtered-list empty state (`FilteredEmptyState`) and the
 Import PDF outlined button of the empty Start (`HomeEmptyState`).
 
@@ -1229,7 +1230,7 @@ Invariants:
    (Move sheet, dialogs, section header) stay unchanged on Favorites
    and every other Quiet Professional screen. Since S3-B1 the Dokumenty sweep
    covers the text buttons (default Material content colour is `colorScheme.primary`)
-   of the folder hub header and the create-folder sheet
+   of the folder hub header
    and the filtered-empty "show all" and the section header title default (the
    rename dialog's focused label left with `okna-b-pola`: a dialog field's label
    is `text-sub` in every state but wrong); fills, spinners, radio and check controls and

@@ -57,17 +57,18 @@ data class BeamDialogFieldStatus(
 /**
  * How a [BeamDialogTextField] takes and shows its text. With [labelAsDescription] the label is the
  * field's content description and the visible label is hidden from accessibility services: for a
- * password, whose text is not read out.
+ * password, whose text is not read out. The [placeholder] is an example shown while the field is empty.
  */
 @Immutable
 data class BeamDialogFieldInput(
     val keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     val visualTransformation: VisualTransformation = VisualTransformation.None,
-    val labelAsDescription: Boolean = false
+    val labelAsDescription: Boolean = false,
+    val placeholder: String? = null
 )
 
 /**
- * The one single-line text field of the dialogs: its label above the box, where it may wrap, and its
+ * The one single-line text field of the dialogs and of the new-folder sheet: its label above the box, where it may wrap, and its
  * [status] under it. The label is announced once, with the field: as part of the field's own node
  * beside the typed text, or as [BeamDialogFieldInput.labelAsDescription] says.
  */
@@ -110,6 +111,7 @@ fun BeamDialogTextField(
             Column(verticalArrangement = labelGap) {
                 if (!input.labelAsDescription) FieldLabel(label, isError)
                 FieldBox(enabled = enabled, focused = focused, isError = isError, trailingIcon = trailingIcon) {
+                    if (value.isEmpty()) input.placeholder?.let { text -> FieldPlaceholder(text) }
                     innerTextField()
                 }
                 if (status.errorText != null || status.counter != null) FieldSupport(status)
@@ -127,6 +129,11 @@ private fun FieldLabel(text: String, isError: Boolean, modifier: Modifier = Modi
         style = MaterialTheme.typography.labelLarge,
         color = if (isError) palette.error else palette.textSub
     )
+}
+
+@Composable
+private fun FieldPlaceholder(text: String) {
+    Text(text = text, style = MaterialTheme.typography.bodyLarge, color = BeamColors.current.textSub)
 }
 
 @Composable

@@ -2,20 +2,14 @@ package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,20 +20,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldInput
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldStatus
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogTextField
+import com.rafaelpaula.beamdocs.core.ui.components.BeamNeutralCancelButton
+import com.rafaelpaula.beamdocs.core.ui.components.BeamNeutralConfirmButton
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSheetTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.FolderNameValidationIssue
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.canSubmitFolderName
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.errorTextRes
 import com.rafaelpaula.beamdocs.documents.ui.list.folders.folderNameValidationIssue
+import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,7 +42,6 @@ internal fun CreateFolderBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    val palette = BeamColors.current
     var folderName by remember { mutableStateOf("") }
     var folderNameWasFocused by remember { mutableStateOf(false) }
     var folderNameLostFocus by remember { mutableStateOf(false) }
@@ -65,15 +59,16 @@ internal fun CreateFolderBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
-                .padding(top = BeamUi.space4)
+                // The buttons are the last row: large text over an open keyboard must not push them out of reach.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = BeamSheetTokens.contentInset)
+                .padding(top = BeamSheetTokens.titlePaddingTop)
                 .padding(bottom = BeamUi.space32),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
         ) {
             Text(
                 text = stringResource(R.string.new_folder_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineMedium
             )
             CreateFolderNameField(
                 folderName = folderName,
@@ -112,94 +107,42 @@ private fun CreateFolderNameField(
     onFocused: () -> Unit,
     onFocusLost: () -> Unit
 ) {
-    val palette = BeamColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space8)) {
-        Text(
-            text = stringResource(R.string.folder_name_label),
-            style = BeamType.cardMeta,
-            fontWeight = FontWeight.SemiBold,
-            color = palette.textSub
-        )
-        OutlinedTextField(
-            value = folderName,
-            onValueChange = onFolderNameChange,
-            placeholder = { Text(stringResource(R.string.folder_name_placeholder)) },
-            singleLine = true,
-            isError = validationIssue != null,
-            supportingText = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (validationIssue != null) {
-                        Text(
-                            text = stringResource(validationIssue.errorTextRes()),
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(Modifier.width(BeamUi.space8))
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Text(
-                        text = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH",
-                        textAlign = TextAlign.End
-                    )
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { focusState ->
-                    if (focusState.isFocused) {
-                        onFocused()
-                    } else {
-                        onFocusLost()
-                    }
-                }
-        )
-    }
+    BeamDialogTextField(
+        value = folderName,
+        onValueChange = onFolderNameChange,
+        label = stringResource(R.string.folder_name_label),
+        // The field is the only focus target inside, so this reports the field's own focus.
+        modifier = Modifier.onFocusChanged { focusState ->
+            if (focusState.hasFocus) onFocused() else onFocusLost()
+        },
+        status = BeamDialogFieldStatus(
+            errorText = validationIssue?.let { issue -> stringResource(issue.errorTextRes()) },
+            counter = "${folderName.length}/$MAX_FOLDER_NAME_LENGTH"
+        ),
+        input = BeamDialogFieldInput(placeholder = stringResource(R.string.folder_name_placeholder))
+    )
 }
 
-/** Cancel and create, both full-height so the sheet keeps one action grid. */
+/** Cancel and create as in a neutral dialog: end aligned, and one under the other when both do not fit. */
 @Composable
 private fun CreateFolderActions(
     confirmEnabled: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val palette = BeamColors.current
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
     ) {
-        TextButton(
-            onClick = onDismiss,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = BeamUi.buttonHeight),
-            shape = RoundedCornerShape(BeamRadius.pill),
-            colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel)
-        ) {
-            Text(text = stringResource(R.string.cancel))
-        }
-        Button(
-            onClick = onConfirm,
-            enabled = confirmEnabled,
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = BeamUi.buttonHeight),
-            shape = RoundedCornerShape(BeamRadius.pill),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.primary,
-                contentColor = palette.onPrimary,
-                disabledContainerColor = palette.surfaceMuted,
-                disabledContentColor = palette.textMuted
-            )
-        ) {
-            Text(text = stringResource(R.string.smart_create_folder))
-        }
+        BeamNeutralCancelButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterVertically))
+        BeamNeutralConfirmButton(
+            action = BeamDialogAction(
+                label = stringResource(R.string.smart_create_folder),
+                onClick = onConfirm,
+                enabled = confirmEnabled
+            ),
+            modifier = Modifier.align(Alignment.CenterVertically)
+        )
     }
 }

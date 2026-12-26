@@ -116,7 +116,8 @@ class PostScanSurfacesBInstrumentedTest {
             surface.value = Surface.Picker
             composeRule.waitForIdle()
             assertColor("$themeMode picker", sheetSurface(), backgroundOf(text(R.string.review_folder_picker_title)))
-            assertColor("$themeMode picker accent", palette.primaryLabel, colorOf(text(R.string.new_folder_option)))
+            assertColor("$themeMode picker new folder", palette.text, colorOf(text(R.string.new_folder_option)))
+            assertColor("$themeMode picker selected folder", palette.onPrimaryCont, colorOf(composeRule.onNodeWithText("Dom", useUnmergedTree = true)))
 
             surface.value = Surface.Smart
             composeRule.waitForIdle()

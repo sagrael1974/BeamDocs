@@ -69,7 +69,8 @@ class SharedSurfaceOwnershipTest {
 
     /**
      * A field in a dialog is `BeamDialogTextField` (`okna-b-pola`): label above the box, one outline and
-     * one error row. The three surfaces that still draw Material's field are no dialogs.
+     * one error row. The new-folder sheet uses it too (`arkusze-b`). The two surfaces that still draw
+     * Material's field are no dialogs.
      */
     @Test
     fun `no dialog goes back to the raw Material text field`() {
@@ -318,7 +319,6 @@ class SharedSurfaceOwnershipTest {
         )
 
         private val RawTextFieldSurfaces = setOf(
-            "CreateFolderBottomSheet.kt",
             "DetailSmartSuggestionSection.kt",
             "SigningTextDraftPanel.kt"
         )

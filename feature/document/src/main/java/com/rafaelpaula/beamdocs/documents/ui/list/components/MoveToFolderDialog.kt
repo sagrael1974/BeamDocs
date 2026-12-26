@@ -1,25 +1,29 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
-import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.CreateFolderDialog
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.FolderChoiceDivider
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.FolderChoiceRow
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.FolderChoiceTitle
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.NewFolderChoiceRow
+import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,11 +35,11 @@ fun MoveToFolderDialog(
     onCreateAndMove: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val palette = BeamColors.current
     var showCreateDialog by remember { mutableStateOf(false) }
     var newFolderName by remember { mutableStateOf("") }
     BeamBottomSheet(
-        onDismissRequest = onDismiss
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ) {
         MoveToFolderSheetContent(
             folders = folders,
@@ -68,90 +72,42 @@ private fun MoveToFolderSheetContent(
     onMove: (Long?) -> Unit,
     onCreateFolder: () -> Unit
 ) {
-    val palette = BeamColors.current
-    val folderListItemColors = ListItemDefaults.colors(
-        containerColor = Color.Transparent,
-        headlineColor = palette.textPrimary,
-        leadingIconColor = palette.iconSecondary,
-        trailingIconColor = palette.primary
-    )
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetVerticalPadding)
+    // One scrolling area: every row stays reachable at any folder count, font scale or orientation.
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = BeamUi.bottomSheetBottomPadding)
     ) {
-        Text(
-            text = stringResource(R.string.move_to_folder),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
-        )
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = stringResource(R.string.new_folder_option),
-                    color = palette.primaryLabel
-                )
-            },
-            leadingContent = {
-                Icon(
-                    BeamIcons.FolderPlus,
-                    contentDescription = null,
-                    tint = palette.primaryLabel
-                )
-            },
-            colors = folderListItemColors,
-            modifier = Modifier.clickable(onClick = onCreateFolder)
-        )
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = BeamUi.space4),
-            thickness = BeamUi.borderHairline,
-            color = palette.divider
-        )
-        LazyColumn(modifier = Modifier.heightIn(max = BeamUi.folderSheetListMaxHeight)) {
-            item {
-                MoveTargetRow(
-                    label = stringResource(R.string.no_folder),
-                    icon = BeamIcons.FolderSelected,
-                    isSelected = showSelectedFolderCheck && selectedFolderId == null,
-                    colors = folderListItemColors,
-                    onClick = { onMove(null) }
-                )
-            }
-            items(folders) { folder ->
-                MoveTargetRow(
-                    label = folder.name,
-                    icon = BeamIcons.Folder,
-                    isSelected = showSelectedFolderCheck && selectedFolderId == folder.id,
-                    colors = folderListItemColors,
-                    onClick = { onMove(folder.id) }
-                )
-            }
-            item {
-                Spacer(Modifier.height(BeamUi.space12))
-            }
+        item { FolderChoiceTitle(stringResource(R.string.move_to_folder)) }
+        item {
+            NewFolderChoiceRow(onClick = onCreateFolder)
+            FolderChoiceDivider()
+        }
+        item {
+            MoveTargetRow(
+                folderId = null,
+                label = stringResource(R.string.no_folder),
+                isSelected = showSelectedFolderCheck && selectedFolderId == null,
+                onMove = onMove
+            )
+        }
+        items(folders, key = { it.id }) { folder ->
+            MoveTargetRow(
+                folderId = folder.id,
+                label = folder.name,
+                isSelected = showSelectedFolderCheck && selectedFolderId == folder.id,
+                onMove = onMove
+            )
         }
     }
 }
 
 @Composable
-private fun MoveTargetRow(
-    label: String,
-    icon: ImageVector,
-    isSelected: Boolean,
-    colors: ListItemColors,
-    onClick: () -> Unit
-) {
-    ListItem(
-        headlineContent = { Text(label) },
-        leadingContent = { Icon(icon, contentDescription = null) },
-        trailingContent = {
-            if (isSelected) {
-                Icon(BeamIcons.Check, contentDescription = null)
-            }
-        },
-        colors = colors,
-        modifier = Modifier
-            .semantics { this.selected = isSelected }
-            .clickable(onClick = onClick)
+private fun MoveTargetRow(folderId: Long?, label: String, isSelected: Boolean, onMove: (Long?) -> Unit) {
+    FolderChoiceRow(
+        folderId = folderId,
+        label = label,
+        selected = isSelected,
+        onClick = { onMove(folderId) },
+        modifier = Modifier.semantics { this.selected = isSelected }
     )
 }

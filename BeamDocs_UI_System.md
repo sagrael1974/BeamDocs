@@ -1405,7 +1405,7 @@ future extraction, not a component to import.
 | `BeamScanFab` | Global primary scan action, never a bottom-nav tab. | `ShellScanFloatingAction`, `ShellRailScanAction` (`app/.../navigation/BottomNavScanAction.kt`) |
 | `BeamDocumentCard` | Rich document summary with thumbnail, title, metadata and status. | `HomeDocumentCard` with `DocumentCardPresentation`, one row for every saved-document list |
 | `BeamDocumentRow` | Compact document list item for dense library/search/folder views. | none separate: `HomeDocumentCard` is the row (2026-09-24) |
-| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. | `FolderHubRow` (Search overlay folder rows only since S3-B3b), `FolderPickerRow` (pickers) |
+| `BeamFolderCard` / `BeamFolderRow` | Folder entry with count, status and system-folder handling. | `FolderHubRow` (Search overlay folder rows only since S3-B3b), `FolderChoiceRow` and `NewFolderChoiceRow` (`:ui:document-contract`: the Move sheet and PostScan's folder picker) |
 | Folder hub tile (S3-B3b) | Redesign B `Foldery` hub: colour tile per folder, neutral `Bez folderu` tile, dashed `Nowy folder` tile. | `FolderHubFolderTile`, `FolderHubUnfiledTile`, `FolderHubNewFolderTile` (`folders/components/FolderHubTile.kt`) |
 | Folder interior (S3-B3c) | Redesign B list scoped to one folder: hero card, heading with outline sort pill, round interior bar, empty folder. | `FolderInteriorHero`, `FolderInteriorHeading` (`components/FolderInteriorHero.kt`), `FolderInteriorTopBar`, `FolderEmptyState` (`components/FolderInteriorEmpty.kt`) |
 | `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. | none yet |
@@ -1416,7 +1416,7 @@ future extraction, not a component to import.
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, a plain Cancel and a filled primary confirm; `icon` adds the tile above the title. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its fill and label colour and shows a spinner before the label; it is not the disabled look. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
-| `BeamDialogTextField` | The one single-line text field of a dialog: label above the box, error row and counter under it (`BeamDialogFieldStatus`), keyboard and password options (`BeamDialogFieldInput`). A raw `OutlinedTextField` in a dialog fails `SharedSurfaceOwnershipTest`. | same name |
+| `BeamDialogTextField` | The one single-line text field of a dialog and of the new-folder sheet: label above the box, error row and counter under it (`BeamDialogFieldStatus`), keyboard and password options and a placeholder (`BeamDialogFieldInput`). A raw `OutlinedTextField` in a dialog fails `SharedSurfaceOwnershipTest`. | same name |
 | `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
 | `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action under Quiet Professional (under Redesign B the four `snackbar-*` roles, `docs/design.md` -> Redesign B D4a), plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. | none shared: `HomeTopBar`, `DocumentsTopBar`, `SearchOverlaySelectionHeader` |
@@ -2043,7 +2043,7 @@ PostScanReview:
     container (`surface-high` until `arkusze-b`, 2026-12-26), discard
     and create-folder dialogs in the shared dialog frame (its
     container since `okna-b-usun`, 2026-12-25: white in light, `surface-raised`
-    in dark; before it `surface-raised` in both); the picker's accent text, the Smart sheet's `Odrzuć sugestię`
+    in dark; before it `surface-raised` in both); the Smart sheet's `Odrzuć sugestię`
     and the recovery screen's Discard in `primary-label`; the Smart sheet's
     `Zamknij` in `text-sub`. Discard keeps `BeamDestructiveConfirmDialog` and
     its callbacks on both surfaces.
@@ -2745,6 +2745,19 @@ Rules:
     `on-surface`; a destructive one is `error` in both. The label wraps and the
     row grows. The line between two groups is `border-soft`, 24dp from the sides
     and 6dp from the rows. `BeamMenuRow` stays the row of the dropdown menus only.
+  - Move and PostScan's folder picker share one row, `FolderChoiceRow`: at least
+    60dp high, radius 20, 12dp from the sides and 24dp inside. A 40dp square in
+    the folder's pastel with its glyph in the folder's ink (`folderVisualsOf`,
+    drawn by `BeamFolderTile`), then the 16/600 name, which wraps and is never
+    cut. The selected row is filled with `primary-container`, its name is bold in
+    `on-primary-container` and a 22dp check in `primary-label` ends it. No folder
+    has the neutral pair and the tray. `NewFolderChoiceRow` has its square in
+    `primary-container` and a bold label; it is first in Move and stays last in
+    the picker. Title `headlineMedium`, 24dp from the sides. Move opens fully and
+    is one scrolling area, as the picker has been since 2026-12-03.
+  - The new-folder sheet has a `headlineMedium` title, `BeamDialogTextField` with
+    its example as the placeholder, and the neutral dialog's two buttons, end
+    aligned.
 - **Full-screen search overlay, 2026-09-16:** top-level search (Start,
   Ulubione, Foldery) uses `SearchOverlay`, not a field inside the list. It is
   an opaque `background` layer over the whole tab, header included, that takes
