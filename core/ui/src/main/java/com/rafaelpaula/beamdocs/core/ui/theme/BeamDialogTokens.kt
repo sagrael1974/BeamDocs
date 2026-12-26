@@ -38,9 +38,9 @@ object BeamDialogTokens {
     /**
      * The room the frame must have, at 100% text, for the tile to be drawn. The frame's header does not
      * scroll, so in a shorter window (open keyboard, large text) the tile would take its height from the
-     * field.
+     * field. The create-password dialog, the tallest with a tile, needs 614 dp in its longest state.
      */
-    val tileMinHeight = 600.dp
+    val tileMinHeight = 620.dp
 
     val confirmMinHeight = BeamUi.buttonHeight
     val confirmPadding = BeamUi.space24

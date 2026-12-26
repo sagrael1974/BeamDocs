@@ -2,6 +2,7 @@ package com.rafaelpaula.beamdocs.settings.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -54,7 +55,11 @@ internal fun EncryptedBackupPasswordFields(
     onPasswordChanged: (String) -> Unit,
     onConfirmationChanged: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
+    // The boards leave more room above a field label than the dialog's own step between two texts.
+    Column(
+        modifier = Modifier.padding(top = BeamUi.space6),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+    ) {
         BdbakPasswordField(
             value = password,
             onValueChange = onPasswordChanged,

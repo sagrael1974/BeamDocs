@@ -183,11 +183,15 @@ private fun BeamDialogTitle(title: String) {
     }
 }
 
-/** Existing roles of the theme, largest first: 24, 22 and 19 sp in Redesign B. */
+/**
+ * Existing roles of the theme, largest first: 24, 22, 19 and 16 sp in Redesign B. The last is for a long
+ * word at 200% on a 360 dp phone, such as the German "Backup-Passwort".
+ */
 private fun dialogTitleRoles(typography: Typography): List<TextStyle> = listOf(
     typography.headlineMedium,
     typography.headlineSmall,
-    typography.titleLarge
+    typography.titleLarge,
+    typography.titleMedium
 )
 
 /**
