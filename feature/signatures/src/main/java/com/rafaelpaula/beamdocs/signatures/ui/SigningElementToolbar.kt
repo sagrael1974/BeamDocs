@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
@@ -280,7 +279,7 @@ private val SelectionToolbarInset = BeamUi.space4
 
 /** Fully rounded: half the drawn pill's height. */
 private val SelectionToolbarRadius = BeamUi.minTouchTarget / 2 - SelectionToolbarInset
-private val SelectionToolbarBorder = 1.5.dp
+private val SelectionToolbarBorder = BeamUi.borderThin + BeamUi.borderHairline
 private val SelectionToolbarArrowWidth = BeamUi.space12
 private val SelectionToolbarArrowHeight = BeamUi.space6 + SelectionToolbarBorder + BeamUi.borderHairline
 
