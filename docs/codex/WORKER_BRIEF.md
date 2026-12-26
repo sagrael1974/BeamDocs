@@ -317,8 +317,8 @@ coordinator.
 
 ## Fewer Turns
 
-These rules bind every agent in a slice: the worker, the QA agent and the
-reviewer. Every brief, the QA agent's included, says so.
+These rules and Waiting For Long Runs bind every agent in a slice: the worker,
+the QA agent and the reviewer. Every brief, the QA agent's included, says so.
 
 - Send independent reads, searches and git queries together in one message.
 - Make repetitive edits with one script, not one edit per site. Assert the
@@ -331,6 +331,32 @@ reviewer. Every brief, the QA agent's included, says so.
   `tmp/`; format in `docs/codex/COMMANDS.md` -> Device QA).
 - Gradle and adb output goes to a log file. Only a grep or tail summary enters
   the context.
+- The size of a batch is limited by Waiting For Long Runs.
+
+## Waiting For Long Runs
+
+A subagent's prompt cache lives 5 minutes. After a longer wait its next turn
+pays for the whole context again, about 0.3M units at 200-300k tokens; a check
+within that time costs about a tenth of it. In #448-#450 (2026-12-26) 28 such
+reloads were 7.3M of 21.8M units. These rules bind every subagent in a slice:
+the worker, the QA agent and the reviewer.
+
+- **No wait over 4 minutes in one message** (Rafael, 2026-12-26). The limit
+  counts all tool calls of the message together, so chained `sleep` loops do
+  not get around it.
+- **Whatever may take longer runs in the background:** a gate, a full build, a
+  device suite. It writes to a log file and ends with one marker line, for
+  example `DONE exit=<code>`.
+- **Wait in the foreground, at most 4 minutes per check:** a loop that stops
+  at the marker and prints only the last lines. Repeat it until the marker is
+  there. A wrapper can hang after the run has ended, so trust the marker or
+  the gate's own "Codex check passed" / "failed" line, not the process.
+- **Never end the turn to wait.** A subagent that ends its turn is finished;
+  the notification of its background run does not wake it.
+- The rule changes how a run is awaited, never which tests run.
+
+Nothing enforces this automatically. The coordinator checks it in its usage
+measurement: reloads after a wait should be rare exceptions.
 
 ## A Slice Ends Clean
 
@@ -446,8 +472,8 @@ reached 29%: 124 turns, 53 of them commands prefixed with `cd` and 41 single
   emulator steps that prove its scenarios.
 - **Effort:** the brief always names the QA agent's model and effort from the
   table. The default is medium.
-- **Turns:** Fewer Turns applies to the QA agent. Its emulator steps for one
-  scenario run as one script: write the scenario as JSON and run
+- **Turns:** Fewer Turns and Waiting For Long Runs apply to the QA agent. Its
+  emulator steps for one scenario run as one script: write the scenario as JSON and run
   `python -I scripts/qa/run_scenario.py <scenario.json> --serial <serial> --out tmp/<slice>-qa/<name>`
   (emulator `BeamDocs_D0`/`BeamDocs_D1`/`BeamDocs_D2` only; see Device QA in `COMMANDS.md`).
 - Target: QA at about 15-20% of a slice's cost. The coordinator checks this in
