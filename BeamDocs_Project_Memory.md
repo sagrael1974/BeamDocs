@@ -1445,9 +1445,11 @@ Current product decisions:
   or Change, − / +, Remove and Done, icons only. It follows the element through
   pan and zoom and goes while the element is out of view. **Supersedes** the
   selection row above the tool bar and its rule of no actions over the document
-  (S5): the toolbar may cover nearby page content, accepted. The editor's bottom
-  bar always shows the four tools on the flat Grafit surface and never changes
-  with the selection. Arming a tool clears the selection, and selecting an
+  (S5): the toolbar may cover nearby page content, accepted; confirmed over the
+  board's fixed row under the page by Rafael on 2026-12-26 (wypelnij-b A). The
+  editor's bottom bar always shows the four tools, since then in the reading
+  dock's capsule instead of the flat Grafit surface, and never changes with the
+  selection. Arming a tool clears the selection, and selecting an
   element puts the armed tool away. Save, the signature sources and the saved PDF
   are unchanged. In landscape, beside the page, the same actions stand docked in
   the side column instead: the page there is narrower than the toolbar (Rafael,
@@ -1456,7 +1458,7 @@ Current product decisions:
   (Fill and Sign UX polish R4, Rafael): body text instead of a grey footnote, in
   the same slot outside the paper. It stays until a tap places the element or
   Cancel or the tool puts it away; nothing times it out and nothing records that
-  it was seen. Save becomes the filled Sage button once there is something to
+  it was seen. Save becomes the filled button (Sage then, `primary` in Redesign B) once there is something to
   save and stays filled while saving; `canSave` is unchanged. The Polish tool
   label is "Zaznacz" through its own key `fill_sign_tool_check`, because
   `stamp_menu_check` also names the placed mark for TalkBack ("Ptaszek, strona

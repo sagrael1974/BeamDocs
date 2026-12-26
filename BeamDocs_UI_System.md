@@ -1,6 +1,68 @@
 # BeamDocs UI System
 
+## 2026-12-26 Fill and Sign editor in Redesign B (wypelnij-b A, look only)
+
+Boards `B-Wypelnij` and `B-Wypelnij-F1-Ciemny`; scope approved by Rafael on
+2026-12-26 („Przy elemencie. Zatwierdzasz zakres A i B”). What a control does,
+when it shows or is enabled, the gestures, Back and the traversal order are
+unchanged. **Supersedes** the look clauses named under each point in the entries
+below (R3, R4, R6, K2V, 2026-10-18); their behaviour clauses stand.
+
+- Top bar: the row of Detail's own top bar (`DetailTopBarRow`, one owner of the
+  insets, paddings and height): round 48dp Close (`TopActionPill`), the title on
+  the left in B `titleLarge`, Save at the end. Save is a fully rounded pill of at
+  least 48dp, `primary` / `on-primary`, with a check and its label, lifted by
+  `BeamUi.fabElevation`; while saving it stays filled and the spinner takes the
+  check's place; with nothing to save, or while a field awaits Done, it is off
+  and flat. Save is never cut, the title gives way. Supersedes the centred title
+  and the R4 Sage button.
+- Page: the editor lies in reading Detail's frame (`detailPreviewAppearance` =
+  `PdfWorkspaceAppearance.DetailBoard`), on Detail's own background, with its
+  counter, dark `document-paper` and page error. The page keeps its bounds when
+  editing starts and ends. Supersedes "keep white paper in dark UI" (2026-10-18)
+  for what is on screen (the saved PDF is unchanged) and the editor's Standard tray.
+- Page while typing: the window still takes all the room of the tray and clips
+  (R6). The tray is transparent now, so Detail's background, not a painted tray,
+  shows where a compensated page is narrower than the window; the page's shadow,
+  the counter and Fit page follow the paper, not the window
+  (`PdfPagePaperPlace.kt`), and the paper's 12dp corners do not grow with the
+  compensation. Without the keyboard the window is the paper, as before.
+- Tool bar: the reading dock's capsule (`DetailDockCapsule`, one owner of the
+  geometry) in the dock's ink (`detailDockColors().content`), disabled at 0.38;
+  the armed tool has its icon on `bottom-nav-selected-container` and a bold label,
+  both in `bottom-nav-selected-content`, as a selected shell tab. The same four
+  tools, order, labels ("Zaznacz", not the board's "Ptaszek") and sideways
+  scrolling. Beside a landscape page the same capsule stands as a card in the
+  column, 12dp from the page's room, 20dp from the window edge. It is 72dp high at
+  100% text, as the shell's tab pill, with the tabs' `label-small` (Rafael
+  2026-12-26); larger text adds what the label grows by. The reading dock keeps
+  its own height, and the reserve under the page does not change. Supersedes the R3
+  Grafit band, its neutral pill and the K2V pill.
+- Element toolbar: **stays at the element. The board draws a fixed row under the
+  page (`Podpis`, −, +, `Zmień`, `Usuń`); Rafael confirmed the toolbar at the
+  element over the board on 2026-12-26, and that row is not built.** Only the
+  look changes: fully rounded, white with a 1.5dp sapphire `#1D4ED8` edge and
+  sapphire icons, Done included, in both themes, as it lies on light paper
+  (`BeamSigningOnPaper`; Rafael 2026-12-26, over a navy pill). It is drawn 40dp
+  high, 4dp inside its actions' 48dp targets, which keep their size. The arrow
+  carries the same edge and stays on its straight part. Supersedes `#20262D`, the
+  12dp corners and the green Done of R3.
+- Selection frame: sapphire `#1D4ED8` on the page in both themes, a 2dp stroke
+  with 6dp corners, the knob white in a sapphire ring (`BeamSigningOnPaper`).
+  Drawing only; the touch zones and the frame's padding are unchanged.
+- Placement hint: a `surface` pill (fixed 24 dp corners, so taller text at 200% stays inside) lifted like the OCR row, Cancel in
+  `primary-label` (`primary` is under 4.5:1 on the dark surface). Supersedes
+  `surfaceRaised` of R4.
+- Fit page: 12dp inside the page's top-left corner, in the counter's dark
+  colours and type, the mirror of the counter. Supersedes its R6 look and "the
+  tray's corner"; the tap area starts at the page's corner.
+
+Contrast of every pair: `FillSignContrastTest`. Until part B the text/date panel,
+the signature sources, the limit note and the exit question keep their look.
+
 ## 2026-10-25 Fill and Sign editor: the page while typing and Fit page (R6, device QA 2026-10-25)
+
+(The painted tray and Fit page's look and corner superseded 2026-12-26, wypelnij-b A, entry above.)
 
 R6 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
 (section 4b G3-G7, G9; S1 in App Flow), scope and variant (b) approved by Rafael
@@ -35,6 +97,8 @@ on 2026-10-25. Editor only: PostScan and the plain viewer are unchanged.
 
 ## 2026-10-25 Fill and Sign editor: placement instruction, Save and the check-mark label (R4, device QA 2026-10-25)
 
+(The hint's surface and Save's shape and colour superseded 2026-12-26, wypelnij-b A, entry above.)
+
 R4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
 (section 4, "Instrukcje"; section 4b U3, U10, B7), scope approved by Rafael on
 2026-10-25.
@@ -59,6 +123,9 @@ R4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
   the 2026-10-22 entry below.
 
 ## 2026-10-25 Fill and Sign editor: Grafit tool bar and the element toolbar (R3, device QA 2026-10-25)
+
+(The Grafit band, the neutral pill and the toolbar's colour and corners superseded 2026-12-26,
+wypelnij-b A, entry above; the toolbar's place at the element confirmed there.)
 
 Plan 2.4 of [`FILL_SIGN_UX_POLISH_PLAN.md`](docs/codex/FILL_SIGN_UX_POLISH_PLAN.md)
 (section 4a, "Decyzja 2.4"), picked by Rafael from the variant canvas and an A065
@@ -129,7 +196,8 @@ The existing Detail dock remains the shared surface owner. The reference and
 full interaction/test matrix are in
 [`FILL_AND_SIGN_LITE_PLAN.md`](docs/codex/FILL_AND_SIGN_LITE_PLAN.md#ui-handoff---keyboard-adjacent-text-editor-2026-10-18).
 
-- Keep PDF source colours, including white paper in dark UI. Use BeamUi tokens
+- Keep PDF source colours, including white paper in dark UI (on screen superseded
+  2026-12-26, wypelnij-b A: the page is toned as in reading Detail). Use BeamUi tokens
   and Sage only for active editing tools/Save, not new sampled colours. The
   normal Detail dock keeps its equal action styling; the mockup is not an
   override of its surface or a reason to emphasize Fill outside editing.
@@ -161,7 +229,8 @@ full interaction/test matrix are in
 
 **Superseded 2026-12-15 for the reading, opening and Original docks** (podglad-b
 P2, Redesign B floating capsule; Document Detail -> "Supersedes, 2026-12-15").
-The editor's tool bar keeps this docked band.
+The editor's tool bar left this docked band on 2026-12-26 (wypelnij-b A, top
+entry), and `DetailRailShell` and `beamBottomBarSurface()` were removed with it.
 
 Rafael asked whether the floating Detail rail clashes with the fixed full-width
 bottom navigation. It did: the rail still drew the 2026-09-17 nav-pill tokens
@@ -455,8 +524,8 @@ menu and the shell snackbar host sit in `ShellTheme`, the one
 - Band: the slot is still a fixed full-width band and destinations still end
   above it (D3: content does not scroll under the bar, no board fade). Its
   colour is `bottomShellSurface` (`bottom-shell-surface`, #F2F5FC / #0C0F17),
-  with no line. Detail's editor tool bar keeps `beamBottomBarSurface()`; Detail's
-  reading dock is a B capsule since 2026-12-15 (`podglad-b-screen`).
+  with no line. Detail's reading dock is a B capsule since 2026-12-15
+  (`podglad-b-screen`), the editor's tool bar since 2026-12-26 (wypelnij-b A).
 - Navigation: a pill, at least 72 dp high, fully rounded, `bottom-nav-container`,
   6 dp inside, lifted by `BeamUi.fabElevation` (fill, lift and shape application
   come from the one owner `Modifier.beamTabPillSurface(shape)` in `:core:ui`,
@@ -2218,8 +2287,9 @@ Document Detail:
     `bottom-nav-content`; `Udostępnij` is the one emphasised action (light
     `primary` / `on-primary`, dark `bottom-nav-selected-container` / its
     content); disabled items at 0.38. Order stays `Udostępnij`, `Wypełnij`,
-    `Termin`, `Więcej`. The editor's tool bar keeps the docked band
-    (`DetailRailShell`).
+    `Termin`, `Więcej`. The editor's tool bar is the same
+    capsule since 2026-12-26 (supersedes "keeps the docked band"; wypelnij-b A,
+    top entry).
   - OCR row (supersedes the look of the OCR action pill below; copy, the
     two-line reserve and the tap behaviour stand): a full-width row 16dp from
     the sides, at least 60dp high, fully rounded, `surface`, lifted like the
@@ -2252,8 +2322,9 @@ Document Detail:
       "the document itself is never clipped" as PostScan, Rafael 2026-12-12
       „popraw”, D9). No next-page peek (D4). The render request asks for the
       inset page's width; the opening placeholder (`PdfWorkspaceOpeningPage`)
-      has the loaded page's bounds. The Fill and Sign editor keeps the
-      Standard tray (`detailPreviewAppearance`).
+      has the loaded page's bounds. The Fill and Sign editor lies in the
+      same frame since 2026-12-26 (supersedes "keeps the Standard tray";
+      wypelnij-b A, top entry; `detailPreviewAppearance`).
     - Counter: the top-right pill sits 12dp inside the page's top-right
       corner, dark in both themes: light `inverse-surface` with
       `inverse-on-surface` (17.5:1), dark `bottom-nav-container` with
@@ -2316,8 +2387,8 @@ Document Detail:
   the default; `PdfWorkspaceTrayGeometryInstrumentedTest`). (Superseded for
   reading Detail, its Original and its opening placeholder 2026-12-16 by
   `podglad-b-page` P5: `PdfWorkspaceAppearance.DetailBoard`, Document Detail
-  Redesign B entry above; the editor and the full-screen viewer keep
-  Standard.)
+  Redesign B entry above; the editor since 2026-12-26
+  (wypelnij-b A); the full-screen viewer keeps Standard.)
 - **Supersedes, 2026-09-25:** (look superseded 2026-12-15, Redesign B entry
   above; "name only" superseded 2026-12-16 by the favourite star, same entry)
   the Detail top bar holds Back and the name only

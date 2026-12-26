@@ -22,33 +22,33 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 
 /**
- * "Fit page" (plan 2.4, R6e, G7): while the user has zoomed [page] in, a pill in the tray's
+ * "Fit page" (plan 2.4, R6e, G7): while the user has zoomed [page] in, a pill in the page's
  * top-left corner, the mirror of the page counter, puts the page back at its fitted size.
  *
  * Only the user's zoom and pan go. A page the keyboard is compensating stays as large, and nothing
  * on the page or in the document changes, so fitting it is never an unsaved change. The pill looks
- * like the counter, while the area that takes the tap reaches from the tray's corner to past the
- * pill, so it is at least [BeamUi.minTouchTarget] each way however small the label is.
+ * like the counter of [appearance], in its colours ([pdfPageCounterColors]) and its board type, while
+ * the area that takes the tap reaches from the page's corner to past the pill, so it is at least [BeamUi.minTouchTarget] each way however small the label is.
  */
 @Composable
 internal fun PdfViewerFitPagePill(
     page: DocumentPageTransformState?,
+    appearance: PdfWorkspaceAppearance,
     maxWidth: Dp,
     modifier: Modifier = Modifier
 ) {
     val zoomed by remember(page) { derivedStateOf { page?.isZoomed == true } }
     if (page == null || !zoomed) return
-    val palette = BeamColors.current
+    val colors = pdfPageCounterColors(appearance)
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
@@ -67,16 +67,15 @@ internal fun PdfViewerFitPagePill(
                 .widthIn(max = maxWidth)
                 .indication(interactionSource, LocalIndication.current),
             shape = RoundedCornerShape(BeamRadius.pill),
-            color = if (palette.isDark) palette.surfaceRaised else palette.surface,
-            contentColor = palette.text,
-            tonalElevation = BeamElevation.floating,
-            border = BorderStroke(BeamUi.borderHairline, palette.borderSoft)
+            color = colors.container,
+            contentColor = colors.content,
+            border = colors.border?.let { BorderStroke(BeamUi.borderHairline, it) }
         ) {
             // Two lines rather than an ellipsis: at large text a long label (German) wraps.
             Text(
                 text = stringResource(R.string.fill_sign_fit_page),
-                modifier = Modifier.padding(horizontal = BeamUi.space10, vertical = BeamUi.space4),
-                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = BeamUi.space12, vertical = BeamUi.space8),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 maxLines = PdfViewerFitPageMaxLines,
                 overflow = TextOverflow.Ellipsis
             )

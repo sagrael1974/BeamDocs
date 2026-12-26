@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,9 +25,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSigningOnPaper
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
-import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
+import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageZoomGestures
 import com.rafaelpaula.beamdocs.documents.ui.contract.ZoomableDocumentTransformBox
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
@@ -57,7 +57,7 @@ class SigningZoomedElementInstrumentedTest {
     private var state by mutableStateOf(SignDocumentUiState())
     private val selectionAnchor = SigningSelectionAnchor()
     private val transform = DocumentPageTransformState()
-    private var primary = Color.Unspecified
+    private val frameColor = BeamSigningOnPaper.frame
     private val aspect: (String) -> Float = { text -> 0.5f + text.length * 0.5f }
 
     private val dp: Float get() = composeRule.density.density
@@ -136,7 +136,9 @@ class SigningZoomedElementInstrumentedTest {
         val knob = knobOnScreen()
         val pixels = page().captureToImage().toPixelMap()
         val local = knob - pageBounds().topLeft
-        assertTrue("knob drawn on the page", pixels[local.x.toInt(), local.y.toInt()].isNear(primary, KnobTolerance))
+        val ring = ((SignatureFrameStyle.knobRadius - SignatureFrameStyle.stroke / 2).value * dp).toInt()
+        assertTrue("knob drawn on the page", pixels[local.x.toInt(), local.y.toInt()].isNear(BeamSigningOnPaper.knob, KnobTolerance))
+        assertTrue("its ring drawn below the frame", pixels[local.x.toInt(), local.y.toInt() + ring].isNear(frameColor, StrokeTolerance))
 
         dragOnScreen(local, Offset(-20 * dp, -20 * dp))
 
@@ -227,7 +229,7 @@ class SigningZoomedElementInstrumentedTest {
         val pixels = page().captureToImage().toPixelMap()
         val covered = ((image.left - page.left).toInt() + 1 until (image.right - page.left).toInt() - 1).sumOf { x ->
             ((image.top - page.top).toInt() + 1 until (image.bottom - page.top).toInt() - 1).count { y ->
-                pixels[x, y].isNear(primary, KnobTolerance)
+                pixels[x, y].isNear(frameColor, KnobTolerance)
             }
         }
         assertEquals("$label pixels of the frame on the element", 0, covered)
@@ -241,12 +243,12 @@ class SigningZoomedElementInstrumentedTest {
         val x = (image.center.x - page.left).toInt()
         val frameTop = (image.top - page.top - SignatureFrameStyle.padding.value * dp).toInt()
         return (frameTop - (3 * dp).toInt()..frameTop + (3 * dp).toInt()).count { y ->
-            y in 0 until pixels.height && pixels[x, y].isNear(primary, StrokeTolerance)
+            y in 0 until pixels.height && pixels[x, y].isNear(frameColor, StrokeTolerance)
         }
     }
 
     /**
-     * The knob's width: its widest row from its centre down, below the frame's bottom
+     * The knob's width, across its ring: its widest row from its centre down, below the frame's bottom
      * edge, which would run into it. A pixel of rounding in where the centre lands moves
      * that row only a little.
      */
@@ -257,14 +259,11 @@ class SigningZoomedElementInstrumentedTest {
         val cx = (knob.x - page.left).toInt()
         val cy = (knob.y - page.top).toInt()
         val reach = (KnobWindowDp * dp).toInt()
-        fun isKnob(x: Int, y: Int) =
-            x in 0 until pixels.width && y in 0 until pixels.height && pixels[x, y].isNear(primary, KnobTolerance)
+        fun isRing(x: Int, y: Int) =
+            x in 0 until pixels.width && y in 0 until pixels.height && pixels[x, y].isNear(frameColor, KnobTolerance)
         return (cy..cy + reach).maxOf { y ->
-            val seed = (cx - 3..cx + 3).firstOrNull { isKnob(it, y) } ?: return@maxOf 0
-            var left = seed
-            while (isKnob(left - 1, y) && left > cx - reach) left--
-            var right = seed
-            while (isKnob(right + 1, y) && right < cx + reach) right++
+            val left = (cx - reach..cx + reach).firstOrNull { isRing(it, y) } ?: return@maxOf 0
+            val right = (cx - reach..cx + reach).last { isRing(it, y) }
             if (left <= cx - reach) 0 else right - left + 1
         }
     }
@@ -374,7 +373,6 @@ class SigningZoomedElementInstrumentedTest {
 
     @Composable
     private fun ZoomablePage() {
-        primary = MaterialTheme.colorScheme.primary
         val session = SignDocumentSession(
             state = state,
             onDrawSignature = {},

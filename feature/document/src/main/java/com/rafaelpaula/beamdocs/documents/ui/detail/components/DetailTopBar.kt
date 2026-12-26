@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,9 +65,8 @@ internal fun DocumentDetailTopBar(
     isFavorite: Boolean? = null,
     onFavoriteChange: (Boolean) -> Unit = {}
 ) {
-    Row(
+    DetailTopBarRow(
         modifier = Modifier
-            .fillMaxWidth()
             .alpha(detailChromeAlpha)
             .then(
                 if (detailChromeVisible) {
@@ -78,13 +78,6 @@ internal fun DocumentDetailTopBar(
                     Modifier.clearAndSetSemantics { }
                 }
             )
-            // The inset set the old Material top bar padded for: Back stays clear of a side navigation bar.
-            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
-            .heightIn(min = BeamRootControls.roundButtonSize)
-            .testTag(DetailTopBarTag),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(BeamUi.space10)
     ) {
         TopActionPill(
             actions = listOf(
@@ -110,6 +103,28 @@ internal fun DocumentDetailTopBar(
             )
         }
     }
+}
+
+/**
+ * The row both of Detail's top bars are laid out in, the document's and the editor's
+ * (`DetailEditorTopBar`): one owner of the insets, the paddings and the height, so the page below
+ * does not move when editing starts.
+ */
+@Composable
+internal fun DetailTopBarRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(modifier)
+            // The inset set the old Material top bar padded for: Back stays clear of a side navigation bar.
+            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+            .padding(horizontal = BeamUi.space12, vertical = BeamUi.space8)
+            .heightIn(min = BeamRootControls.roundButtonSize)
+            .testTag(DetailTopBarTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BeamUi.space10),
+        content = content
+    )
 }
 
 /**

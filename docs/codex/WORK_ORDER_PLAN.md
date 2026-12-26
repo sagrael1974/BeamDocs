@@ -34,7 +34,7 @@ Terminy obok kolejności:
 
 **Zostało:**
 
-1. **Wypełnij i podpisz** w B.
+1. **Wypełnij i podpisz** w B: część A, ekran edytora (`wypelnij-b-edytor`, #453). Zostaje część B (zakres zatwierdzony 26.12): pole tekstu i daty, arkusz wyboru podpisu, komunikaty, przyciski pytania o wyjście.
 2. **Grupa 1 (zrobiona):** okna i arkusze. Wspólna ramka okien B i okno usuwania B-Usun (#448); okna neutralne: przyciski, ikony okien hasła, wspólne pole tekstowe z wierszem błędu (`okna-b-pola`, #449). Trzy arkusze (Więcej, Przenieś z wyborem folderu w PostScan i nowym folderem, Dodaj/Edytuj termin) (`arkusze-b`, #450). Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
 3. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
 4. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
@@ -183,7 +183,6 @@ Jedna linia na pozycję; pełny opis i dowody w `WORK_ORDER_HISTORY.md` pod nazw
 - Ikony: brakujące w `BeamIcons`, kłódka, linia tekstu, glify zakładek poza siatką (Opcje, P3 d i C1 g; Szukaj, P5 f; S3-B3 ix, xvi).
 - Duży tekst: łamanie w środku słowa na szynie i w bohaterze folderu, niemieckie złożenia, ikony stałej wielkości (S3-B3 viii, xvii; Opcje, P3 e, h; Podgląd, P6 d).
 - Pusty pas ok. 110 dp pod wynikami Szukaj, najpierw pomiar (Szukaj a); przyciski poniżej widocznej części panelu OCR (Podgląd, P6 a–c).
-- Skoki ramki strony przy wejściu do edytora i wyjściu z niego: razem z „Wypełnij i podpisz” w B (Podgląd, P5 a, b, e).
 - Pasek zagnieżdżonych list i chip ostatniego skanu w kolorze folderu (S3-B3 iii, iv); fokus klawiatury słabo widoczny w ciemnym (Szukaj, P4 c).
 - Drobne: szkielet Startu i glif nieudanego OCR (S3-B2b d, f), szerokość tytułu „Dokumenty” (S3-B2a a), krążek folderu (Opcje, B1 d), kontrast wybranego motywu (Opcje, M1 d).
 

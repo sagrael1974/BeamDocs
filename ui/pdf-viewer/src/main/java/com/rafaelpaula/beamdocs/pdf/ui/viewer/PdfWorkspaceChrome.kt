@@ -1,11 +1,14 @@
 package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
 
 /**
@@ -23,6 +26,8 @@ internal fun BoxScope.PdfWorkspaceChrome(
     trayHeight: Dp
 ) {
     val viewerError = uiState.viewerError
+    val visiblePage = pageTransforms[uiState.visiblePage]
+    val traySize = with(LocalDensity.current) { IntSize(trayWidth.roundToPx(), trayHeight.roundToPx()) }
     if (viewerError == null && uiState.pageCount > 0) {
         when (config.appearance) {
             // Detail's board keeps the top-right counter, one page included ("1 z 1"), in its dark pill.
@@ -31,6 +36,7 @@ internal fun BoxScope.PdfWorkspaceChrome(
                 pageCount = uiState.pageCount,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .keepsPaperCorner(config, visiblePage, traySize, atEnd = true)
                     .alpha(config.chromeAlpha),
                 format = config.pageIndicatorFormat,
                 appearance = config.appearance,
@@ -51,12 +57,18 @@ internal fun BoxScope.PdfWorkspaceChrome(
         }
     }
     if (config.offersFitPage && viewerError == null) {
+        val corner = config.appearance.fittedPageCorner(trayWidth, trayHeight)
         PdfViewerFitPagePill(
-            page = pageTransforms[uiState.visiblePage],
-            // Half the tray each: the counter keeps the other corner.
-            maxWidth = trayWidth / 2 - PdfWorkspaceMetrics.pageIndicatorPadding * 2,
+            page = visiblePage,
+            appearance = config.appearance,
+            // Half the page each: the counter keeps the other corner. A page the keyboard compensates
+            // is wider than the fitted one, and it is zoomed too, so there it is half the tray's room.
+            maxWidth = (if (config.keepPageScreenSize()) trayWidth - config.appearance.pageInsets.totalHorizontal else corner.pageWidth) / 2 -
+                PdfWorkspaceMetrics.pageIndicatorPadding * 2,
             modifier = Modifier
                 .align(Alignment.TopStart)
+                .keepsPaperCorner(config, visiblePage, traySize, atEnd = false)
+                .padding(start = corner.side, top = corner.top)
                 .alpha(config.chromeAlpha)
         )
     }

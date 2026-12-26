@@ -24,7 +24,7 @@ internal fun DetailPreviewPanel(
     chromeAlpha: Float,
     modifier: Modifier = Modifier,
     page: DetailPreviewPage = DetailPreviewPage(),
-    appearance: PdfWorkspaceAppearance = detailPreviewAppearance(editing = false)
+    appearance: PdfWorkspaceAppearance = detailPreviewAppearance()
 ) {
     Column(
         modifier = modifier,
@@ -73,8 +73,7 @@ internal const val FIRST_PAGE_INDEX = 0
 
 /**
  * The look of Detail's page (podglad-b P5; Rafael 2026-12-14 "a, as default", D9): reading Detail,
- * its Original and the opening placeholder lie on the B board's paper; the Fill and Sign editor
- * keeps the Standard tray until its own slice.
+ * its Original, the opening placeholder and the Fill and Sign editor (wypelnij-b A, 2026-12-26) all lie
+ * on the B board's paper, in the same frame, so the page does not move when editing starts or ends.
  */
-internal fun detailPreviewAppearance(editing: Boolean): PdfWorkspaceAppearance =
-    if (editing) PdfWorkspaceAppearance.Standard else PdfWorkspaceAppearance.DetailBoard
+internal fun detailPreviewAppearance(): PdfWorkspaceAppearance = PdfWorkspaceAppearance.DetailBoard

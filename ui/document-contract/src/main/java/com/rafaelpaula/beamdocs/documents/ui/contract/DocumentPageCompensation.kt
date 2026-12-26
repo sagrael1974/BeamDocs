@@ -15,6 +15,9 @@ import androidx.compose.ui.unit.IntSize
 /** The centre of the page, kept in place when the host names nothing to keep. */
 internal val PageCentre = Rect(HalfFraction, HalfFraction, HalfFraction, HalfFraction)
 
+/** All of the page. */
+internal val WholePage = Rect(0f, 0f, 1f, 1f)
+
 /** Where the page rect [bounds] is drawn in a box of [viewportSize] at [drawnScale] and [offset]. */
 internal fun pageRectOnScreen(
     bounds: Rect,

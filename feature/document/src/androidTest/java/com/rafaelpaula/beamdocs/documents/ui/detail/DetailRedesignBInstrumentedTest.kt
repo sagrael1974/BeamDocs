@@ -1,5 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.detail
 
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -32,18 +35,21 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rafaelpaula.beamdocs.core.preferences.ThemeMode
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
@@ -53,12 +59,13 @@ import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationHost
 import com.rafaelpaula.beamdocs.documents.ui.contract.ReminderNotificationState
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockCapsuleTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockColors
+import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailDockSideMargin
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailEditorToolbarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailFavoriteStarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTag
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DetailTopBarTitleTag
-import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailBottomRailShellHeight
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.detailDockColors
+import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerPageSlot
 import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfViewerUiState
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningSession
 import com.rafaelpaula.beamdocs.signing.ui.InPlaceSigningUi
@@ -100,6 +107,8 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
     private var navigationInsetPx = 0
     private var statusInsetPx = 0
     private var fontScale = 1f
+    private val pageBitmap = Bitmap.createBitmap(300, 424, Bitmap.Config.ARGB_8888)
+        .apply { eraseColor(android.graphics.Color.WHITE) }
 
     private val case: String get() = if (dark) "dark" else "light"
     private val density get() = composeRule.density
@@ -134,6 +143,48 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
         composeRule.runOnIdle { startSigning = true }
         composeRule.waitForIdle()
         assertEditorRendersBThenExit("Podpisz")
+    }
+
+    /** wypelnij-b A, criterion 1: the page has the same bounds before, in and after the editor, within 1 px. */
+    @Test
+    fun uprightThePageKeepsItsBoundsThroughTheEditor() =
+        assertThePageKeepsItsBounds(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, Configuration.ORIENTATION_PORTRAIT)
+
+    @Test
+    fun inLandscapeThePageKeepsItsBoundsThroughTheEditor() =
+        assertThePageKeepsItsBounds(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, Configuration.ORIENTATION_LANDSCAPE)
+
+    private fun assertThePageKeepsItsBounds(request: Int, orientation: Int) {
+        composeRule.activityRule.scenario.onActivity { it.requestedOrientation = request }
+        composeRule.waitUntil(OrientationTimeoutMillis) {
+            composeRule.activity.resources.configuration.orientation == orientation
+        }
+        setScreen()
+        val reading = pageBounds()
+        composeRule.runOnIdle { startSigning = true }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(DetailEditorToolbarTag).fetchSemanticsNode()
+        assertSameBounds("$case: in the editor", reading, pageBounds())
+        composeRule.runOnIdle {
+            startSigning = false
+            signingUi.exit()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(DetailEditorToolbarTag).assertDoesNotExist()
+        assertSameBounds("$case: after the editor", reading, pageBounds())
+    }
+
+    /** The page's bitmap as the viewer draws it. */
+    private fun pageBounds(): Rect =
+        composeRule.onAllNodesWithContentDescription(string(R.string.cd_document_thumbnail), useUnmergedTree = true)
+            .fetchSemanticsNodes().first().boundsInRoot
+
+    private fun assertSameBounds(message: String, expected: Rect, actual: Rect) {
+        assertTrue("$message: page is empty $expected", expected.width > 1f && expected.height > 1f)
+        listOf(
+            expected.left to actual.left, expected.top to actual.top,
+            expected.right to actual.right, expected.bottom to actual.bottom
+        ).forEach { (a, b) -> assertTrue("$message: $expected -> $actual", abs(a - b) <= 1f) }
     }
 
     /** P2-AC3: order, targets, emphasis on Udostępnij only, contrast on the rendered fills, the owner's fill. */
@@ -245,11 +296,14 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
         composeRule.waitForIdle()
         val toolbar = composeRule.onNodeWithTag(DetailEditorToolbarTag).fetchSemanticsNode().boundsInRoot
         val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val expectedBar = with(density) { (detailBottomRailShellHeight(fontScale) + MinBandPadding).toPx() }
-        assertTrue("$case $entry: the editor keeps its full-width band", abs(toolbar.width - root.width) <= Tolerance)
-        assertTrue("$case $entry: band height ${toolbar.height} vs $expectedBar", abs(toolbar.height - expectedBar) <= Tolerance)
+        // The shell tab pill's 72 dp (Rafael 2026-12-26), grown only by a label line taller than 16 dp.
+        val expectedBar = with(density) { maxOf(BeamUi.shellNavBarMinHeight, 56.dp + 16.sp.toDp()).toPx() }
+        val sideMargin = with(density) { DetailDockSideMargin.toPx() }
+        assertTrue("$case $entry: the tool bar floats in the dock's capsule", abs(toolbar.left - sideMargin) <= Tolerance)
+        assertTrue("$case $entry: capsule width ${toolbar.width}", abs(root.width - 2 * sideMargin - toolbar.width) <= Tolerance)
+        assertTrue("$case $entry: capsule height ${toolbar.height} vs $expectedBar", abs(toolbar.height - expectedBar) <= Tolerance)
         val pixels = composeRule.onRoot().captureToImage().toPixelMap()
-        assertNear("$case $entry: editor background is B", palette.bg, pixels[2, statusInsetPx + with(density) { 32.toDpPx() }])
+        assertNear("$case $entry: editor background is Detail's", expectedBSurfaceLow(), pixels[2, statusInsetPx + with(density) { 32.toDpPx() }])
         // P3-AC4: the editor's own top bar has no favourite star.
         assertEquals(
             "$case $entry: star in the editor",
@@ -336,7 +390,7 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
             state = DocumentDetailScreenState(
                 documentId = DocumentId,
                 uiState = uiState,
-                pdfViewerState = PdfViewerUiState(pageCount = 4),
+                pdfViewerState = PdfViewerUiState(pageCount = 4, slots = mapOf(0 to PdfViewerPageSlot.Ready(pageBitmap))),
                 folders = emptyList(),
                 isPreparingShare = preparingShare,
                 startSigning = startSigning,
@@ -447,13 +501,12 @@ class DetailRedesignBInstrumentedTest(private val dark: Boolean) {
         private const val SyntheticName = "Umowa najmu – mieszkanie"
         private const val SyntheticError = "Synthetic error"
         private const val ColorTolerance = 0.03f
+        private const val OrientationTimeoutMillis = 10_000L
         // Dark `surface` and the dark capsule differ by 2-3 of 255 per channel: the edge scan needs exact matches.
         private const val ScanTolerance = 0.006f
         private const val Tolerance = 3f
         private const val TextContrast = 4.5f
         private val MinTarget = androidx.compose.ui.unit.Dp(48f)
-        // The editor's band: its rows plus 8 dp above and 12 dp below (DetailRailShell, unchanged).
-        private val MinBandPadding = androidx.compose.ui.unit.Dp(20f)
         private val DockDescriptions = listOf(
             R.string.cd_share_document,
             R.string.fill_sign_title,

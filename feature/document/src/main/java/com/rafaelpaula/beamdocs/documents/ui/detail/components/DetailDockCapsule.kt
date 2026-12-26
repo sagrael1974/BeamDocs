@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,6 +31,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,16 +54,19 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * The reading dock (`podglad-b-screen`, board `B-Podglad`): a capsule floating [DetailDockSideMargin]
  * from the sides and [DetailDockBottomMargin] above the navigation-bar inset, on the shell tab pill's
  * surface (`beamTabPillSurface`: `bottom-nav-container`, lifted). Around and below it the screen's own
- * background shows, down through the navigation-bar inset. The reading dock, the opening placeholder
- * and the Original dock all draw it, so its geometry is decided once here; the rows' height comes from
- * [rememberDetailBottomChrome] (or the Original dock's own measurement). The editor's tool bar keeps
- * the docked [DetailRailShell].
+ * background shows, down through the navigation-bar inset. The reading dock, the opening placeholder,
+ * the Original dock and the editor's tool bar ([DetailEditorToolbar]) all draw it, so its geometry is
+ * decided once here; the rows' height comes from [rememberDetailBottomChrome] (or the Original dock's
+ * own measurement). [margins] is the floating room around it; the editor passes its own beside a
+ * landscape page, and its own lower [minHeight].
  */
 @Composable
 internal fun DetailDockCapsule(
     rowsHeight: Dp,
     twoRows: Boolean,
     modifier: Modifier = Modifier,
+    margins: PaddingValues = DetailDockMargins,
+    minHeight: Dp = DetailDockMinHeight,
     content: @Composable ColumnScope.() -> Unit
 ) {
     BeamNavigationBarContrastOff(enabled = BeamColors.current.isDark)
@@ -64,7 +74,7 @@ internal fun DetailDockCapsule(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = DetailDockSideMargin, end = DetailDockSideMargin, bottom = DetailDockBottomMargin),
+            .padding(margins),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -72,7 +82,7 @@ internal fun DetailDockCapsule(
                 .testTag(DetailDockCapsuleTag)
                 .widthIn(max = DetailBottomRailMaxWidth)
                 .fillMaxWidth()
-                .heightIn(min = DetailDockMinHeight)
+                .heightIn(min = minHeight)
                 .beamTabPillSurface(shape)
                 .padding(DetailDockPadding),
             verticalArrangement = Arrangement.Center
@@ -87,6 +97,21 @@ internal fun DetailDockCapsule(
         }
     }
 }
+
+/** The capsule's floating room: the sides and above the navigation-bar inset. */
+internal val DetailDockMargins =
+    PaddingValues(start = DetailDockSideMargin, end = DetailDockSideMargin, bottom = DetailDockBottomMargin)
+
+/** What TalkBack hears from a dock action, the reading dock's and the editor's tools alike. */
+internal fun Modifier.detailRailActionSemantics(spec: DetailRailActionSpec, enabled: Boolean): Modifier =
+    semantics(mergeDescendants = true) {
+        contentDescription = spec.contentDescription
+        role = Role.Button
+        spec.isSelected?.let { selected = it }
+        if (!enabled) {
+            disabled()
+        }
+    }
 
 /**
  * The dock's ink on the capsule (scope rows 11-12): light `selection-bar-content` (the board's pale blue on

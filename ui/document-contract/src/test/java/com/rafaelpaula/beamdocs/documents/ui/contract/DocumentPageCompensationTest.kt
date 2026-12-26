@@ -37,6 +37,27 @@ class DocumentPageCompensationTest {
         }
     }
 
+    /**
+     * wypelnij-b A: the window keeps the tray's room while typing (R6c). A page that was as wide as the
+     * room covers all of it, so the shadow and the corner pills stay at the window's edges; a page that
+     * was narrower keeps its own width, and they stay at the paper's.
+     */
+    @Test
+    fun thePaperShownInTheWindowKeepsTheWidthItHadAtRest() {
+        val ratio = 0.7071f
+        val typing = IntSize(1000, 800)
+        mapOf(IntSize(1000, 1500) to 1000f, IntSize(1000, 1100) to 778f).forEach { (rest, width) ->
+            val state = DocumentPageTransformState()
+            state.onViewportPlaced(rest, restingAt, compensate = false, focus = null, contentAspectRatio = ratio)
+            state.onViewportPlaced(typing, restingAt, compensate = true, focus = middle, contentAspectRatio = ratio)
+
+            val paper = state.paperInWindow(typing, ratio)
+            assertEquals("$rest width", width, paper.width, 1.5f)
+            assertEquals("$rest centred", typing.width / 2f, paper.center.x, 1f)
+            assertEquals("$rest height", typing.height.toFloat(), paper.height, Pixel)
+        }
+    }
+
     @Test
     fun anElementThatStaysInViewKeepsItsPlaceInTheWindow() {
         val state = placedAtRest(zoom = 2f)
