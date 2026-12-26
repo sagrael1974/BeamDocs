@@ -35,7 +35,7 @@ Terminy obok kolejności:
 **Zostało:**
 
 1. **Wypełnij i podpisz** w B.
-2. **Grupa 1:** okna i arkusze. Zrobione: wspólna ramka okien B i okno usuwania B-Usun (#448). Zostało: okna neutralne (przyciski, ikony, wspólne pole tekstowe z wierszem błędu), Przenieś, Dodaj przypomnienie, „Więcej”. Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
+2. **Grupa 1:** okna i arkusze. Zrobione: wspólna ramka okien B i okno usuwania B-Usun (#448); okna neutralne: przyciski, ikony okien hasła, wspólne pole tekstowe z wierszem błędu (`okna-b-pola`, #449). Zostało: Przenieś, Dodaj przypomnienie, „Więcej”. Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
 3. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
 4. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
 

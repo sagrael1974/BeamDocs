@@ -59,7 +59,7 @@ fun BeamDestructiveConfirmDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
         header = { DestructiveTile() },
-        buttonGap = BeamDialogTokens.destructiveButtonGap,
+        fit = BeamDialogFrameFit(buttonGap = BeamDialogTokens.destructiveButtonGap),
         buttons = {
             DestructiveCancelButton(onClick = onDismiss)
             DestructiveConfirmButton(label = confirmLabel, onClick = onConfirm, enabled = confirmEnabled)

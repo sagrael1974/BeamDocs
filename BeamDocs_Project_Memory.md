@@ -1640,8 +1640,10 @@ Current product decisions:
   screen that was already showing and sat over Save and Discard.
   Since 2026-12-25 (`okna-b-usun`) every dialog has the Redesign B frame, and
   the destructive one a trash tile, an outlined Cancel, a filled confirm and a
-  message that scrolls when it is long. What each dialog asks and does is
-  unchanged; `BeamDocs_UI_System.md` owns the look.
+  message that scrolls when it is long. Since `okna-b-pola` (same day) the
+  neutral dialogs have a plain Cancel, a filled confirm and one shared text
+  field, `BeamDialogTextField`, and an open keyboard no longer covers their
+  buttons. What each dialog asks and does is unchanged; `BeamDocs_UI_System.md` owns the look.
   `SharedSurfaceOwnershipTest` pins the owners from parsed calls.
 
 ### Privacy, security and storage

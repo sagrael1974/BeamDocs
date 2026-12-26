@@ -1062,7 +1062,7 @@ structure without making every object look identical.
 | Radius | Meaning | Typical use |
 | ---: | --- | --- |
 | 8dp | Small detail | Mini chips, small handles, tight indicators. |
-| 12dp | Compact control | Text fields, tags, small option surfaces. |
+| 12dp | Compact control | Tags, small option surfaces and the text fields outside the dialogs; a dialog's field is 16dp (`BeamDialogTextField`, 2026-12-25). |
 | 16dp | Rows and buttons | List rows, action rows, standard controls. |
 | 20dp | Content card | Important grouped surfaces; the saved-document row's selected fill uses 16dp. |
 | 24-28dp | Modal surface | Bottom sheets and larger modal surfaces; dialogs read `MaterialTheme.shapes.extraLarge`, 28dp in Redesign B. |
@@ -1414,7 +1414,8 @@ future extraction, not a component to import.
 | `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. | none yet |
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
-| `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, Cancel and a plain primary confirm. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its label colour and shows a spinner before the label; it is not the disabled look. | same name |
+| `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, a plain Cancel and a filled primary confirm; `icon` adds the tile above the title. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its fill and label colour and shows a spinner before the label; it is not the disabled look. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
+| `BeamDialogTextField` | The one single-line text field of a dialog: label above the box, error row and counter under it (`BeamDialogFieldStatus`), keyboard and password options (`BeamDialogFieldInput`). A raw `OutlinedTextField` in a dialog fails `SharedSurfaceOwnershipTest`. | same name |
 | `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
 | `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action under Quiet Professional (under Redesign B the four `snackbar-*` roles, `docs/design.md` -> Redesign B D4a), plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. | none shared: `HomeTopBar`, `DocumentsTopBar`, `SearchOverlaySelectionHeader` |
@@ -2684,9 +2685,9 @@ Rules:
     `surface-raised` with the `border-soft` hairline in dark; radius 28, 24dp
     from the screen's sides, padding 26 / 24 / 20 (top / sides / bottom), 12dp
     between blocks and 20dp above the buttons. Title `headlineMedium`
-    (Bricolage 24 / 30 / 800); it steps down to `headlineSmall` (22) and then
-    `titleLarge` (19) only when one of its words would break
-    (`wholeWordRoleIndex`). Message `bodyMedium` in `text-sub`.
+    (Bricolage 24 / 30 / 800); it steps down to `headlineSmall` (22),
+    `titleLarge` (19) and, since `okna-b-pola`, `titleMedium` (16) only when one
+    of its words would break (`wholeWordRoleIndex`). Message `bodyMedium` in `text-sub`.
   - `BeamDestructiveConfirmDialog`: a 52dp tile (corner 18, `error-container`,
     the 26dp `BeamIcons.Delete` in `error`) 16dp above the title, start
     aligned. Cancel is a pill with a 2dp outline and an `on-surface` label; the
@@ -2699,10 +2700,37 @@ Rules:
     32; Cancel's outline from the roles above; label weight 700, not 800, on
     the confirm; the system dimming behind the window; the app's own trash
     icon; the tile also on the discard and forget questions.
-  - Unchanged until their own slices: the buttons, icons and fields of
-    `BeamDialog` (Cancel in `text-sub`, a plain primary-label confirm) and the
-    three buttons of `BeamUnsavedChangesDialog`, whose Discard stays the tinted
-    danger pill.
+  - Unchanged until their own slice: the three buttons of
+    `BeamUnsavedChangesDialog` (Keep editing in `text-sub`, Save as a plain
+    primary label, Discard as the tinted danger pill).
+- **Neutral dialogs in Redesign B, 2026-12-25 (`okna-b-pola`, boards
+  B-Backup-Haslo, -Haslo-Trwa and -Przywroc):** supersedes the buttons of
+  `BeamDialog` in the 2026-09-10 entry (Cancel in `text-sub`, a plain primary
+  confirm). Values: `BeamDialogTokens`.
+  - Cancel is plain text in `primary-label`; the confirm is a pill filled with
+    `primary`, label `on-primary`, at least 52dp high with 24dp side padding.
+    Labels `titleSmall`. A disabled confirm has the delete dialog's disabled
+    look. A busy one keeps its fill and shows a spinner before the label.
+  - Only the two backup password dialogs have a tile above the title: a 48dp
+    circle in `primary-container` with a 22dp icon, without a label of its own.
+    The part above the title does not scroll, so the tile is left out while the
+    dialog has less than 620dp inside its padding, times the text size: with
+    the keyboard open, at 200% text and in a short window.
+  - Every field in a dialog is `BeamDialogTextField`: the label above the box
+    (`labelLarge`, `text-sub`), the box at least 56dp high, radius 16, on the
+    dialog's own container. Outline 1.5dp `outline-strong` at rest, 2dp
+    `focused-border` when focused, 2dp `error` when wrong (the label turns
+    `error` too); disabled is `background` with a `border-soft` line. Under it
+    an error with the 16dp Info icon (`labelMedium`, `error`), which wraps, and
+    an optional counter at the end. The label is announced once, with the field.
+  - An open keyboard shortens a neutral dialog instead of covering it: the
+    title and both buttons stay above the keyboard and the dialog's own content
+    scrolls.
+  - Accepted differences from the boards (Rafael, 2026-12-25): no tile in the
+    five dialogs without a board; the focus look from the components board;
+    `outline-strong` instead of the board's grey; margin 24, title and label
+    size as in the delete dialog. The restore tile keeps the app's own
+    `BeamIcons.Restore`; the board draws a circular arrow.
 - **Full-screen search overlay, 2026-09-16:** top-level search (Start,
   Ulubione, Foldery) uses `SearchOverlay`, not a field inside the list. It is
   an opaque `background` layer over the whole tab, header included, that takes

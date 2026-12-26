@@ -1,35 +1,35 @@
 package com.rafaelpaula.beamdocs.settings.ui.components
 
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldInput
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldStatus
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogTextField
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
@@ -55,7 +55,11 @@ internal fun EncryptedBackupPasswordFields(
     onPasswordChanged: (String) -> Unit,
     onConfirmationChanged: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space12)) {
+    // The boards leave more room above a field label than the dialog's own step between two texts.
+    Column(
+        modifier = Modifier.padding(top = BeamUi.space6),
+        verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
+    ) {
         BdbakPasswordField(
             value = password,
             onValueChange = onPasswordChanged,
@@ -98,60 +102,46 @@ private fun BdbakPasswordField(
     announceError: Boolean = false
 ) {
     var shown by remember { mutableStateOf(false) }
-    val isError = errorText != null
-    Column(verticalArrangement = Arrangement.spacedBy(BeamUi.space6)) {
-        // The label sits above the box so it may wrap freely at large text; the field itself
-        // carries it as its accessible name, so the visible text is hidden from accessibility services.
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.semantics { hideFromAccessibility() }
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
-            // Shown or hidden, the keyboard is told this is a password: no suggestions, not learned.
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-            trailingIcon = if (isRunning) {
-                null
-            } else {
-                { PasswordVisibilityButton(shown = shown, onToggle = { shown = !shown }) }
-            },
-            enabled = !isRunning,
-            isError = isError,
+    val requester = remember { BringIntoViewRequester() }
+    if (announceError && errorText != null) {
+        // A result error appears while the field may sit scrolled away at large text:
+        // scroll it into view once laid out. No focus request, so no keyboard opens.
+        LaunchedEffect(Unit) {
+            withFrameNanos { }
+            requester.bringIntoView()
+        }
+    }
+    BeamDialogTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        enabled = !isRunning,
+        status = BeamDialogFieldStatus(
+            errorText = errorText,
             // Only an error that arrives as a result is announced; the create mismatch appears while
             // typing and stays silent.
-            supportingText = errorText?.let { text ->
-                {
-                    val requester = remember { BringIntoViewRequester() }
-                    if (announceError) {
-                        // A result error appears while the field may sit scrolled away at large text:
-                        // scroll it into view once laid out. No focus request, so no keyboard opens.
-                        LaunchedEffect(Unit) {
-                            withFrameNanos { }
-                            requester.bringIntoView()
-                        }
-                    }
-                    Text(
-                        text = text,
-                        modifier = if (announceError) {
-                            // Its own merge boundary: merged into the field, the live region would
-                            // sit on the editable node and could announce while the user types.
-                            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                        } else {
-                            Modifier
-                        }.bringIntoViewRequester(requester)
-                    )
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = label }
-        )
-    }
+            errorTextModifier = if (announceError) {
+                // Its own merge boundary: merged into the field, the live region would
+                // sit on the editable node and could announce while the user types.
+                Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            } else {
+                Modifier
+            }.bringIntoViewRequester(requester)
+        ),
+        input = BeamDialogFieldInput(
+            // Shown or hidden, the keyboard is told this is a password: no suggestions, not learned.
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+            visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+            // The field carries its label as its accessible name; the text above the box is hidden
+            // from accessibility services.
+            labelAsDescription = true
+        ),
+        trailingIcon = if (isRunning) {
+            null
+        } else {
+            { PasswordVisibilityButton(shown = shown, onToggle = { shown = !shown }) }
+        }
+    )
 }
 
 /**

@@ -1,9 +1,8 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,11 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldStatus
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogTextField
 import com.rafaelpaula.beamdocs.folders.domain.model.MAX_FOLDER_NAME_LENGTH
 
 @Composable
@@ -26,7 +25,8 @@ fun RenameFolderDialog(
 ) {
     var name by remember { mutableStateOf(currentName) }
     val trimmedName = name.trim()
-    val isError = trimmedName.isEmpty() || name.length > MAX_FOLDER_NAME_LENGTH
+    val isTooLong = name.length > MAX_FOLDER_NAME_LENGTH
+    val isError = trimmedName.isEmpty() || isTooLong
 
     BeamDialog(
         title = stringResource(R.string.rename_folder_title),
@@ -37,25 +37,19 @@ fun RenameFolderDialog(
             enabled = !isError
         )
     ) {
-        OutlinedTextField(
-            value = name,
-            onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) name = it },
-            label = { Text(stringResource(R.string.folder_name_label)) },
-            singleLine = true,
-            colors = OutlinedTextFieldDefaults.colors(focusedLabelColor = BeamColors.current.primaryLabel),
-            isError = isError,
-            supportingText = {
-                Text(
-                    text = if (name.length > MAX_FOLDER_NAME_LENGTH) {
-                        stringResource(R.string.error_folder_name_too_long)
-                    } else {
-                        "${name.length}/$MAX_FOLDER_NAME_LENGTH"
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End
+        // The frame shrinks its body but does not scroll it: with the keyboard open at large text the
+        // field scrolls here instead of being cut.
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            BeamDialogTextField(
+                value = name,
+                onValueChange = { if (it.length <= MAX_FOLDER_NAME_LENGTH) name = it },
+                label = stringResource(R.string.folder_name_label),
+                status = BeamDialogFieldStatus(
+                    errorText = if (isTooLong) stringResource(R.string.error_folder_name_too_long) else null,
+                    isError = isError,
+                    counter = if (isTooLong) null else "${name.length}/$MAX_FOLDER_NAME_LENGTH"
                 )
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
+            )
+        }
     }
 }

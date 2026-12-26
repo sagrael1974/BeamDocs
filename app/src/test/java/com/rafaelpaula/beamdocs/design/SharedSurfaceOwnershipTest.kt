@@ -60,10 +60,26 @@ class SharedSurfaceOwnershipTest {
             "shape = MaterialTheme.shapes.extraLarge",
             "BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont"
         )
+        assertOwnerNames(DialogOwner, "containerColor = palette.primary,", "contentColor = palette.onPrimary,")
         assertOwnerNames(DestructiveDialogOwner, "containerColor = palette.error,", "contentColor = palette.onError,")
         listOf(DialogOwner, DestructiveDialogOwner, UnsavedChangesDialogOwner).forEach { owner ->
             assertOwnerNames(owner, "BeamDialogFrame(")
         }
+    }
+
+    /**
+     * A field in a dialog is `BeamDialogTextField` (`okna-b-pola`): label above the box, one outline and
+     * one error row. The three surfaces that still draw Material's field are no dialogs.
+     */
+    @Test
+    fun `no dialog goes back to the raw Material text field`() {
+        val strays = productionKotlinSources().map { file ->
+            file.invariantPath.substringAfter("${repositoryRoot.invariantPath}/") to file.readText()
+        }.filter { (path, source) ->
+            KotlinSourceAnalyzer.analyze(path, source).memberUsages.any { it.name == "OutlinedTextField" && it.receiver == null }
+        }.map { (path, _) -> path.substringAfterLast('/') }
+
+        assertTrue("OutlinedTextField in $strays", RawTextFieldSurfaces.containsAll(strays))
     }
 
     /**
@@ -299,6 +315,12 @@ class SharedSurfaceOwnershipTest {
             "DropdownMenu" to setOf("$Components/BeamMenuRow.kt"),
             "SnackbarHost" to setOf(SnackbarOwner),
             "Snackbar" to setOf(SnackbarOwner)
+        )
+
+        private val RawTextFieldSurfaces = setOf(
+            "CreateFolderBottomSheet.kt",
+            "DetailSmartSuggestionSection.kt",
+            "SigningTextDraftPanel.kt"
         )
 
         private val ProductionRoots = listOf("app", "core", "data", "domain", "feature", "ui")

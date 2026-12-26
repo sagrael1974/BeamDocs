@@ -24,6 +24,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
 import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogMessage
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSwitch
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.settings.ui.backup.BdbakPasswordRules
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
@@ -155,6 +156,7 @@ internal fun EncryptedBackupPasswordDialog(
     // every path out clears both fields first.
     BeamDialog(
         title = title,
+        icon = if (requireConfirmation) BeamIcons.Lock else BeamIcons.Restore,
         onDismissRequest = { if (!isRunning) dismiss() },
         confirm = BeamDialogAction(
             label = confirmLabel,
