@@ -1058,8 +1058,7 @@ links (D4d); `primary` stays the fill. Quiet Professional's `primaryLabel` is it
 Quiet Professional screen. Consumers since 2.1: the section header action and
 its chevron (`BeamSectionHeader`, Start "Zobacz wszystkie"), the exit question's
 Save (`BeamDialogConfirmButton`), Cancel of the neutral dialogs (`BeamDialog`, since
-`okna-b-pola`, 2026-12-25), the Move sheet "New folder" label and its
-icon, the
+`okna-b-pola`, 2026-12-25), the Move sheet "New folder" label and its icon, the
 text buttons of the filtered-list empty state (`FilteredEmptyState`) and the
 Import PDF outlined button of the empty Start (`HomeEmptyState`).
 
