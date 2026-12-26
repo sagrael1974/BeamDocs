@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
@@ -88,13 +90,13 @@ class FolderPickerSheetInstrumentedTest {
     }
 
     /**
-     * Drags the list down by at most [distancePx] and holds still before lifting, so there is no fling:
+     * Drags the list down by at most [distance] and holds still before lifting, so there is no fling:
      * an overshoot at the top then drags the sheet a little and releases it instead of dismissing it.
      */
-    private fun dragSheetDown(distancePx: Float) {
+    private fun dragSheetDown(distance: Dp) {
         composeRule.onAllNodes(isRoot()).onLast().performTouchInput {
             down(Offset(width / 2f, height * 0.5f))
-            moveBy(Offset(0f, distancePx), delayMillis = 400)
+            moveBy(Offset(0f, distance.toPx()), delayMillis = 400)
             advanceEventTime(300)
             up()
         }
@@ -109,7 +111,10 @@ class FolderPickerSheetInstrumentedTest {
         return isVisible(text)
     }
 
-    /** Scroll offset of the sheet's list in px, or null while the list has no scroll semantics. */
+    /**
+     * Scroll position of the sheet's list, or null while the list has no scroll semantics. Zero is the
+     * top; any other value counts rows, not px, so it does not say how far a drag may go.
+     */
     private fun listScrollOffset(): Float? {
         composeRule.waitForIdle()
         return composeRule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
@@ -150,7 +155,7 @@ class FolderPickerSheetInstrumentedTest {
         assertTrue("newFolderVisibleAfterSwipes", swipeUpUntilVisible(newFolder))
         var back = 0
         while (checkNotNull(listScrollOffset()) > 0f && back++ < 6 * MAX_SWIPES) {
-            dragSheetDown(minOf(checkNotNull(listScrollOffset()) + 40f, 400f))
+            dragSheetDown(if (boundsOf("Folder 03") == null) FAR_DRAG else NEAR_DRAG)
         }
         assertEquals("listBackAtTopAfterSwipeDown", 0f, checkNotNull(listScrollOffset()), 0f)
         assertTrue("titleAndNoFolderBackAfterSwipeDown", topShown())
@@ -193,5 +198,11 @@ class FolderPickerSheetInstrumentedTest {
 
     private companion object {
         const val MAX_SWIPES = 30
+
+        /** Less than the four rows of at least 60 dp still above the list while "Folder 03" is not shown. */
+        val FAR_DRAG = 150.dp
+
+        /** Less than the 56 dp past the top at which Material dismisses a sheet, wherever the list is. */
+        val NEAR_DRAG = 48.dp
     }
 }
