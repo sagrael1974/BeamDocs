@@ -68,9 +68,9 @@ data class BeamDialogFieldInput(
 )
 
 /**
- * The one single-line text field of the dialogs and of the new-folder sheet: its label above the box, where it may wrap, and its
- * [status] under it. The label is announced once, with the field: as part of the field's own node
- * beside the typed text, or as [BeamDialogFieldInput.labelAsDescription] says.
+ * The one single-line text field of the dialogs and of the new-folder sheet: its label above the box,
+ * where it may wrap, and its [status] under it. The label is announced once, with the field: as part
+ * of the field's own node beside the typed text, or as [BeamDialogFieldInput.labelAsDescription] says.
  */
 @Composable
 fun BeamDialogTextField(
