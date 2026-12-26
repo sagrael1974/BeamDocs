@@ -1058,9 +1058,10 @@ links (D4d); `primary` stays the fill. Quiet Professional's `primaryLabel` is it
 Quiet Professional screen. Consumers since 2.1: the section header action and
 its chevron (`BeamSectionHeader`, Start "Zobacz wszystkie"), Cancel of the neutral dialogs (`BeamDialog`, since
 `okna-b-pola`, 2026-12-25), the check of the selected folder row (`FolderChoiceRow`,
-`arkusze-b`, 2026-12-26; the "New folder" label is `on-surface` since then), the
-text buttons of the filtered-list empty state (`FilteredEmptyState`) and the
-Import PDF outlined button of the empty Start (`HomeEmptyState`).
+`arkusze-b`, 2026-12-26; the "New folder" label is `on-surface` since then) and the accent of
+the empty-state illustrations (`EmptyStateIllustration`). Supersedes, 2026-12-26
+(`puste-stany-b`): the links of the filtered lists and the empty Start's Import
+PDF are tonal pills, `on-primary-container` on `primary-container`.
 
 ### Theme switch (F4a)
 
@@ -1232,8 +1233,7 @@ Invariants:
    (Move sheet, dialogs, section header) stay unchanged on Favorites
    and every other Quiet Professional screen. Since S3-B1 the Dokumenty sweep
    covers the text buttons (default Material content colour is `colorScheme.primary`)
-   of the folder hub header
-   and the filtered-empty "show all" and the section header title default (the
+   of the folder hub header and the section header title default (the
    rename dialog's focused label left with `okna-b-pola`: a dialog field's label
    is `text-sub` in every state but wrong); fills, spinners, radio and check controls and
    the decorative folder hint icon keep `primary`.
@@ -1312,10 +1312,10 @@ sheet tests under `BeamScreenTheme(BeamScreen.Shell)`, `SharedSurfaceOwnershipTe
 `ShellLabelCapOwnershipTest` (one cap conversion); (5) `BeamScreenRegistryTest` for the radii; (6)
 `BeamThemeValuesTest` (Quiet Professional `primaryLabel` equals its scheme's
 `primary` in both modes; Redesign B gives the `primary-label` literals) and
-`DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link and the empty
-Start's Import PDF label in the `primary-label` literal per mode) and
-`DocumentsDokumentyBInstrumentedTest` (the Dokumenty text buttons in the
-`primary-label` literal per mode).
+`DocumentsStartBInstrumentedTest` (the "Zobacz wszystkie" link in the
+`primary-label` literal per mode; the empty Start's Import PDF in
+`on-primary-container`) and `DocumentsDokumentyBInstrumentedTest` (the
+filtered-empty "show all" as a tonal pill).
 
 **Dokumenty root controls (S3-B2a, 2026-12-08).** Header, switch, chips and
 count line of the Dokumenty root (`Wszystkie` and `Foldery`) follow board
@@ -1381,7 +1381,7 @@ B-Dokumenty-v2; sizes live in `BeamRootControls` (`:core:ui`), roles come from
 | `Detail` | `RedesignB` | `podglad-b-screen` (P2, 2026-12-15): Document Detail (`Routes.DOCUMENT_DETAIL`) through `BeamScreenTheme(BeamScreen.Detail)` around `DocumentDetailRoute` in `DocumentWorkspaceDestinations.kt`; the hosted Fill-and-sign editor renders Detail's design (no theme switch inside the screen). Supersedes the Quiet Professional row; the board wins (Rafael 2026-12-12 for PostScan, extended to Podgląd 2026-12-14 „a, as default”: „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”); look in `BeamDocs_UI_System.md` -> Document Detail. Held by `BeamScreenThemeCallSiteTest`, `BeamScreenRegistryTest`, `DetailRedesignBInstrumentedTest`, `DetailOcrRowInstrumentedTest` |
 | `Search` | `RedesignB` | `szukaj-b-screen` (P2, 2026-12-17): the Search overlay over Start and both Dokumenty segments, through its one wrapper in `DocumentsSearchOverlayHost.kt` (since 2.1). Supersedes the Quiet Professional pin (Rafael 2026-12-17, "Buduj P2"; the board wins). Field, results, count line and no-results block: `BeamDocs_UI_System.md` -> Search overlay in Redesign B. Held by `BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`, `SearchResultItemsTest` |
 | `Settings` | `RedesignB` | `opcje-b-optin` (P1, 2026-12-19): the four Opcje routes (`Routes.SETTINGS` inside `TopLevelDestination`, `SETTINGS_BACKUP`, `SETTINGS_SIGNATURE`, `SETTINGS_PRIVACY`) through `BeamScreenTheme(BeamScreen.Settings)` in the one `SettingsTheme` wrapper of `ShellDestinations.kt`, which also encloses `DrawSignatureDialog`; their sheets and dialogs inherit it. No layout, word or behaviour change: text that was `primary` reads `primaryLabel` (`SettingsPalette.primaryLabel`). Not wrapped: `settings/freeProInfo`, `welcome/value`, the paywall, `AppLockGate` (since C1 it renders `Shell`). Rafael 2026-12-19: scope table approved with D1-D15 ("Zatwierdzam"), "Buduj P1". Held by `BeamScreenRegistryTest`, `BeamScreenThemeCallSiteTest`. Since `opcje-b-root` (P2, 2026-12-20, "Buduj P2") the root's layout follows its board: Opcje root below |
-| `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state: `textSub` text and the filled `primary` button (minimum 48 dp, grows with its label), no motif. Cards, menu and delete dialog are the shared B ones. OPEN-1 (16 dp between groups, heading 12 dp above its first card, 16 dp sides) and OPEN-2 (empty state under the header, 32 dp padding) keep the app values (Rafael 2026-12-12, Terminy AC9: "niech zostanie terminy", "i wyglad"). Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
+| `Reminders` | `RedesignB` | `terminy-b` (2026-12-12): the Terminy tab (`Routes.DUE_DATES`) through `BeamScreenTheme(BeamScreen.Reminders)` around `DocumentRemindersRoute`. Header without action: title 4 dp inside the edge (invariant 5). Group headings: `BeamType.sectionHeader` (Bricolage 19 / 24 / 700), `text`; "Po terminie" in `overdueContent`; no glyph, no count badge. Empty state since 2026-12-26 (`puste-stany-b`, supersedes the filled button without a motif): the shared block with the due-date tile and a tonal pill (minimum 48 dp, grows with its label). Cards, menu and delete dialog are the shared B ones. OPEN-1 (16 dp between groups, heading 12 dp above its first card, 16 dp sides) and OPEN-2 (empty state under the header, 32 dp padding) keep the app values (Rafael 2026-12-12, Terminy AC9: "niech zostanie terminy", "i wyglad"). Held by `DocumentRemindersBInstrumentedTest` (states, groups, cards, remove flow), `DocumentRemindersTitleMatrixInstrumentedTest` and `BeamScreenThemeCallSiteTest` |
 | `FillSign` | `QuietProfessional` | Hosted in Detail, renders Detail's design (`RedesignB` colours since `podglad-b-screen`, 2026-12-15). wypelnij-b A (2026-12-26, boards `B-Wypelnij`, `B-Wypelnij-F1-Ciemny`) supersedes "its layout stays until its own slice": the editor's top bar, page frame, tool bar, element toolbar, selection frame, hint and Fit page are B; the element toolbar stays at the element over the board's fixed row (Rafael, 2026-12-26). wypelnij-b B (2026-12-26) supersedes "the text/date panel, the signature sources and the exit question wait for part B": they, the notes and the two-line title are B too. Look in `BeamDocs_UI_System.md` -> 2026-12-26 Fill and Sign editor and Fill and Sign windows |
 | `Shell` | `RedesignB` | step 2 slice 2.3a (`redesign-b-shell`): the bottom bar's band and tabs, the floating Scan and the shell snackbar host, through `ShellTheme`. Since `blokada-b` (Options in B, C1, 2026-12-23) also the App Lock gate, inside `AppLockGate`: App Lock gate below |
 
@@ -1526,7 +1526,7 @@ Folder interior (S3-B3c, 2026-12-10; sheet R2 a, Rafael D6/D7, build approved wi
 the lists scoped to one folder (`isScopedToOneFolder`) draw the hero as the first list item and the
 heading `Dokumenty` with the outline sort pill as the second, under a round interior bar (Back at the
 start, Search and the overflow at the end; the folder name as the title only while the hero is off
-screen); an empty folder shows the hero with `0 dokumentów`, the motif, one sentence and a tonal pill.
+screen); an empty folder shows the hero with `0 dokumentów`, the folder tile, title, body and a tonal pill.
 Sizes without an older token: `BeamFolderInterior` (hero radius 32, vertical padding 18, squircle 64,
 glyph 32; sort pill radius 22, min height 44, chevron 14). The sheet's 36 / 38 hero name is a board
 literal; the token `displayMedium` (34 / 40) is used. The hero name never breaks inside a word

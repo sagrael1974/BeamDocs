@@ -763,6 +763,14 @@ object BeamUi {
     // Thumbnail Sizes
     /** Shared visual bounds for top-level empty-state illustrations. */
     val emptyStateIllustrationSize = 160.dp
+    /** The icon tile of an empty state (Szukaj in B; every other empty state since `puste-stany-b`). */
+    val emptyStateTile = 72.dp
+    val emptyStateTileRadius = 22.dp
+    val emptyStateTileIcon = 32.dp
+    val emptyStateBodyMaxWidth = 320.dp
+    /** A minimum: the main action grows with a label that wraps. */
+    val emptyStatePrimaryMinHeight = 56.dp
+    val emptyStatePrimaryIcon = 22.dp
     val thumbnailCompact = 64.dp
     val thumbnailMedium = 72.dp
     val thumbnailDetail = 120.dp // Explicitly larger for detail screen
@@ -790,10 +798,6 @@ object BeamUi {
     val searchCountInset = 4.dp
     /** Space above the no-results tile, so it sits 118 dp under the field as on the board (the overlay adds 13 dp). */
     val searchEmptyTop = 105.dp
-    /** The icon tile of the search no-results block (Szukaj in B). */
-    val searchEmptyTile = 72.dp
-    val searchEmptyTileRadius = 22.dp
-    val searchEmptyTileIcon = 32.dp
     // Small state dot marking "something is active here" on a pill or icon action.
     val attentionDot = 6.dp
     // Diagonal nudge that lifts an attention dot off the corner of the icon it annotates.

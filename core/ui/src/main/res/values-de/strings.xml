@@ -240,7 +240,8 @@
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
     <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
     <string name="empty_unsorted_documents">Keine Dokumente ohne Ordner.</string>
-    <string name="empty_folder_documents">Dieser Ordner ist leer. Wähle „%1$s“ im Dokumentmenü.</string>
+    <string name="empty_folder_title">Dieser Ordner ist leer</string>
+    <string name="empty_folder_body">Wähle „%1$s“ im Dokumentmenü.</string>
     <string name="empty_folder_view_all_documents">Alle Dokumente anzeigen</string>
     <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
     <string name="empty_recent_documents">Keine letzten Dokumente.</string>

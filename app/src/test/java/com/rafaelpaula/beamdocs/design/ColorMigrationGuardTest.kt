@@ -197,8 +197,8 @@ class ColorMigrationGuardTest {
      * Audit item A05. Alpha composites against whatever is behind the text, so a
      * faded `onSurfaceVariant` measured 3.1:1 on the app background and 3.6:1 on
      * the hint surface - both under 4.5:1 in light mode. The list's readable
-     * helper text therefore carries no alpha at all. The decorative empty-state
-     * glyph is exempt: it is `contentDescription = null` and carries no meaning.
+     * helper text therefore carries no alpha at all. The empty states' one icon
+     * tile (`puste-stany-b`) replaced the 20% magnifier: full neutral roles, no alpha.
      * `LightModePaletteContractTest` keeps the measured ratios.
      */
     @Test
@@ -207,7 +207,9 @@ class ColorMigrationGuardTest {
         val documentsList = source("$listComponents/DocumentsList.kt")
         val filteredEmptyState = source("$listComponents/FilteredEmptyState.kt")
 
-        val fadedTextColors = listOf(documentsList, filteredEmptyState).flatMap { file ->
+        val emptyStateBlock = source("$listComponents/EmptyStateBlock.kt")
+
+        val fadedTextColors = listOf(documentsList, filteredEmptyState, emptyStateBlock).flatMap { file ->
             Regex("""color = [^,\n]*\.copy\(alpha""")
                 .findAll(file)
                 .map { match -> match.value }
@@ -218,7 +220,11 @@ class ColorMigrationGuardTest {
             fadedTextColors.isEmpty()
         )
 
-        assertContains(filteredEmptyState, "tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)")
+        assertContains(emptyStateBlock, "container: Color = BeamColors.current.surfaceRaised")
+        assertContains(emptyStateBlock, "content: Color = BeamColors.current.textSub")
+        listOf(filteredEmptyState, emptyStateBlock).forEach { file ->
+            assertTrue("An empty state's icon must not be faded", !file.contains(".copy(alpha"))
+        }
     }
     private fun productionKotlinSources(): List<File> =
         ProductionRoots.flatMap { rootName ->

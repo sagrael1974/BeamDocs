@@ -143,14 +143,17 @@ private fun FolderHubStatusLine(activeFilterCount: Int, onResetFilters: () -> Un
     }
 }
 
-/** P1: the empty hub; centred in the viewport when no `Bez folderu` tile stands above it. */
+/**
+ * P1: the empty hub; centred in the viewport when no `Bez folderu` tile stands above it. The spacer
+ * makes the viewport a minimum: at large text the block grows past it and the hub scrolls.
+ */
 @Composable
 private fun LazyItemScope.FolderHubEmptyItem(center: Boolean, onCreateFolderClick: () -> Unit) {
-    val modifier = Modifier.fillMaxWidth().testTag(FolderHubTestTags.Empty)
     Box(
-        modifier = if (center) modifier.fillParentMaxHeight() else modifier,
+        modifier = Modifier.fillMaxWidth().testTag(FolderHubTestTags.Empty),
         contentAlignment = Alignment.Center
     ) {
+        if (center) Spacer(Modifier.fillParentMaxHeight())
         FolderHubNoCustomFoldersEmpty(onCreateFolderClick = onCreateFolderClick)
     }
 }

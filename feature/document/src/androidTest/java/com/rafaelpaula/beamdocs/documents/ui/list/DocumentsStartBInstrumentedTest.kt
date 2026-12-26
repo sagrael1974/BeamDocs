@@ -191,7 +191,7 @@ class DocumentsStartBInstrumentedTest {
             assertTrue("$chosen empty title", contains(composeRule.onNodeWithText(string(R.string.no_documents_title)), b.onSurface))
             assertTrue("$chosen empty body", contains(composeRule.onNodeWithText(string(R.string.empty_welcome_body)), b.textSub))
             val importLabel = composeRule.onNode(hasText(string(R.string.import_pdf)), useUnmergedTree = true)
-            assertTrue("$chosen empty import label", contains(importLabel, b.primaryLabel))
+            assertTrue("$chosen empty import label", contains(importLabel, b.onPrimaryContainer))
             val emptyTitle = bounds(composeRule.onNodeWithText(string(R.string.no_documents_title)))
             assertPixel("$chosen empty background", b.background, capture(), 2.dp.px, emptyTitle.center.y)
 
@@ -376,6 +376,7 @@ class DocumentsStartBInstrumentedTest {
         val primary: Color,
         val primaryLabel: Color,
         val primaryContainer: Color,
+        val onPrimaryContainer: Color,
         val lastScanTile: Color,
         val dueTile: Color,
         val unfiledCircle: Color
@@ -411,6 +412,7 @@ class DocumentsStartBInstrumentedTest {
             primary = Color(0xFF1D4ED8),
             primaryLabel = Color(0xFF1D4ED8),
             primaryContainer = Color(0xFFD6E2FF),
+            onPrimaryContainer = Color(0xFF0F2B80),
             lastScanTile = Color(0xFF1D4ED8),
             dueTile = Color(0xFFFFD43B),
             unfiledCircle = Color(0xFFCDD3E0)
@@ -428,6 +430,7 @@ class DocumentsStartBInstrumentedTest {
             primary = Color(0xFF3D6BF0),
             primaryLabel = Color(0xFF9DB8FF),
             primaryContainer = Color(0xFF1E2C57),
+            onPrimaryContainer = Color(0xFFC9D6F2),
             lastScanTile = Color(0xFF1C2A52),
             dueTile = Color(0xFF151924),
             unfiledCircle = Color(0xFF262B38)

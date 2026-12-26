@@ -259,7 +259,8 @@
     <string name="home_next_step_hint">Przytrzymaj dokument, a potem stuknij ikonę folderu.</string>
     <string name="filtered_empty_message">Nie znaleziono dokumentów w tym widoku.</string>
     <string name="empty_unsorted_documents">Brak dokumentów bez folderu.</string>
-    <string name="empty_folder_documents">Ten folder jest pusty. Wybierz „%1$s” w menu dokumentu.</string>
+    <string name="empty_folder_title">Ten folder jest pusty</string>
+    <string name="empty_folder_body">Wybierz „%1$s” w menu dokumentu.</string>
     <string name="empty_folder_view_all_documents">Pokaż wszystkie dokumenty</string>
     <string name="empty_receipts_documents">Brak rachunków w tym widoku.</string>
     <string name="empty_recent_documents">Brak ostatnich dokumentów.</string>

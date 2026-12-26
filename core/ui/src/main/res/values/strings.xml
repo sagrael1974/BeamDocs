@@ -242,7 +242,8 @@
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
     <string name="filtered_empty_message">No documents found in this view.</string>
     <string name="empty_unsorted_documents">No documents without a folder.</string>
-    <string name="empty_folder_documents">This folder is empty. Choose “%1$s” in the document menu.</string>
+    <string name="empty_folder_title">This folder is empty</string>
+    <string name="empty_folder_body">Choose “%1$s” in the document menu.</string>
     <string name="empty_folder_view_all_documents">Show all documents</string>
     <string name="empty_receipts_documents">No receipts in this view.</string>
     <string name="empty_recent_documents">No recent documents.</string>

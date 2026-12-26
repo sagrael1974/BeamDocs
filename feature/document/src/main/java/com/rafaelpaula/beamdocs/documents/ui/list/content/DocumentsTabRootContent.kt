@@ -1,18 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.content
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,14 +16,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRootControls
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -48,6 +41,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsTopLevelMode
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsChipRow
 import com.rafaelpaula.beamdocs.documents.ui.list.components.DocumentsSegmentSwitch
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateBlock
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateTile
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateTonalAction
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateViewport
 import com.rafaelpaula.beamdocs.documents.ui.list.components.LoadingContent
 import com.rafaelpaula.beamdocs.documents.ui.list.components.SearchClose
 import com.rafaelpaula.beamdocs.documents.ui.list.documentsAllSegmentOf
@@ -275,30 +272,20 @@ private fun DocumentsFilterEmptyState(
     layout: DocumentsListLayout,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    EmptyStateViewport(
         modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                start = layout.horizontalContentPadding + BeamUi.space12,
-                end = layout.horizontalContentPadding + BeamUi.space12,
-                bottom = layout.bottomContentPadding
-            )
+            .padding(bottom = layout.bottomContentPadding)
             .testTag(DocumentListTestTags.FilterEmpty),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = stringResource(R.string.documents_filter_empty_title),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
+        contentPadding = PaddingValues(
+            horizontal = layout.horizontalContentPadding + BeamUi.space8,
+            vertical = BeamUi.space24
         )
-        Spacer(Modifier.height(BeamUi.space16))
-        TextButton(
-            onClick = onShowAll,
-            colors = ButtonDefaults.textButtonColors(contentColor = BeamColors.current.primaryLabel)
+    ) {
+        EmptyStateBlock(
+            title = stringResource(R.string.documents_filter_empty_title),
+            art = { EmptyStateTile(icon = BeamIcons.Document) }
         ) {
-            Text(stringResource(R.string.documents_filter_show_all))
+            EmptyStateTonalAction(label = stringResource(R.string.documents_filter_show_all), onClick = onShowAll)
         }
     }
 }

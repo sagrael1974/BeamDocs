@@ -292,7 +292,8 @@
     <string name="home_next_step_hint">Maintenez un document appuyé, puis touchez l’icône de dossier.</string>
     <string name="filtered_empty_message">Aucun document trouvé dans cette vue.</string>
     <string name="empty_unsorted_documents">Aucun document sans dossier.</string>
-    <string name="empty_folder_documents">Ce dossier est vide. Choisissez « %1$s » dans le menu du document.</string>
+    <string name="empty_folder_title">Ce dossier est vide</string>
+    <string name="empty_folder_body">Choisissez « %1$s » dans le menu du document.</string>
     <string name="empty_folder_view_all_documents">Afficher tous les documents</string>
     <string name="empty_receipts_documents">Aucun reçu dans cette vue.</string>
     <string name="empty_recent_documents">Aucun document récent.</string>

@@ -292,7 +292,8 @@
     <string name="home_next_step_hint">Tieni premuto un documento, poi tocca l?icona della cartella.</string>
     <string name="filtered_empty_message">Nessun documento trovato in questa vista.</string>
     <string name="empty_unsorted_documents">Nessun documento senza cartella.</string>
-    <string name="empty_folder_documents">Questa cartella è vuota. Scegli «%1$s» nel menu del documento.</string>
+    <string name="empty_folder_title">Questa cartella è vuota</string>
+    <string name="empty_folder_body">Scegli «%1$s» nel menu del documento.</string>
     <string name="empty_folder_view_all_documents">Mostra tutti i documenti</string>
     <string name="empty_receipts_documents">Nessuna ricevuta in questa vista.</string>
     <string name="empty_recent_documents">Nessun documento recente.</string>

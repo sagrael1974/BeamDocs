@@ -289,7 +289,8 @@
     <string name="home_next_step_hint">Houd een document ingedrukt en tik daarna op het mappictogram.</string>
     <string name="filtered_empty_message">Geen documenten gevonden in deze weergave.</string>
     <string name="empty_unsorted_documents">Geen documenten zonder map.</string>
-    <string name="empty_folder_documents">Deze map is leeg. Kies “%1$s” in het documentmenu.</string>
+    <string name="empty_folder_title">Deze map is leeg</string>
+    <string name="empty_folder_body">Kies “%1$s” in het documentmenu.</string>
     <string name="empty_folder_view_all_documents">Alle documenten tonen</string>
     <string name="empty_receipts_documents">Geen bonnen in deze weergave.</string>
     <string name="empty_recent_documents">Geen recente documenten.</string>

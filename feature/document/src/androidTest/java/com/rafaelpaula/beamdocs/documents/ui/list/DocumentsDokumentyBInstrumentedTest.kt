@@ -142,7 +142,7 @@ class DocumentsDokumentyBInstrumentedTest {
     }
 
     @Test
-    fun aFilteredEmptyResultReadsThePrimaryLabelForItsLink() {
+    fun aFilteredEmptyResultOffersItsWayOutAsATonalPill() {
         show(items = seed().map { it.copy(isFavorite = false) })
         composeRule.onNodeWithTag(DocumentListTestTags.chip(DocumentsChip.Important.name)).performClick()
         scene.settle()
@@ -151,8 +151,9 @@ class DocumentsDokumentyBInstrumentedTest {
             val b = if (dark) B_DARK else B_LIGHT
             composeRule.onNodeWithTag(DocumentListTestTags.FilterEmpty).assertExists()
             assertPage("$chosen filtered-empty page", b)
-            val link = composeRule.onNode(hasText(string(R.string.documents_filter_show_all)), useUnmergedTree = true)
-            assertTrue("$chosen show all in ${hex(b.primaryLabel.toArgb())}", contains(link, b.primaryLabel))
+            val pill = composeRule.onNodeWithText(string(R.string.documents_filter_show_all))
+            assertTrue("$chosen show all fill", contains(pill, b.primaryContainer))
+            assertTrue("$chosen show all in ${hex(b.onPrimaryContainer.toArgb())}", contains(pill, b.onPrimaryContainer))
         }
     }
 
@@ -281,7 +282,8 @@ class DocumentsDokumentyBInstrumentedTest {
         val selectedContainer: Color,
         val onSurface: Color,
         val primary: Color,
-        val primaryLabel: Color
+        val primaryContainer: Color,
+        val onPrimaryContainer: Color
     )
 
     private companion object {
@@ -293,11 +295,13 @@ class DocumentsDokumentyBInstrumentedTest {
 
         val B_LIGHT = Roles(
             background = Color(0xFFF2F5FC), surface = Color(0xFFFFFFFF), selectedContainer = Color(0xFFD6E2FF),
-            onSurface = Color(0xFF0B1530), primary = Color(0xFF1D4ED8), primaryLabel = Color(0xFF1D4ED8)
+            onSurface = Color(0xFF0B1530), primary = Color(0xFF1D4ED8),
+            primaryContainer = Color(0xFFD6E2FF), onPrimaryContainer = Color(0xFF0F2B80)
         )
         val B_DARK = Roles(
             background = Color(0xFF0C0F17), surface = Color(0xFF151924), selectedContainer = Color(0xFF1E2C57),
-            onSurface = Color(0xFFE8EBF2), primary = Color(0xFF3D6BF0), primaryLabel = Color(0xFF9DB8FF)
+            onSurface = Color(0xFFE8EBF2), primary = Color(0xFF3D6BF0),
+            primaryContainer = Color(0xFF1E2C57), onPrimaryContainer = Color(0xFFC9D6F2)
         )
 
         /** Redesign B `background` (light and dark) in `docs/design.md`, the page under Search. */

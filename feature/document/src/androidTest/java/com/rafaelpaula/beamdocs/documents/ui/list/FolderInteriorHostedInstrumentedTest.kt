@@ -103,11 +103,12 @@ class FolderInteriorHostedInstrumentedTest {
         scene.settle()
         hero().assertExists()
         assertHeroCount(0)
-        val sentence = composeRule.activity.getString(
-            R.string.empty_folder_documents,
+        val body = composeRule.activity.getString(
+            R.string.empty_folder_body,
             scene.string(R.string.detail_action_move_short)
         )
-        assertEquals("the sentence", 1, scene.count(hasText(sentence)))
+        assertEquals("the title", 1, scene.count(hasText(scene.string(R.string.empty_folder_title))))
+        assertEquals("the body", 1, scene.count(hasText(body)))
         val button = composeRule.onNodeWithTag(FolderInteriorTestTags.ViewAllButton, useUnmergedTree = true)
         assertEquals(1, scene.count(hasText(scene.string(R.string.empty_folder_view_all_documents))))
 

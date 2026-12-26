@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
 import com.rafaelpaula.beamdocs.core.navigation.DocumentListFilter
+import com.rafaelpaula.beamdocs.documents.ui.list.QuickFilter
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +40,25 @@ class DocumentListEmptyStateTest {
                 currentFilter = FolderFilter.All
             )
         )
+    }
+
+    @Test
+    fun `the art follows what the empty list says`() {
+        fun art(
+            query: String = "",
+            list: DocumentListFilter? = null,
+            filter: FolderFilter = FolderFilter.All,
+            quick: QuickFilter? = null
+        ) = filteredEmptyMessage(query, list, filter, quick).art
+
+        assertEquals(FilteredEmptyArt.Search, art(query = "invoice", list = DocumentListFilter.ALL))
+        assertEquals(FilteredEmptyArt.Illustration, art(list = DocumentListFilter.ALL))
+        assertEquals(FilteredEmptyArt.Folder, art(list = DocumentListFilter.UNASSIGNED, filter = FolderFilter.Unfiled))
+        assertEquals(FilteredEmptyArt.Folder, art(quick = QuickFilter.Unfiled))
+        assertEquals(FilteredEmptyArt.Folder, art(filter = FolderFilter.Unfiled))
+        assertEquals(FilteredEmptyArt.Folder, art(filter = FolderFilter.Folder(id = 7L, name = "test")))
+        assertEquals(FilteredEmptyArt.Document, art(quick = QuickFilter.Receipts))
+        assertEquals(FilteredEmptyArt.Document, art())
     }
 
     @Test

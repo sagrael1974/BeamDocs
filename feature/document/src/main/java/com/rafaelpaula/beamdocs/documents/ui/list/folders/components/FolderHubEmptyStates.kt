@@ -1,8 +1,6 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.folders.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -17,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -29,50 +26,28 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateBlock
 import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateIllustration
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateIllustrationGap
 import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateIllustrationKind
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStatePrimaryAction
 
 @Composable
 internal fun FolderHubNoCustomFoldersEmpty(
     onCreateFolderClick: () -> Unit
 ) {
-    val palette = BeamColors.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = BeamUi.space24, vertical = BeamUi.space48),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
+    EmptyStateBlock(
+        title = stringResource(R.string.folders_empty_no_documents_title),
+        modifier = Modifier.padding(horizontal = BeamUi.space8, vertical = BeamUi.space24),
+        body = stringResource(R.string.folders_empty_body),
+        art = { EmptyStateIllustration(kind = EmptyStateIllustrationKind.Folder) },
+        artGap = EmptyStateIllustrationGap
     ) {
-        EmptyStateIllustration(kind = EmptyStateIllustrationKind.Folder)
-        Text(
-            text = stringResource(R.string.folders_empty_no_documents_title),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center
+        EmptyStatePrimaryAction(
+            label = stringResource(R.string.folders_empty_create_first_folder),
+            icon = BeamIcons.FolderPlus,
+            onClick = onCreateFolderClick
         )
-        Text(
-            text = stringResource(R.string.folders_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Button(
-            onClick = onCreateFolderClick,
-            modifier = Modifier
-                .padding(top = BeamUi.space12)
-                .heightIn(min = BeamUi.minTouchTarget),
-            shape = RoundedCornerShape(BeamRadius.pill),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = palette.primary,
-                contentColor = palette.onPrimary
-            )
-        ) {
-            Text(
-                text = stringResource(R.string.folders_empty_create_first_folder),
-                style = BeamType.buttonLabel,
-                textAlign = TextAlign.Center
-            )
-        }
     }
 }
 
