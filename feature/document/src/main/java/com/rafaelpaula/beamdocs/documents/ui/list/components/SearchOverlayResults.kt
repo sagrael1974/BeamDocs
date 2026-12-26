@@ -1,17 +1,12 @@
 package com.rafaelpaula.beamdocs.documents.ui.list.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,19 +80,7 @@ internal fun SearchNoResults(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(BeamUi.space16)
     ) {
-        Box(
-            modifier = Modifier
-                .size(BeamUi.searchEmptyTile)
-                .background(palette.surfaceRaised, RoundedCornerShape(BeamUi.searchEmptyTileRadius)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = BeamIcons.Search,
-                contentDescription = null,
-                tint = palette.textSub,
-                modifier = Modifier.size(BeamUi.searchEmptyTileIcon)
-            )
-        }
+        EmptyStateTile(icon = BeamIcons.Search)
         Text(
             text = stringResource(R.string.search_empty_for_query, query.trim()),
             style = MaterialTheme.typography.headlineLarge,

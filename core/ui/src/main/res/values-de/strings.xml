@@ -4,7 +4,7 @@
     <string name="all_documents">Alle Dokumente</string>
     <string name="view_all">Alle anzeigen</string>
     <string name="reminders_screen_title">Fristen</string>
-    <string name="reminders_empty">Keine gespeicherten Fristen.</string>
+    <string name="reminders_empty">Keine gespeicherten Fristen</string>
     <string name="reminder_group_overdue">Überfällig</string>
     <string name="reminder_group_upcoming">Anstehend</string>
     <string name="reminder_group_later">Später</string>
@@ -238,15 +238,16 @@
     <string name="empty_welcome_body">Scanne ein Dokument oder importiere eine PDF-Datei.</string>
     <string name="home_folder_hint_title">In Ordnern organisieren</string>
     <string name="home_next_step_hint">Halte ein Dokument gedrückt und tippe dann auf das Ordner-Symbol.</string>
-    <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden.</string>
-    <string name="empty_unsorted_documents">Keine Dokumente ohne Ordner.</string>
-    <string name="empty_folder_documents">Dieser Ordner ist leer. Wähle „%1$s“ im Dokumentmenü.</string>
+    <string name="filtered_empty_message">Keine Dokumente in dieser Ansicht gefunden</string>
+    <string name="empty_unsorted_documents">Keine Dokumente ohne Ordner</string>
+    <string name="empty_folder_title">Dieser Ordner ist leer</string>
+    <string name="empty_folder_body">Wähle „%1$s“ im Dokumentmenü.</string>
     <string name="empty_folder_view_all_documents">Alle Dokumente anzeigen</string>
-    <string name="empty_receipts_documents">Keine Belege in dieser Ansicht.</string>
-    <string name="empty_recent_documents">Keine letzten Dokumente.</string>
-    <string name="empty_unassigned_documents">Alle Dokumente haben einen Ordner.</string>
-    <string name="empty_this_month_documents">Keine Dokumente aus diesem Monat.</string>
-    <string name="empty_invoices_documents">Keine Rechnungen gefunden.</string>
+    <string name="empty_receipts_documents">Keine Belege in dieser Ansicht</string>
+    <string name="empty_recent_documents">Keine letzten Dokumente</string>
+    <string name="empty_unassigned_documents">Alle Dokumente haben einen Ordner</string>
+    <string name="empty_this_month_documents">Keine Dokumente aus diesem Monat</string>
+    <string name="empty_invoices_documents">Keine Rechnungen gefunden</string>
     <string name="selection_count">Ausgewählt: %d</string>
 
     <!-- Language -->

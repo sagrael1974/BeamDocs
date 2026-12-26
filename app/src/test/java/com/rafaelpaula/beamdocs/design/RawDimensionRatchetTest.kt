@@ -134,7 +134,8 @@ class RawDimensionRatchetTest {
         // 75 -> 73: the OCR sheet handle (podglad-b P6) reads BeamUi.sheetDragHandle* instead of two locals.
         // 73 -> 67: Search's folder rows lost the swipe reveal, the selection bar and the selection tick (szukaj-b P3).
         // 67 -> 66: the signature buttons stack by their measured labels, not below a fixed width (opcje-b P3).
-        private const val MaxRawDimensionLiterals = 66
+        // 66 -> 65: the filtered empty list centres in its page instead of a fixed 64 dp padding (puste-stany-b).
+        private const val MaxRawDimensionLiterals = 65
 
         private val RatchetedRoots = listOf("app", "core", "feature", "ui")
 

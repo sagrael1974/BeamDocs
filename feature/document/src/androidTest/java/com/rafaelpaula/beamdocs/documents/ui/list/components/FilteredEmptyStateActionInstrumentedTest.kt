@@ -66,7 +66,7 @@ class FilteredEmptyStateActionInstrumentedTest {
         val buttonNode = composeRule.onNodeWithTag(FolderInteriorTestTags.ViewAllButton)
         val button = buttonNode.captureToImage().toPixelMap()
         // Inside the pill's rounded start, before the label: the fill.
-        val fill = button[button.height / 2, button.height / 2]
+        val fill = button[button.height / 4, button.height / 2]
 
         assertTrue("action fill is primary $fill, expected the tonal container", !close(fill, primary))
         assertTrue("action fill is canvas $fill, expected a filled pill", !close(fill, canvas))
@@ -76,7 +76,7 @@ class FilteredEmptyStateActionInstrumentedTest {
         assertTrue("one tap, one call of the reset: $clicks", clicks == 1)
     }
 
-    /** AC7, rule M1: an eligible empty folder list draws the text link, and its click is the reset. */
+    /** AC7, rule M1: an eligible empty folder list draws its link as a pill, and the click is the reset. */
     @Test
     fun emptyFolderKindWithTheResetDrawsTheLinkAndItsClickReachesTheReset() {
         var resets = 0
@@ -100,7 +100,7 @@ class FilteredEmptyStateActionInstrumentedTest {
         composeRule.onNode(hasClickAction()).assertDoesNotExist()
     }
 
-    /** AC7, rule M1: the empty folder with a `null` click keeps motif and sentence and draws no pill. */
+    /** AC7, rule M1: the empty folder with a `null` click keeps its words and draws no pill. */
     @Test
     fun folderEmptyStateWithANullClickDrawsNoPill() {
         composeRule.setContent {

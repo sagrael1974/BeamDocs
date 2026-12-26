@@ -1937,9 +1937,8 @@ Home:
   recent-document carousel without a new explicit product/design decision.
 - **Supersedes, 2026-09-10 (Design Consistency Slice 10):** first-run empty
   Home no longer draws the Smart Snap scene (scan animation, glow, scan line,
-  corners, PDF Ready badge). It shows the shared static empty-state motif
-  (`EmptyStateMotif`, document icon in a tonal circle - the same motif as empty
-  Ulubione and an empty folder), a short title and body, then `Skanuj dokument`
+  corners, PDF Ready badge). It shows the Scan illustration of the shared empty
+  state (`EmptyStateBlock`, 2026-12-26; supersedes `EmptyStateMotif`), a short title and body, then `Skanuj dokument`
   and the secondary `Importuj PDF`. The block centers and scrolls; the motif
   gives way in a short window or at large text before it can push the actions
   down (`showHomeEmptyMotif`). Do not add glow, pulse or a coach mark to the

@@ -464,6 +464,43 @@ Thumbnail frame changes are outside scope. Verify PL/DE/EN, both themes,
 Baseline and completion evidence belong in the follow-up plan; screenshots
 and APKs stay outside Git.
 
+## 2026-12-26 empty states in Redesign B (`puste-stany-b`)
+
+Rafael, 2026-12-26: "Buduj, obecny tytuł". **Supersedes** the colours, title
+and buttons of "2026-09-25 top-level empty states" below, `EmptyStateMotif`
+(removed) and the 20% magnifier. When a state shows and what its actions do is
+unchanged. One owner, `EmptyStateBlock.kt` (`list/components`):
+
+- `EmptyStateBlock`: art, title, optional body, actions, centred. Title
+  `headlineLarge`, `text`, a heading; it steps down through `headlineMedium`,
+  `headlineSmall`, `titleLarge` to `titleMedium` only when a word would break
+  (`wholeWordRoleIndex`). A title has no full stop, also when it is a sentence
+  (Rafael, 2026-12-26: "OK, bez kropek"). Body `bodyMedium`, `textSub`, at most 320 dp wide.
+- `EmptyStateTile`: 72 dp, radius 22, icon 32 dp, `surfaceRaised` / `textSub`;
+  the Search overlay's no-results block uses the same tile.
+- `EmptyStatePrimaryAction`: `primary` pill, at least 56 dp, icon and
+  `primaryActionLabel`. `EmptyStateTonalAction`: `primaryCont` /
+  `onPrimaryCont` pill, at least 48 dp, `titleSmall`.
+- `EmptyStateIllustration`: the shapes of 2026-09-25, drawn in code from theme
+  roles (`surfaceBright`, `surfaceRaised`, `iconSecondary`, `outlineStrong`,
+  accent `primaryLabel`) instead of light and dark XML twins.
+
+| Place | Art | Words and actions |
+| --- | --- | --- |
+| Start | Scan illustration | title, body, Scan (primary), Import PDF (tonal) |
+| Empty library: Dokumenty and the all-documents list | Scan illustration | title only |
+| Foldery, no folders | Folder illustration | title, body, Create folder (primary) |
+| One folder | folder tile | title `empty_folder_title`, body `empty_folder_body`, tonal way out where rule M1 allows it |
+| `Bez folderu` | folder tile | its sentence as the title |
+| A Dokumenty chip without a match | document tile | title, tonal `Pokaż wszystkie` |
+| Terminy | due-date tile (`dueTileColors`, icon `BeamIcons.DueDate`; dark has Start's outline) | title, tonal way to all documents |
+| Other filtered lists | magnifier tile for a query, else document tile | sentence as the title, same links as tonal pills |
+
+Start's illustration needs 460 dp at 100% text (`HomeEmptyMotifMinHeight`, was
+456). Every state scrolls when it does not fit. Tests:
+`EmptyStateTextFitInstrumentedTest`, `HomeEmptyStateInstrumentedTest`,
+`EmptyStateContrastTest`, `DocumentListEmptyStateTest`.
+
 ## 2026-09-25 top-level empty states
 
 Start, the Foldery root and Ulubione use one restrained illustration family:
@@ -476,8 +513,8 @@ organization claim. Start keeps Scan and PDF Import, Foldery keeps Create Folder
 and Ulubione names the existing document-menu action without adding a CTA.
 Search and empty individual-folder results retain their own contextual states.
 At large font or short height, Start omits the illustration before actions lose
-space. This supersedes the static `EmptyStateMotif` rule for these three roots;
-that motif still serves an empty individual-folder list.
+space. This superseded the static `EmptyStateMotif` rule for these three roots;
+that motif is gone since 2026-12-26 (entry above).
 
 
 ## 2026-12 scan covers B (step 2 slice 2.3c)
@@ -1519,7 +1556,7 @@ future extraction, not a component to import.
 | `BeamPrivacyBadge` | Short semantic trust signal such as on-device, local OCR or no cloud. | none yet |
 | `BeamStatusBanner` | Inline state message for info, success, warning or error. | none yet |
 | `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. | none yet (`OcrStatusPill`, `BackupStatusRow` are feature-local) |
-| `BeamEmptyState` | Calm empty/result/error state with one clear next action. | none shared: `HomeEmptyState`, `FavoritesEmptyState`, `EmptyStateIllustration`, `EmptyStateMotif` |
+| `BeamEmptyState` | Calm empty/result/error state with one clear next action. | `EmptyStateBlock` with `EmptyStateTile` or `EmptyStateIllustration` (`list/components`, every document surface, 2026-12-26); error states have none |
 | `BeamActionSheetItem` | The one action row of a bottom sheet (`arkusze-b`, 2026-12-26), including the destructive one: Detail's More and document info, folder options, the selection's More. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
@@ -1568,11 +1605,9 @@ Start / Home:
 - Import stays secondary but discoverable.
 - Empty state should guide directly to first scan without becoming a marketing
   page.
-- Empty states: Design Consistency Slice 10 gave empty document surfaces one
-  static `EmptyStateMotif` (a decorative icon in a tonal circle); since
-  2026-09-25 Start, the Foldery root and Ulubione use the illustration family
-  instead (entry at the top), and the motif serves only an empty
-  individual-folder list. No glow, badge or ambient animation. On Start the
+- Empty states share one block, `EmptyStateBlock` ("2026-12-26 empty states in
+  Redesign B" at the top; supersedes `EmptyStateMotif`). No glow, badge or
+  ambient animation. On Start the
   illustration is the first thing to go in a short window or at large text; the
   Scan and Import buttons must stay reachable, and the block scrolls rather than
   clipping text. A next-step hint that names a menu entry reads that entry's own
@@ -1944,10 +1979,10 @@ below and in `FOLDERS_REDESIGN_PLAN.md`; implemented):**
     14 dp. When heading and pill do not fit one line the pill goes under the
     heading. Pill and overflow item open the one sort dialog.
   - Empty folder (`FolderInteriorEmpty.kt`): the hero with `0 dokumentów`, the
-    folder motif, the sentence `empty_folder_documents` (`bodyMedium`,
-    `onSurfaceVariant`) and a tonal pill (`primaryCont` / `onPrimaryCont`)
+    shared empty state (2026-12-26: folder tile, title `empty_folder_title`,
+    body `empty_folder_body`) and a tonal pill (`primaryCont` / `onPrimaryCont`)
     with `empty_folder_view_all_documents`. On a nested list the pill and the
-    text links are not drawn (Rafael 2026-12-11, Q1 a): motif and sentence
+    text links are not drawn (Rafael 2026-12-11, Q1 a): tile and words
     only; Back leaves. Contract: App Flow "Folder interior (S3-B3c)" item 6.
   - Inline Search hides hero and heading (P12); leaving it returns the list to
     the card, offset, hero and heading it showed before Search (slice C7,

@@ -1,17 +1,14 @@
 package com.rafaelpaula.beamdocs.documents.ui.reminders
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -28,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rafaelpaula.beamdocs.core.ui.R
@@ -36,6 +32,7 @@ import com.rafaelpaula.beamdocs.core.ui.components.BeamDestructiveConfirmDialog
 import com.rafaelpaula.beamdocs.core.ui.components.BeamSnackbarHost
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeader
 import com.rafaelpaula.beamdocs.core.ui.components.BeamTopLevelHeaderFrame
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.layout.LocalShellListEndPadding
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamType
@@ -46,6 +43,10 @@ import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsEvent
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsUiState
 import com.rafaelpaula.beamdocs.documents.ui.list.DocumentsViewModel
 import com.rafaelpaula.beamdocs.documents.ui.list.ThumbnailCallbacks
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateBlock
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateTile
+import com.rafaelpaula.beamdocs.documents.ui.list.components.EmptyStateTonalAction
+import com.rafaelpaula.beamdocs.documents.ui.list.home.dueTileColors
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -308,25 +309,24 @@ private fun EmptyReminderList(
     onBrowseDocuments: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(BeamUi.space32),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(R.string.reminders_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = BeamColors.current.textSub,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(BeamUi.space16))
-        Button(
-            onClick = onBrowseDocuments,
-            // A minimum, so a long label at a large font scale grows the button instead of clipping.
-            modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-        ) {
-            Text(stringResource(R.string.empty_folder_view_all_documents))
+    val palette = BeamColors.current
+    val (tile, ink) = dueTileColors(palette)
+    EmptyStateBlock(
+        title = stringResource(R.string.reminders_empty),
+        modifier = modifier.padding(BeamUi.space32),
+        art = {
+            EmptyStateTile(
+                icon = BeamIcons.DueDate,
+                container = tile,
+                content = ink,
+                // Start's due-date tile: on the dark ladder the outline separates it from the page.
+                outline = if (palette.isDark) BorderStroke(BeamUi.borderThin, palette.borderSoft) else null
+            )
         }
+    ) {
+        EmptyStateTonalAction(
+            label = stringResource(R.string.empty_folder_view_all_documents),
+            onClick = onBrowseDocuments
+        )
     }
 }

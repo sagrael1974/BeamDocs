@@ -68,12 +68,12 @@ class DocumentRemindersBInstrumentedTest {
 
     private class Look(
         val mode: ThemeMode,
-        val page: Int, val surface: Int, val text: Int, val textSub: Int, val primary: Int, val onPrimary: Int,
+        val page: Int, val surface: Int, val text: Int, val textSub: Int, val primary: Int, val tonal: Int, val onTonal: Int,
         val error: Int, val overdue: Int, val border: Int, val raised: Int, val dialog: Int
     )
 
-    private val light = Look(ThemeMode.LIGHT, 0xF2F5FC, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0x1D4ED8, 0xFFFFFF, 0xB3261E, 0x4D3A00, 0xDBE2F2, 0xE6EBF5, 0xFFFFFF)
-    private val dark = Look(ThemeMode.DARK, 0x0C0F17, 0x151924, 0xE8EBF2, 0xA7AEC2, 0x3D6BF0, 0xFFFFFF, 0xF2B8B5, 0xFFB89C, 0x252B3A, 0x1B2030, 0x1B2030)
+    private val light = Look(ThemeMode.LIGHT, 0xF2F5FC, 0xFFFFFF, 0x0B1530, 0x3E4A66, 0x1D4ED8, 0xD6E2FF, 0x0F2B80, 0xB3261E, 0x4D3A00, 0xDBE2F2, 0xE6EBF5, 0xFFFFFF)
+    private val dark = Look(ThemeMode.DARK, 0x0C0F17, 0x151924, 0xE8EBF2, 0xA7AEC2, 0x3D6BF0, 0x1E2C57, 0xC9D6F2, 0xF2B8B5, 0xFFB89C, 0x252B3A, 0x1B2030, 0x1B2030)
     private val looks = listOf(light, dark)
 
     private fun board(mode: ThemeMode = ThemeMode.LIGHT) {
@@ -163,14 +163,14 @@ class DocumentRemindersBInstrumentedTest {
         val button = hasText(label) and hasClickAction()
         looks.forEach { look ->
             inMode(look)
-            assertEquals("${look.mode} text", look.textSub, textColor(scene.string(R.string.reminders_empty)))
+            assertEquals("${look.mode} title", look.text, textColor(scene.string(R.string.reminders_empty)))
             val node = composeRule.onNode(button)
             val bounds = node.fetchSemanticsNode().boundsInRoot
             assertTrue("${look.mode} button height ${bounds.height / density} dp", bounds.height / density >= 47.5f)
             val image = node.captureToImage().asAndroidBitmap()
-            assertNear("${look.mode} button fill", look.primary, image.getPixel(8, image.height / 2), 2)
-            val label = (0 until image.width).any { x -> (0 until image.height).any { y -> distance(image.getPixel(x, y), look.onPrimary) <= 8 } }
-            assertTrue("${look.mode} the label reads on-primary", label)
+            assertNear("${look.mode} button fill", look.tonal, image.getPixel(8, image.height / 2), 2)
+            val label = (0 until image.width).any { x -> (0 until image.height).any { y -> distance(image.getPixel(x, y), look.onTonal) <= 8 } }
+            assertTrue("${look.mode} the label reads on-primary-container", label)
         }
         val before = scene.browseClicks
         composeRule.onNode(button).performClick()

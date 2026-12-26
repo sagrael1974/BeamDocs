@@ -184,13 +184,8 @@ private fun DocumentsListEmpty(
         }
         return
     }
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(bottom = layout.bottomContentPadding),
-        contentAlignment = Alignment.Center
-    ) {
-        filteredEmptyState(Modifier.padding(horizontal = layout.horizontalContentPadding + BeamUi.space12))
+    EmptyStateViewport(modifier = modifier.padding(bottom = layout.bottomContentPadding)) {
+        filteredEmptyState(Modifier.padding(horizontal = layout.horizontalContentPadding + BeamUi.space8))
     }
 }
 

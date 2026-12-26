@@ -1226,8 +1226,8 @@ colour, with round bar buttons as the Dokumenty root draws them. Contracts
    the entry moved from the list header to the bar. Tests: C5
    (`FolderInteriorBarHostedInstrumentedTest.c5TheOverflowOffersImportAndSortWithTodaysVisibility`,
    `c5DisabledImportDispatchesNothingAndAnEmptyBezFolderuHasNoOverflow`), C4.
-6. **Empty folder.** Hero with `0 dokumentów`, the folder motif, the sentence
-   `empty_folder_documents` and a tonal pill `empty_folder_view_all_documents`
+6. **Empty folder.** Hero with `0 dokumentów`, the folder tile, the title
+   `empty_folder_title`, the body `empty_folder_body` and a tonal pill `empty_folder_view_all_documents`
    calling the existing reset (query, folder filter, category filter, quick
    filter: `clearDocumentListFilters`), which shows root `Foldery` in the same
    entry. On a nested list neither the pill nor a link is drawn (contract

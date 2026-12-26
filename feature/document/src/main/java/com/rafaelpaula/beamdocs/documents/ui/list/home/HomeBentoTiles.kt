@@ -231,7 +231,7 @@ internal fun UnfiledTile(count: Int, onClick: (() -> Unit)?) {
  * Light: the sunflower container with its ink. Dark (Granat przygaszony): a plain card with an amber
  * number, `docs/design.md` -> Redesign B; the outline is its separation cue on the dark ladder.
  */
-private fun dueTileColors(palette: BeamPalette): Pair<Color, Color> =
+internal fun dueTileColors(palette: BeamPalette): Pair<Color, Color> =
     if (palette.isDark) {
         palette.surface to palette.badgeDeadlineContent
     } else {
