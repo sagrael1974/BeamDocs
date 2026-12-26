@@ -2758,6 +2758,22 @@ Rules:
   - The new-folder sheet has a `headlineMedium` title, `BeamDialogTextField` with
     its example as the placeholder, and the neutral dialog's two buttons, end
     aligned.
+  - The reminder sheet (add and edit): title `headlineMedium`. The date and the
+    time are two tiles, 16dp from the sides and 8dp apart: at least 64dp high,
+    radius 20, `background`, a 40dp square (the date in the `warning-container`
+    pair, the time in the `primary-container` pair), a `labelMedium` label over a
+    `titleMedium` value, no chevron. An option is at least 52dp high without a
+    fill; its label is 16/600, bold when selected, and a passed one stays visible
+    in `text-sub` with its line. Cancel is the delete dialog's outlined pill and
+    Save a `primary` pill with a check on the rest of the row, both at least 56dp
+    high; Save is disabled like the delete dialog's confirm and moves under
+    Cancel when both labels do not fit. The sheet's content is at most 724dp high
+    (`BeamSheetTokens.reminderMaxHeight`), not `sheetMaxHeight`. An edit keeps
+    its summary card and `Usuń termin`, a new one without a date its hint.
+  - Accepted differences from the boards: the words since 2026-12-07 (`Dodaj
+    termin`, `Zapisz termin`), `Bez folderu`, More's groups and order (P4), label
+    weight 700 instead of 800 and the outline roles of `okna-b-usun`; the scrim
+    is not part of the slice.
 - **Full-screen search overlay, 2026-09-16:** top-level search (Start,
   Ulubione, Foldery) uses `SearchOverlay`, not a field inside the list. It is
   an opaque `background` layer over the whole tab, header included, that takes
