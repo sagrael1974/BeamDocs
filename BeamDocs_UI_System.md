@@ -57,8 +57,44 @@ below (R3, R4, R6, K2V, 2026-10-18); their behaviour clauses stand.
   colours and type, the mirror of the counter. Supersedes its R6 look and "the
   tray's corner"; the tap area starts at the page's corner.
 
-Contrast of every pair: `FillSignContrastTest`. Until part B the text/date panel,
-the signature sources, the limit note and the exit question keep their look.
+Contrast of every pair: `FillSignContrastTest`. The text/date panel, the signature
+sources, the notes and the exit question: the part B entry below.
+
+## 2026-12-26 Fill and Sign windows in Redesign B (wypelnij-b B, look only)
+
+Scope approved by Rafael on 2026-12-26 with part A. No board draws these windows;
+they follow the shared B pieces named here. Texts, conditions, order, callbacks,
+Back and the traversal order are unchanged. **Supersedes** the look clauses of the
+older Fill and Sign entries for these windows; their behaviour clauses stand.
+
+- One card, `signingCard()`: `surface`, 24dp corners, lifted by
+  `BeamUi.fabElevation`. The placement hint, the text panel, the keep-signature
+  opt-in, the limit note and the unavailable card all lie on it.
+- Text/date panel: heading `titleSmall`, `BeamDialogTextField`, then Cancel
+  outlined and Done filled `primary`, both at least 48dp, end aligned; they wrap at
+  large text. The field's own label is not drawn, as the heading right above names
+  it, but it is still announced with the field
+  (`BeamDialogFieldInput.showsLabel = false`). At 100% the panel takes at most 24dp
+  more of the page than before B, with the 8dp that keep it off the keyboard.
+  Supersedes the raw Material field and the two text buttons.
+- Signature sources: no inner card. Title `titleLarge` bold and body `bodyMedium`
+  in `text-sub`, as in Settings' sheet, then `SignatureSourceOptions`, the one owner
+  of the tiles of both sheets: three in a row, four two by two, full-width rows when
+  a label does not fit its tile on one line. The suggested option (use saved, else
+  draw) is filled with `primary-container`, without an outline, its disc in
+  `primary`. The sheet scrolls. Supersedes `BeamQuickActions`, which is gone.
+- Keep-signature opt-in: a row of at least 48dp, the box in `primary`, unchecked in
+  `outline-strong`. Limit note: a 20dp Info icon and `bodySmall`, both `text-sub`.
+- Unavailable card: Detail's page error in small, the document icon on an
+  `error-container` tile, title and body centred, Back a filled `primary` pill.
+  Supersedes the `error-container` card.
+- Exit question: Save filled `primary`, Keep editing outlined in `outline-strong`,
+  Discard stays the tonal danger pill; all at least 52dp. When the three do not fit
+  one row, Save goes under the other two, in the same order.
+- Editor title: one line of `titleLarge` while it fits beside Save; otherwise two
+  lines of `titleMedium` or `titleSmall`, no word broken, only while both fit the
+  row's 48dp, so the bar never grows; otherwise one line with an ellipsis.
+  Supersedes "the title gives way" of part A for a title that fits on two lines.
 
 ## 2026-10-25 Fill and Sign editor: the page while typing and Fit page (R6, device QA 2026-10-25)
 
@@ -1485,11 +1521,11 @@ future extraction, not a component to import.
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, a plain Cancel and a filled primary confirm; `icon` adds the tile above the title. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its fill and label colour and shows a spinner before the label; it is not the disabled look. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
-| `BeamDialogTextField` | The one single-line text field of a dialog and of the new-folder sheet: label above the box, error row and counter under it (`BeamDialogFieldStatus`), keyboard and password options and a placeholder (`BeamDialogFieldInput`). A raw `OutlinedTextField` in a dialog fails `SharedSurfaceOwnershipTest`. | same name |
-| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (the dismiss, also Back and a tap outside) and Save (plain primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
+| `BeamDialogTextField` | The one single-line text field of a dialog, of the new-folder sheet and of the editor's text panel (with the cursor, as a `TextFieldValue`): label above the box, error row and counter under it (`BeamDialogFieldStatus`), keyboard and password options and a placeholder (`BeamDialogFieldInput`). A raw `OutlinedTextField` in a dialog fails `SharedSurfaceOwnershipTest`. | same name |
+| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (outlined; the dismiss, also Back and a tap outside) and Save (filled primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
 | `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action under Quiet Professional (under Redesign B the four `snackbar-*` roles, `docs/design.md` -> Redesign B D4a), plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. | none shared: `HomeTopBar`, `DocumentsTopBar`, `SearchOverlaySelectionHeader` |
-| `BeamQuickActions` | Adaptive quick action layout that stacks safely at narrow width or large font scale. | same name |
+| `SignatureSourceOptions` | The signature sources of both sheets, Settings' and the editor's: equal tiles, or full-width rows when a label does not fit (`wypelnij-b-okna`, 2026-12-26). | same name |
 | Feature-local bottom rail | Short, repeated document-workspace actions when one-handed access matters; keep 48dp+ touch targets, use equal footprints unless a workflow explicitly needs a dominant sticky CTA, and allow labels to wrap before truncating. | `DetailRailShell`, `DetailActionRail` |
 | Shared document transform helper | Reusable PDF/image preview gestures for document workspaces and full previews: double-tap zoom, pinch zoom, bounded drag and reset-to-fit behavior. | `ZoomableDocumentTransformBox` (`:ui:document-contract`) |
 
@@ -2772,9 +2808,11 @@ Rules:
     32; Cancel's outline from the roles above; label weight 700, not 800, on
     the confirm; the system dimming behind the window; the app's own trash
     icon; the tile also on the discard and forget questions.
-  - Unchanged until their own slice: the three buttons of
-    `BeamUnsavedChangesDialog` (Keep editing in `text-sub`, Save as a plain
-    primary label, Discard as the tinted danger pill).
+  - The three buttons of `BeamUnsavedChangesDialog` (`wypelnij-b-okna`,
+    2026-12-26, supersedes Keep editing in `text-sub` and Save as a plain primary
+    label): Save is the neutral dialog's filled confirm, Keep editing a pill with
+    a 1.5dp `outline-strong` outline and an `on-surface` label, Discard the tonal
+    danger pill. At least 52dp high, labels `titleSmall`.
 - **Neutral dialogs in Redesign B, 2026-12-25 (`okna-b-pola`, boards
   B-Backup-Haslo, -Haslo-Trwa and -Przywroc):** supersedes the buttons of
   `BeamDialog` in the 2026-09-10 entry (Cancel in `text-sub`, a plain primary

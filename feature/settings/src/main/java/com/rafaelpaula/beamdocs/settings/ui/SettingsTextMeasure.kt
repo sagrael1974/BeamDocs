@@ -9,10 +9,6 @@ import com.rafaelpaula.beamdocs.core.ui.layout.widestWordWidth
 
 // Text widths for the "does it fit" rules of Settings, in the shown language and font scale.
 
-/** The width of [text] on one line. */
-internal fun TextMeasurer.singleLineWidth(text: String, style: TextStyle, density: Density): Dp =
-    with(density) { measure(text, style, softWrap = false).size.width.toDp() }
-
 /** The width of the longest word of [text], the least a wrapped text needs to keep its words whole. */
 internal fun TextMeasurer.longestWordWidth(text: String, style: TextStyle, density: Density): Dp =
     with(density) { widestWordWidth(text, style).toDp() }

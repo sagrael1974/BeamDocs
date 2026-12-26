@@ -40,6 +40,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.layout.singleLineWidth
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSubpage
@@ -48,7 +49,6 @@ import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
 import com.rafaelpaula.beamdocs.settings.ui.GroupedRowLeadingIcon
 import com.rafaelpaula.beamdocs.settings.ui.longestWordWidth
 import com.rafaelpaula.beamdocs.settings.ui.settingsTonalButtonColors
-import com.rafaelpaula.beamdocs.settings.ui.singleLineWidth
 import com.rafaelpaula.beamdocs.settings.ui.wrappedLineCount
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignatureItem
 

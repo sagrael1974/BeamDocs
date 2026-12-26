@@ -2,15 +2,14 @@ package com.rafaelpaula.beamdocs.signatures.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,12 +30,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogAction
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogFieldInput
+import com.rafaelpaula.beamdocs.core.ui.components.BeamDialogTextField
+import com.rafaelpaula.beamdocs.core.ui.components.BeamNeutralConfirmButton
+import com.rafaelpaula.beamdocs.core.ui.components.BeamNeutralOutlinedButton
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
 
 /**
- * The text field docked above the keyboard while a text or date is typed. It takes the place
+ * The card with the text field above the keyboard while a text or date is typed. It takes the place
  * of the context row and the tools, so the page above keeps as much room as the keyboard
  * leaves. Done (or the keyboard's Done) applies the text to the session and saves nothing;
  * Cancel gives up only this field. The page shows the text in place while it is typed.
@@ -45,6 +50,7 @@ import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampSpec
  * with what was typed. It declares no autofill hints, and it sits in the activity's secure
  * window like the rest of the editor.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SigningTextDraftPanel(
     draft: SigningTextDraft,
@@ -69,52 +75,58 @@ internal fun SigningTextDraftPanel(
     }
 
     Column(
-        modifier = modifier.testTag(SigningTextDraftPanelTag),
-        verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
+        // The room under the card keeps its edge and its shadow off the keyboard.
+        modifier = modifier
+            .testTag(SigningTextDraftPanelTag)
+            .padding(bottom = BeamUi.space8)
+            .signingCard()
+            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12)
     ) {
         Text(
             text = stringResource(draftTitle(draft)),
             style = MaterialTheme.typography.titleSmall,
+            color = BeamColors.current.text,
             modifier = Modifier.semantics { heading() }
         )
-        OutlinedTextField(
+        BeamDialogTextField(
             value = value,
             onValueChange = { next ->
                 val capped = TextStampSpec.capLength(next.text)
                 value = if (capped == next.text) next else TextFieldValue(capped, TextRange(capped.length))
                 actions.onTextChange(capped)
             },
-            label = { Text(stringResource(R.string.stamp_dialog_field)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Done
+            label = stringResource(R.string.stamp_dialog_field),
+            input = BeamDialogFieldInput(
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { apply() }),
+                // The heading right above names the field; a second line would cost the page its height.
+                showsLabel = false
             ),
-            keyboardActions = KeyboardActions(onDone = { apply() }),
             modifier = Modifier
-                .fillMaxWidth()
+                .padding(top = BeamUi.space6, bottom = BeamUi.space8)
                 .focusRequester(focusRequester)
         )
-        Row(
+        // Side by side while both labels fit whole; at large text Done goes under Cancel.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End)
+            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(BeamUi.space8)
         ) {
-            TextButton(
+            BeamNeutralOutlinedButton(
+                label = stringResource(R.string.cancel),
                 onClick = {
                     keyboard?.hide()
                     actions.onCancel()
                 },
-                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-            ) {
-                Text(stringResource(R.string.cancel))
-            }
-            TextButton(
-                onClick = apply,
-                enabled = canApply,
-                modifier = Modifier.heightIn(min = BeamUi.minTouchTarget)
-            ) {
-                Text(stringResource(R.string.fill_sign_done))
-            }
+                minHeight = BeamUi.minTouchTarget
+            )
+            BeamNeutralConfirmButton(
+                action = BeamDialogAction(stringResource(R.string.fill_sign_done), apply, enabled = canApply),
+                minHeight = BeamUi.minTouchTarget
+            )
         }
     }
 }

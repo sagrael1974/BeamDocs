@@ -1,10 +1,8 @@
 package com.rafaelpaula.beamdocs.signatures.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -12,12 +10,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
@@ -34,13 +30,10 @@ internal fun SigningPlacementHint(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    // A pill at its normal height; fixed, so the corners of a taller hint at 200% stay clear of its text.
-    val shape = RoundedCornerShape(BeamRadius.sheet)
     Row(
         modifier = modifier
             .testTag(SigningPlacementHintTag)
-            .shadow(BeamUi.fabElevation, shape, clip = false)
-            .background(palette.surface, shape)
+            .signingCard()
             .padding(start = BeamUi.space20, end = BeamUi.space4),
         verticalAlignment = Alignment.CenterVertically
     ) {

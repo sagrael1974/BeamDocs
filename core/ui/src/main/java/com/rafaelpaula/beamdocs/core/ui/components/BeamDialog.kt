@@ -1,5 +1,6 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamDialogTokens
@@ -134,14 +137,46 @@ fun BeamNeutralCancelButton(onClick: () -> Unit, modifier: Modifier = Modifier, 
     }
 }
 
-/** The filled confirm beside [BeamNeutralCancelButton]. */
+/**
+ * The outlined way out beside [BeamNeutralConfirmButton], where a plain label would not read as a button:
+ * the exit question's Keep editing and Cancel of the editor's text panel. The outline is `outline-strong`
+ * in both themes, so it reaches 3:1.
+ */
 @Composable
-fun BeamNeutralConfirmButton(action: BeamDialogAction, modifier: Modifier = Modifier) {
+fun BeamNeutralOutlinedButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = BeamDialogTokens.confirmMinHeight
+) {
+    val palette = BeamColors.current
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = minHeight),
+        shape = RoundedCornerShape(BeamRadius.pill),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.text),
+        border = BorderStroke(BeamDialogTokens.fieldBorder, palette.outlineStrong),
+        contentPadding = PaddingValues(
+            horizontal = BeamDialogTokens.cancelPadding,
+            vertical = BeamDialogTokens.destructiveButtonPaddingVertical
+        )
+    ) {
+        NeutralButtonLabel(label)
+    }
+}
+
+/** The filled confirm beside [BeamNeutralCancelButton] or [BeamNeutralOutlinedButton]. */
+@Composable
+fun BeamNeutralConfirmButton(
+    action: BeamDialogAction,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = BeamDialogTokens.confirmMinHeight
+) {
     val palette = BeamColors.current
     Button(
         onClick = action.onClick,
         enabled = action.enabled && !action.busy,
-        modifier = modifier.heightIn(min = BeamDialogTokens.confirmMinHeight),
+        modifier = modifier.heightIn(min = minHeight),
         shape = RoundedCornerShape(BeamRadius.pill),
         // Busy is not disabled: the button cannot be pressed (and says so to accessibility, beside
         // the spinner's progress), but it keeps its colours while its work runs.
@@ -176,6 +211,6 @@ fun BeamNeutralConfirmButton(action: BeamDialogAction, modifier: Modifier = Modi
 }
 
 @Composable
-private fun NeutralButtonLabel(text: String) {
+internal fun NeutralButtonLabel(text: String) {
     Text(text = text, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
 }

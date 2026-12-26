@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -83,14 +84,17 @@ internal fun armedToolPrompt(kind: SigningAddKind): String = stringResource(
 @Composable
 private fun SigningContextNote(text: String) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .signingCard()
+            .padding(horizontal = BeamUi.space16, vertical = BeamUi.space12),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             BeamIcons.Info,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(BeamUi.iconSm)
+            tint = BeamColors.current.textSub,
+            modifier = Modifier.size(BeamUi.iconMd)
         )
         Spacer(Modifier.width(BeamUi.space8))
         Text(

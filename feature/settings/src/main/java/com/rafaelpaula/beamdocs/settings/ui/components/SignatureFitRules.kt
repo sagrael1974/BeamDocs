@@ -4,12 +4,12 @@ import androidx.compose.ui.unit.Dp
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSubpage
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
-// Where the parts of the signature screen and its source sheet stand side by side (Options in B, P3).
+// Where the parts of the signature screen stand side by side (Options in B, P3); its source sheet's
+// tiles have their rule with them, in `:core:ui` SignatureSourceOptions.
 // Every rule reads label widths measured in the shown language and font scale, never a locale or a scale.
 
-/** The padding at each end of a signature button, and between a source tile's label and its edge. */
+/** The padding at each end of a signature button. */
 internal val SignatureButtonPadding: Dp = BeamSubpage.signatureButtonPaddingHorizontal
-internal val SignatureTilePadding: Dp = BeamUi.space8
 
 /** Whether "replace" and "delete", each an icon and its label on one line, stand side by side in [available]. */
 internal fun signatureActionsFitSideBySide(replaceLabel: Dp, deleteLabel: Dp, available: Dp): Boolean {
@@ -30,12 +30,6 @@ internal fun signatureAddFitsBeside(
 ): Boolean {
     val textWidth = available - BeamUi.settingsRowIconDisc - BeamSubpage.signatureContentGap * 2 - buttonWidth(addLabel)
     return longestWord <= textWidth && descriptionLines(textWidth) <= MAX_LINES_BESIDE_ADD
-}
-
-/** Whether each of [labels] fits on one line inside its tile when equal tiles share [available]. */
-internal fun signatureSourceTilesFit(labels: List<Dp>, available: Dp): Boolean {
-    val tile = (available - BeamUi.space10 * (labels.size - 1)) / labels.size
-    return labels.all { it + SignatureTilePadding * 2 + PixelRounding <= tile }
 }
 
 private const val MAX_LINES_BESIDE_ADD = 2

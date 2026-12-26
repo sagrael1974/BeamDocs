@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
+import com.rafaelpaula.beamdocs.core.ui.layout.singleLineWidth
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
@@ -31,7 +32,6 @@ import com.rafaelpaula.beamdocs.settings.ui.groupedRowWidthFor
 import com.rafaelpaula.beamdocs.settings.ui.longestWordWidth
 import com.rafaelpaula.beamdocs.settings.ui.settingsPalette
 import com.rafaelpaula.beamdocs.settings.ui.settingsTonalButtonColors
-import com.rafaelpaula.beamdocs.settings.ui.singleLineWidth
 
 // The backup card's inner panel and its folder row (Options in B, B1), split out of BackupSectionComponents.kt.
 /**

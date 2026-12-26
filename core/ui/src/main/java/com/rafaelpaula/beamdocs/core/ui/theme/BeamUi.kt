@@ -239,15 +239,9 @@ object BeamType {
         @ReadOnlyComposable
         get() = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium)
 
-    val actionLabel: TextStyle
-        @Composable
-        @ReadOnlyComposable
-        get() = MaterialTheme.typography.labelLarge
-
     /**
      * The label of a screen's one decisive action (PostScan's Save) in the design of the surrounding
      * screen: Redesign B `primary-action-label` (Bricolage 18 / 24 / 800); Quiet Professional `labelLarge`.
-     * [actionLabel] stays the quick actions' label.
      */
     val primaryActionLabel: TextStyle
         @Composable
@@ -880,7 +874,6 @@ object BeamUi {
         documentRowMinHeight + documentCardVerticalPadding + documentCardVerticalPadding
     val homeCardThumbnailSize = documentCardThumbnailSize
     val homeCardVerticalPadding = documentCardVerticalPadding
-    val actionTileMinHeight = 64.dp
     val thumbnailSize = 64.dp
     val documentThumbnailMinSize = thumbnailCompact
     val documentThumbnailMaxSize = documentCardThumbnailSize
