@@ -75,7 +75,8 @@ Apply the items that match the change. These are what prove behavior.
 - Errors are typed or mapped to safe user-facing states.
 - Targeted tests cover changed logic and important edge cases.
 - `:app:compileDebugKotlin` passes, and `codex_check.ps1 -Mode kotlin` passes
-  before the change is offered as a PR or reported as done.
+  before the change is offered as a PR or reported as done; for a small slice
+  (`WORKER_BRIEF.md` -> Test Size) green CI replaces the local gate.
 
 ## Compose UI
 

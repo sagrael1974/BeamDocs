@@ -191,7 +191,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin
 
 While working, `:app:compileDebugKotlin` plus `git diff --check` is enough to
 see whether an edit holds together. Before a PR, or before calling a slice with
-Android code changes done, it is not: run this gate. It compiles every test
+Android code changes done, it is not: run this gate (a small slice leaves it to
+CI: `WORKER_BRIEF.md` -> Test Size). It compiles every test
 source, including `androidTest`, and runs the unit tests of all modules - which
 `:app:compileDebugKotlin` does not. Two defects shipped in one slice on
 2026-09-06 because a `core:*` token was deleted without its `:core:ui` contract

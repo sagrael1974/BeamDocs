@@ -37,8 +37,8 @@ What a slice changes decides which steps it gets (Rafael, 2026-12-06; narrowed
 - A look-only slice in a protected area still needs Rafael's approval of its
   scope (`AGENTS.md` -> Protected Areas).
 - The acceptance criteria gate, the look check when a screen visibly changes,
-  the full gate, the review before the PR and Rafael's "scal" apply to every
-  row.
+  the review before the PR and Rafael's "scal" apply to every row.
+- How much is tested is a separate question: Verification -> Test Size.
 
 Why the 2026-12-25 change (transcripts since 2026-12-06, Codex rounds since
 2026-11-28): a merged PR cost about 7.6M units against about 5M per slice in
@@ -188,7 +188,7 @@ The coordinator fills in:
 3. Approved scope and its acceptance criteria, verbatim from the scope table
    or the approved message, plus anything out of scope. Not the QA scenarios.
 4. Files to touch and protected or out-of-scope files to leave alone.
-5. The slice's kind (see Steps By Slice Kind), model and effort (see Model And Effort), and
+5. The slice's kind (see Steps By Slice Kind), its test size (see Test Size), model and effort (see Model And Effort), and
    the device to use, with its serial.
 6. Anything already found that the worker must not re-derive: facts with file
    paths and line numbers.
@@ -348,22 +348,46 @@ named below (`COMMANDS.md` -> Finish Slice); nothing checks the emulator rule:
 
 ## Verification
 
-Done criteria come from `ACCEPTANCE_CRITERIA.md`. The slice's kind sets how
-much evidence beyond them it gets. Older text calls the first two rows of
+Done criteria come from `ACCEPTANCE_CRITERIA.md`. The slice's test size sets
+how much evidence beyond them it gets. Older text calls the first two rows of
 Steps By Slice Kind the Full tier and the last two the Light tier.
 
-- **Every slice:** compile, the unit tests of the changed logic and one full
-  gate, not one per iteration.
-- **Data model, persistence, files, migration, backup/restore, privacy and
-  security:** also mutations that turn the key tests red, and a device run.
-- **Other protected behavior:** also a device run of the changed behavior. No
-  mutations; a bug fix still shows its test red before the fix.
-- **A visible change:** the look evidence below, after the look check.
+### Test Size
+
+For every change to the app, not only its look: run the smallest set of tests
+that would catch the probable mistake (Rafael, 2026-12-26). Large sets are for
+data, files, privacy and the other protected areas. Risk decides the size, not
+the number of changed lines: one line in document deletion is large, new colors
+on a whole screen are small.
+
+| Size | Changes | Tests | Captures, when the look changes |
+|---|---|---|---|
+| **Small** | color, size, spacing, shape, icon drawing or copy of existing elements | compile, the unit tests of the touched modules, and the device test classes of the changed element, up to about 5 minutes on the emulator; the full gate runs only in CI | two: light and dark, Polish, 100%; plus one German at 200% when text or a height changes |
+| **Medium** | a new arrangement of a screen, behavior outside the protected areas, a removed or renamed shared token, symbol or resource, dependencies or build config | as small, plus the device test classes of the whole changed screen and one local full gate before the PR | eight (Look Evidence) |
+| **Large** | behavior in any protected area (`AGENTS.md` -> Protected Areas) | as medium, plus a device run of the changed behavior; for the data model, persistence, files, migration, backup/restore, privacy and security also mutations that turn the key tests red | eight (Look Evidence) |
+
+- A slice that fits more than one row, or is in doubt, gets the higher one.
+- The brief names the size and the device test classes. A change without a
+  screen skips the device classes of small and medium.
+- The full gate is `codex_check.ps1 -Mode kotlin`, and `-Mode ui` for a UI
+  change. It runs once per slice, not once per iteration.
+- A small slice reports "full gate: CI" and is not offered for "scal" before CI
+  is green. CI compiles the device tests but does not run them, so the device
+  classes of the changed element are never left to CI.
+- A red test stops the PR at every size, also when it looks unrelated: show
+  that it is red on `origin/main` too, or fix it.
+- A correction Rafael asks for during a slice has its own size. Re-run the
+  tests and captures it touches, not the evidence of the whole slice.
+- No whole-module device run at any size. A test that is green is not run again
+  until something it covers changes.
+- A bug fix shows its test red before the fix at every size.
 
 ### Look Evidence
 
-One emulator, Polish and German, text at 100% and 200%, light and dark: eight
-captures of a changed screen state (Rafael, 2026-12-25).
+Medium and large: one emulator, Polish and German, text at 100% and 200%, light
+and dark: eight captures of a changed screen state (Rafael, 2026-12-25). Small:
+the two or three captures in Test Size; the look check's captures count when the
+look has not changed since.
 
 - The default emulator is `BeamDocs_D2` (API 33). A second one is used only
   when the change depends on the Android version or that emulator cannot show
@@ -378,7 +402,7 @@ captures of a changed screen state (Rafael, 2026-12-25).
 
 ## Review Before The PR
 
-- After the gate is green, run an independent review of
+- After the tests of the slice's size are green, run an independent review of
   `origin/main...HEAD`. The reviewer sees only the diff and checks correctness
   plus `REVIEW_CHECKLIST.md`: size limits, layer and dependency boundaries,
   no copied protected-area logic. In Claude Code this is `/code-review medium`,
