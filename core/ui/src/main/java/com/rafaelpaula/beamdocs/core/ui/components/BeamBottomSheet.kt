@@ -9,6 +9,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamDialogTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
@@ -17,9 +18,10 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  * A bottom sheet is a single semantic panel, so it must not differ by feature.
  * Before this owner existed the app had three different sheet backgrounds and
  * two different drag handles, because each call site repeated the contract by
- * hand and a few call sites simply left it to Material's defaults. Background,
- * ink, corner radius and handle now live here; the call site brings its
- * dismissal, its state and its content.
+ * hand and a few call sites simply left it to Material's defaults. Ink, corner
+ * radius and handle now live here and the background is the dialogs' container
+ * ([BeamDialogTokens.container]); the call site brings its dismissal, its state
+ * and its content.
  *
  * `ModalBottomSheet` is not called anywhere else in production - a guard test
  * pins that, so a new sheet cannot reintroduce a fourth appearance.
@@ -42,7 +44,7 @@ fun BeamBottomSheet(
             topStart = BeamUi.sheetTopRadius,
             topEnd = BeamUi.sheetTopRadius
         ),
-        containerColor = palette.surfaceHigh,
+        containerColor = BeamDialogTokens.container,
         contentColor = palette.text,
         content = content
     )

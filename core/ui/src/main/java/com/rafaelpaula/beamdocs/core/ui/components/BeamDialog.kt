@@ -36,7 +36,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
  *
  * [busy] is opt-in and is not [enabled] = false: the work the button started is running, so it
  * cannot be pressed, keeps its fill and label colour and shows a spinner before the label. Only
- * [BeamDialog] shows it.
+ * [BeamNeutralConfirmButton] shows it.
  */
 data class BeamDialogAction(
     val label: String,
@@ -80,13 +80,13 @@ fun BeamDialog(
         fit = BeamDialogFrameFit(headerMinHeight = BeamDialogTokens.tileMinHeight, aboveKeyboard = true),
         buttons = {
             // Centred on each other: beside a confirm that wraps, Cancel stays in the middle.
-            NeutralCancelButton(
+            BeamNeutralCancelButton(
                 onClick = onDismissRequest,
                 enabled = dismissEnabled,
                 modifier = Modifier.align(Alignment.CenterVertically)
             )
             confirm?.let { action ->
-                NeutralConfirmButton(action = action, modifier = Modifier.align(Alignment.CenterVertically))
+                BeamNeutralConfirmButton(action = action, modifier = Modifier.align(Alignment.CenterVertically))
             }
         },
         content = content
@@ -112,8 +112,9 @@ private fun NeutralTile(icon: ImageVector) {
     }
 }
 
+/** The plain Cancel of a neutral dialog, and of a sheet that asks for a short input the same way. */
 @Composable
-private fun NeutralCancelButton(onClick: () -> Unit, enabled: Boolean, modifier: Modifier) {
+fun BeamNeutralCancelButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val palette = BeamColors.current
     TextButton(
         onClick = onClick,
@@ -133,8 +134,9 @@ private fun NeutralCancelButton(onClick: () -> Unit, enabled: Boolean, modifier:
     }
 }
 
+/** The filled confirm beside [BeamNeutralCancelButton]. */
 @Composable
-private fun NeutralConfirmButton(action: BeamDialogAction, modifier: Modifier) {
+fun BeamNeutralConfirmButton(action: BeamDialogAction, modifier: Modifier = Modifier) {
     val palette = BeamColors.current
     Button(
         onClick = action.onClick,

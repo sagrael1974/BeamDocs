@@ -1058,7 +1058,8 @@ links (D4d); `primary` stays the fill. Quiet Professional's `primaryLabel` is it
 Quiet Professional screen. Consumers since 2.1: the section header action and
 its chevron (`BeamSectionHeader`, Start "Zobacz wszystkie"), the exit question's
 Save (`BeamDialogConfirmButton`), Cancel of the neutral dialogs (`BeamDialog`, since
-`okna-b-pola`, 2026-12-25), the Move sheet "New folder" label and its icon, the
+`okna-b-pola`, 2026-12-25), the check of the selected folder row (`FolderChoiceRow`,
+`arkusze-b`, 2026-12-26; the "New folder" label is `on-surface` since then), the
 text buttons of the filtered-list empty state (`FilteredEmptyState`) and the
 Import PDF outlined button of the empty Start (`HomeEmptyState`).
 
@@ -1229,7 +1230,7 @@ Invariants:
    (Move sheet, dialogs, section header) stay unchanged on Favorites
    and every other Quiet Professional screen. Since S3-B1 the Dokumenty sweep
    covers the text buttons (default Material content colour is `colorScheme.primary`)
-   of the folder hub header and the create-folder sheet
+   of the folder hub header
    and the filtered-empty "show all" and the section header title default (the
    rename dialog's focused label left with `okna-b-pola`: a dialog field's label
    is `text-sub` in every state but wrong); fills, spinners, radio and check controls and
@@ -1269,7 +1270,8 @@ Quiet Professional; `primary-label` for the changed text buttons),
 `DocumentsDokumentyBHostedSurfacesInstrumentedTest` (S3-B1: the container of each
 sheet, dialog and the row menu the tab hosts - document sort, folder sort/show, create
 folder, folder options, Move, rename and delete folder, delete confirmation - is
-`surface-high` / `surface-raised` in the `redesignB` literal, light and dark, read from
+white in light and `surface-raised` in dark (sheets since `arkusze-b`, 2026-12-26; the row menu
+`surface-raised` in both) in the `redesignB` literal, read from
 pixels and differing from Quiet Professional; the row menu is a popup window that the
 headless emulator does not capture, so its container role `surface-floating` is read in
 the composition `BeamDropdownMenu` reads it from) and, for the Search overlay's visibility report,
@@ -1295,8 +1297,8 @@ and passed through the external capture and exit covers as on the base),
 indicator, tab content, Scan and snackbar over Start in B and over a Quiet
 Professional tab, light and dark; the window unchanged with and without the
 shell, against a reference read before the shell first mounts; since 2.3b the selection pill, its `selection-bar-content` icons and
-labels, no fill behind an action, and the More sheet's `surface-high`,
-`on-surface` title in the `title-medium` type (16/22, weight 700, letter spacing 0) and `error` Delete), `NavigationRailInstrumentedTest` (the
+labels, no fill behind an action, and the More sheet's container (white / `surface-raised`
+since `arkusze-b`), `on-surface` title in the `title-medium` type (16/22, weight 700, letter spacing 0) and `error` Delete), `NavigationRailInstrumentedTest` (the
 rail's selection actions keep the root ink and 24 dp icon),
 `BottomShellSelectionBarInstrumentedTest` (the selection pill 72 dp at 100%,
 the slot's height, still through selection and More, shared edges, the

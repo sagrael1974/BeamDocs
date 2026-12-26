@@ -52,7 +52,7 @@ import org.junit.runner.RunWith
  *
  * AC4 of slice 2.3b: the selection bar in the slot renders B too - its pill in
  * `bottom-nav-container`, icons and labels in `selection-bar-content`, no fill behind an action at
- * rest - and its More sheet the B `surface-high` container, `on-surface` title in the B
+ * rest - and its More sheet the dialogs' container (white / `surface-raised`), `on-surface` title in the B
  * `title-medium` type (16/22, weight 700, letter spacing 0) and `error` Delete.
  */
 @RunWith(AndroidJUnit4::class)
@@ -103,7 +103,7 @@ class ShellBInstrumentedTest {
     private class SelectionLiterals(val pill: Color, val ink: Color, val sheet: Color, val title: Color, val delete: Color)
 
     private val selectionLight = SelectionLiterals(
-        pill = Color(0xFF0B1640), ink = Color(0xFFD6E2FF), sheet = Color(0xFFE6EBF5),
+        pill = Color(0xFF0B1640), ink = Color(0xFFD6E2FF), sheet = Color(0xFFFFFFFF),
         title = Color(0xFF0B1530), delete = Color(0xFFB3261E)
     )
 

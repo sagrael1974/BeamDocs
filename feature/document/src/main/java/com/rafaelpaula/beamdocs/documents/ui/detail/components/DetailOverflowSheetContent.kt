@@ -2,7 +2,6 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -13,9 +12,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
+import com.rafaelpaula.beamdocs.core.ui.components.BeamActionSheetItem
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSheetTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
 
@@ -36,7 +36,6 @@ internal fun DetailOverflowSheetContent(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = BeamUi.space16)
             .padding(bottom = BeamUi.space20)
     ) {
         DetailOverflowAction(BeamIcons.Edit, stringResource(R.string.rename), actions.onRename)
@@ -83,7 +82,7 @@ private fun DetailOverflowDivider() {
     HorizontalDivider(
         modifier = Modifier
             .testTag(DetailOverflowDividerTag)
-            .padding(vertical = BeamUi.space8),
+            .padding(horizontal = BeamSheetTokens.contentInset, vertical = BeamSheetTokens.dividerPaddingVertical),
         color = BeamColors.current.borderSoft
     )
 }
@@ -95,13 +94,5 @@ private fun DetailOverflowAction(
     onClick: () -> Unit,
     destructive: Boolean = false
 ) {
-    BeamMenuRow(
-        icon = icon,
-        label = label,
-        onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = BeamUi.listRowMinHeight),
-        isDestructive = destructive
-    )
+    BeamActionSheetItem(icon = icon, label = label, onClick = onClick, isDestructive = destructive)
 }

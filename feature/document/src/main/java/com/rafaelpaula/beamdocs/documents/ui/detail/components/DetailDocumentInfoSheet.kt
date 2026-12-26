@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,7 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
+import com.rafaelpaula.beamdocs.core.ui.components.BeamActionSheetItem
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
@@ -51,18 +50,19 @@ internal fun DetailDocumentInfoSheet(
                 .fillMaxWidth()
                 // The type action is the last row: a large font must not push it out of reach.
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = BeamUi.compactPadding, vertical = BeamUi.space8)
+                .padding(vertical = BeamUi.space8)
                 .padding(bottom = BeamUi.bottomSheetBottomPadding),
             verticalArrangement = Arrangement.spacedBy(BeamUi.space12)
         ) {
             Text(
                 text = stringResource(R.string.post_scan_action_document_info),
+                modifier = Modifier.padding(horizontal = BeamUi.compactPadding),
                 style = MaterialTheme.typography.titleMedium,
                 color = BeamColors.current.text,
                 fontWeight = FontWeight.SemiBold
             )
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = BeamUi.compactPadding),
                 shape = RoundedCornerShape(BeamRadius.md),
                 color = BeamColors.current.surfaceMuted,
                 contentColor = BeamColors.current.text
@@ -109,11 +109,10 @@ internal fun DetailDocumentInfoSheet(
                     )
                 }
             }
-            BeamMenuRow(
+            BeamActionSheetItem(
                 icon = BeamIcons.Document,
                 label = stringResource(R.string.document_type_picker_action),
-                onClick = onChangeDocumentType,
-                modifier = Modifier.heightIn(min = BeamUi.listRowMinHeight)
+                onClick = onChangeDocumentType
             )
         }
     }

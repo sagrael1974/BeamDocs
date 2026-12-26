@@ -18,8 +18,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
 import com.rafaelpaula.beamdocs.core.ui.R
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
+import com.rafaelpaula.beamdocs.core.ui.components.BeamActionSheetItem
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSheetTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,11 +40,11 @@ fun FolderOptionsBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
                 .padding(bottom = BeamUi.space8)
         ) {
             Text(
                 text = folderName,
+                modifier = Modifier.padding(horizontal = BeamSheetTokens.contentInset),
                 style = MaterialTheme.typography.titleMedium,
                 color = BeamColors.current.text,
                 maxLines = 1,
@@ -55,7 +56,9 @@ fun FolderOptionsBottomSheet(
                     documentCount,
                     documentCount
                 ),
-                modifier = Modifier.padding(top = BeamUi.space4, bottom = BeamUi.space12),
+                modifier = Modifier
+                    .padding(horizontal = BeamSheetTokens.contentInset)
+                    .padding(top = BeamUi.space4, bottom = BeamUi.space12),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BeamColors.current.textSub,
                 maxLines = 1,
@@ -75,7 +78,10 @@ fun FolderOptionsBottomSheet(
                 onClick = onRename
             )
             HorizontalDivider(
-                modifier = Modifier.padding(top = BeamUi.space8, bottom = BeamUi.space4),
+                modifier = Modifier.padding(
+                    horizontal = BeamSheetTokens.contentInset,
+                    vertical = BeamSheetTokens.dividerPaddingVertical
+                ),
                 color = BeamColors.current.borderSoft
             )
             FolderOptionAction(
@@ -95,11 +101,5 @@ private fun FolderOptionAction(
     onClick: () -> Unit,
     destructive: Boolean = false
 ) {
-    BeamMenuRow(
-        icon = icon,
-        label = label,
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        isDestructive = destructive
-    )
+    BeamActionSheetItem(icon = icon, label = label, onClick = onClick, isDestructive = destructive)
 }

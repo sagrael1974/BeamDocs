@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -35,8 +35,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.window.DialogProperties
@@ -44,6 +46,7 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSheetTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentReminderOption
 import java.time.Instant
@@ -71,16 +74,14 @@ fun ReminderOptionRow(
         modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
         enabled = enabled,
-        color = if (selected) BeamColors.current.selectedSurface else BeamColors.current.surface,
-        shape = RoundedCornerShape(BeamRadius.md)
+        color = Color.Transparent
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = BeamUi.minTouchTarget)
-                .padding(horizontal = BeamUi.space8, vertical = BeamUi.space4),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(BeamUi.space8)
+                .heightIn(min = BeamSheetTokens.reminderOptionMinHeight)
+                .padding(start = BeamSheetTokens.reminderOptionInset, end = BeamSheetTokens.contentInset),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             RadioButton(
                 selected = selected,
@@ -88,23 +89,20 @@ fun ReminderOptionRow(
                 enabled = enabled
             )
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(BeamUi.space4)
+                modifier = Modifier.weight(1f).padding(vertical = BeamUi.space4)
             ) {
                 Text(
                     text = stringResource(option.labelRes()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (enabled) BeamColors.current.text else BeamColors.current.textSub,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    color = if (enabled) BeamColors.current.text else BeamColors.current.textSub
                 )
                 if (!enabled) {
                     Text(
                         text = stringResource(R.string.reminder_option_unavailable),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = BeamColors.current.textSub,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = BeamColors.current.textSub
                     )
                 }
             }
@@ -181,7 +179,7 @@ private fun ReminderScheduleSummaryValue(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,
                 color = BeamColors.current.text,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = value,

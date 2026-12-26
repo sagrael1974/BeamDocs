@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka | zrobione (#346, #347); trzy sprawdzenia na telefonie odłożone, sekcja 3 |
 | 1 | Redesign B — fundament; obrót stron R0–R4 bez interfejsu | zrobione (29.11) |
-| 2 | Redesign B — ekrany | w toku: zostały Wypełnij i podpisz, grupa 1, puste stany |
+| 2 | Redesign B — ekrany | w toku: zostały Wypełnij i podpisz, puste stany |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
@@ -35,7 +35,7 @@ Terminy obok kolejności:
 **Zostało:**
 
 1. **Wypełnij i podpisz** w B.
-2. **Grupa 1:** okna i arkusze. Zrobione: wspólna ramka okien B i okno usuwania B-Usun (#448); okna neutralne: przyciski, ikony okien hasła, wspólne pole tekstowe z wierszem błędu (`okna-b-pola`, #449). Zostało: Przenieś, Dodaj przypomnienie, „Więcej”. Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
+2. **Grupa 1 (zrobiona):** okna i arkusze. Wspólna ramka okien B i okno usuwania B-Usun (#448); okna neutralne: przyciski, ikony okien hasła, wspólne pole tekstowe z wierszem błędu (`okna-b-pola`, #449). Trzy arkusze (Więcej, Przenieś z wyborem folderu w PostScan i nowym folderem, Dodaj/Edytuj termin) (`arkusze-b`, #450). Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
 3. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
 4. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
 
@@ -179,7 +179,7 @@ Jedna linia na pozycję; pełny opis i dowody w `WORK_ORDER_HISTORY.md` pod nazw
 ### Wygląd, do zebrania w jeden lub dwa slice'y
 
 - Wspólna karta dokumentu: grubość tytułu, miniatura, linie ikon (Szukaj, P2 b i P5 g).
-- Wspólne pole tekstowe B z wierszem błędu dla siedmiu miejsc z `OutlinedTextField` (Opcje, B3 b); wspólny przycisk-pigułka B (Opcje, C1 f).
+- Wspólne pole tekstowe B z wierszem błędu: zrobione w pięciu miejscach (#449, #450); `OutlinedTextField` zostało w dwóch, sugestia Smart w Podglądzie i tekst podpisu (Opcje, B3 b). Wspólny przycisk-pigułka B (Opcje, C1 f).
 - Ikony: brakujące w `BeamIcons`, kłódka, linia tekstu, glify zakładek poza siatką (Opcje, P3 d i C1 g; Szukaj, P5 f; S3-B3 ix, xvi).
 - Duży tekst: łamanie w środku słowa na szynie i w bohaterze folderu, niemieckie złożenia, ikony stałej wielkości (S3-B3 viii, xvii; Opcje, P3 e, h; Podgląd, P6 d).
 - Pusty pas ok. 110 dp pod wynikami Szukaj, najpierw pomiar (Szukaj a); przyciski poniżej widocznej części panelu OCR (Podgląd, P6 a–c).
