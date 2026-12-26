@@ -2767,7 +2767,7 @@ Rules:
     in `text-sub` with its line. Cancel is the delete dialog's outlined pill and
     Save a `primary` pill with a check on the rest of the row, both at least 56dp
     high; Save is disabled like the delete dialog's confirm and moves under
-    Cancel when both labels do not fit. The sheet's content is at most 724dp high
+    Cancel when both labels do not fit on one line each. The sheet's content is at most 724dp high
     (`BeamSheetTokens.reminderMaxHeight`), not `sheetMaxHeight`. An edit keeps
     its summary card and `Usuń termin`, a new one without a date its hint.
   - Accepted differences from the boards: the words since 2026-12-07 (`Dodaj

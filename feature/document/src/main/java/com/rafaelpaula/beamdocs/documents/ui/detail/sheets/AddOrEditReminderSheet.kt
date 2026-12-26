@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -226,8 +227,8 @@ private fun ReminderOffsetOptions(
 }
 
 /**
- * Cancel at its own width and Save on the rest of the row. When both labels do not fit side by side,
- * as at large text, Save takes a row of its own under Cancel, so no word is broken.
+ * Cancel at its own width and Save on the rest of the row. When both labels do not fit side by side on
+ * one line each, as at large text, Save takes a row of its own under Cancel.
  */
 @Composable
 private fun ReminderSheetActions(
@@ -258,7 +259,11 @@ private fun ReminderSheetActions(
         Button(
             onClick = onSave,
             enabled = enabled,
-            modifier = Modifier.weight(1f).heightIn(min = BeamSheetTokens.reminderButtonMinHeight),
+            modifier = Modifier
+                .weight(1f)
+                // The row breaks before Save already when its label would need a second line.
+                .width(IntrinsicSize.Max)
+                .heightIn(min = BeamSheetTokens.reminderButtonMinHeight),
             shape = RoundedCornerShape(BeamRadius.pill),
             colors = ButtonDefaults.buttonColors(
                 containerColor = palette.primary,
