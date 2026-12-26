@@ -425,8 +425,9 @@ them are unchanged (`BeamDocs_App_Flow.md` -> Selection mode).
   hold a label's widest word, the actions become three full-width rows, icon
   beside the label, and the pill rounds by 36 dp; never a cut, ellipsis or
   smaller type.
-- More sheet: the B `surface-high` container, `titleMedium` title in
-  `on-surface`, `Usuń` in `error` (D4). Back, the drag gesture and a tap
+- More sheet: the shared sheet container (white in light, `surface-raised` in
+  dark; `surface-high` until `arkusze-b`, 2026-12-26), `titleMedium` title in
+  `on-surface`, `Usuń` a `BeamActionSheetItem` in `error` (D4). Back, the drag gesture and a tap
   outside close only the sheet; `Usuń` closes it and starts the existing
   delete confirmation once.
 - Slot: unchanged where the bar has one row (A 88 dp, B 89.14 dp above the
@@ -1411,7 +1412,7 @@ future extraction, not a component to import.
 | `BeamStatusBanner` | Inline state message for info, success, warning or error. | none yet |
 | `BeamProgressCard` | OCR, export, backup or restore work status with retry when relevant. | none yet (`OcrStatusPill`, `BackupStatusRow` are feature-local) |
 | `BeamEmptyState` | Calm empty/result/error state with one clear next action. | none shared: `HomeEmptyState`, `FavoritesEmptyState`, `EmptyStateIllustration`, `EmptyStateMotif` |
-| `BeamActionSheetItem` | Consistent bottom-sheet action row, including destructive and Pro states. | none yet |
+| `BeamActionSheetItem` | The one action row of a bottom sheet (`arkusze-b`, 2026-12-26), including the destructive one: Detail's More and document info, folder options, the selection's More. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamMenuRow` / `BeamDropdownMenu` | Consistent lightweight kebab, overflow and short action-menu rows, including destructive actions after a separator. | same names, plus `BeamMenuDivider` |
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, a plain Cancel and a filled primary confirm; `icon` adds the tile above the title. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its fill and label colour and shows a spinner before the label; it is not the disabled look. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
@@ -1435,7 +1436,7 @@ Rules:
 - Feature-only components should stay near the feature and be `internal` when
   practical.
 - Do not extract during narrow cleanup unless extraction is the actual slice.
-- Kebab, overflow and short action-list menus should share `BeamDropdownMenu`,
+- Kebab, overflow and short dropdown menus should share `BeamDropdownMenu`,
   `BeamMenuRow` and `BeamMenuDivider` so shape, floating surface, row height,
   icon/text alignment and destructive styling stay consistent across Home,
   Foldery, Detail and PostScan.
@@ -2038,7 +2039,8 @@ PostScanReview:
     does not force a stack; otherwise full width, Save above Discard, 12dp
     apart. Owner `postScanBarLayoutFor` (`SaveActions.kt`); Detail keeps
     `beamLabelledBarLayoutFor`.
-  - Hosted surfaces: folder picker and Smart sheet on `surface-high`, discard
+  - Hosted surfaces: folder picker and Smart sheet on the shared sheet
+    container (`surface-high` until `arkusze-b`, 2026-12-26), discard
     and create-folder dialogs in the shared dialog frame (its
     container since `okna-b-usun`, 2026-12-25: white in light, `surface-raised`
     in dark; before it `surface-raised` in both); the picker's accent text, the Smart sheet's `Odrzuć sugestię`
@@ -2453,10 +2455,9 @@ Document Detail:
   split by a divider, without headers or a second level: Rename (first since
   2026-12-14) and Move to folder; Print, Open externally and Show original
   (after Fill and sign); Document information and forgetting a learned issuer
-  correction (when one is learned); Delete in the error role. Rows are at least
-  `listRowMinHeight` (56dp) through the caller's modifier (`BeamMenuRow`'s own
-  48dp default is unchanged for other menus), and the sheet scrolls when a
-  large font no longer fits it. **Supersedes, 2026-12-16 (`podglad-b-more` P4;
+  correction (when one is learned); Delete in the error role. Rows are
+  `BeamActionSheetItem` (at least 56dp, since `arkusze-b`, 2026-12-26), and the
+  sheet scrolls when a large font no longer fits it. **Supersedes, 2026-12-16 (`podglad-b-more` P4;
   Rafael 2026-12-12 „robimy według mockupu który stworzyliśmy, jeśli to zmienia stare reguły to je nadpisujemy”, extended to Podgląd by R1 2026-12-14 („a, as default”, D6 and D10); build „Buduj”, 2026-12-16)** the earlier flat order and the P3 interim: the favourite row is gone
   (the top-bar star is the only entry) and the document type is a row of
   Document information ("Typ dokumentu", the picker's own label, "other" for a
@@ -2731,6 +2732,19 @@ Rules:
     `outline-strong` instead of the board's grey; margin 24, title and label
     size as in the delete dialog. The restore tile keeps the app's own
     `BeamIcons.Restore`; the board draws a circular arrow.
+- **Sheets in Redesign B, 2026-12-26 (`arkusze-b`, boards B-Akcje, B-Przenies
+  and B-Przypomnienie):** supersedes the `surface-high` container of every
+  sheet and the menu row in a sheet. Look only: rows, order, callbacks, texts
+  and Back are as before. Values: `BeamSheetTokens`.
+  - Every `BeamBottomSheet` has the dialogs' container
+    (`BeamDialogTokens.container`, the one owner): `surface` in light,
+    `surface-raised` in dark. Corner 24 and the 42x4 `outline-strong` handle
+    stay (P6, 2026-12-16), not the board's 32 and 36x4 grey.
+  - An action in a sheet is `BeamActionSheetItem`: at least 56dp high, 24dp
+    from the sheet's sides, a 22dp icon in `text-sub`, 16dp to a 16/600 label in
+    `on-surface`; a destructive one is `error` in both. The label wraps and the
+    row grows. The line between two groups is `border-soft`, 24dp from the sides
+    and 6dp from the rows. `BeamMenuRow` stays the row of the dropdown menus only.
 - **Full-screen search overlay, 2026-09-16:** top-level search (Start,
   Ulubione, Foldery) uses `SearchOverlay`, not a field inside the list. It is
   an opaque `background` layer over the whole tab, header included, that takes

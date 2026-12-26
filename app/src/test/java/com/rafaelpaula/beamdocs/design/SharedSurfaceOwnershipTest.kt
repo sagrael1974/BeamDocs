@@ -46,7 +46,7 @@ class SharedSurfaceOwnershipTest {
         assertOwnerNames(
             SheetOwner,
             "dragHandle = { BeamBottomSheetDragHandle() }",
-            "containerColor = palette.surfaceHigh",
+            "containerColor = BeamDialogTokens.container",
             "contentColor = palette.text",
             "topStart = BeamUi.sheetTopRadius"
         )

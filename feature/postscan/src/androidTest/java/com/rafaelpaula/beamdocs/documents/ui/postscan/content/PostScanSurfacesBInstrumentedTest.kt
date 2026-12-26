@@ -88,7 +88,7 @@ class PostScanSurfacesBInstrumentedTest {
     private lateinit var palette: BeamPalette
 
     @Test
-    fun sheetsAreSurfaceHighDialogsTheDialogSurfaceAndTheirTextsReadBRoles() {
+    fun sheetsAndDialogsShareOneSurfaceAndTheirTextsReadBRoles() {
         val surface = mutableStateOf(Surface.Picker)
         host {
             when (surface.value) {
@@ -115,23 +115,23 @@ class PostScanSurfacesBInstrumentedTest {
             mode.value = themeMode
             surface.value = Surface.Picker
             composeRule.waitForIdle()
-            assertColor("$themeMode picker", palette.surfaceHigh, backgroundOf(text(R.string.review_folder_picker_title)))
+            assertColor("$themeMode picker", sheetSurface(), backgroundOf(text(R.string.review_folder_picker_title)))
             assertColor("$themeMode picker accent", palette.primaryLabel, colorOf(text(R.string.new_folder_option)))
 
             surface.value = Surface.Smart
             composeRule.waitForIdle()
             val close = text(R.string.smart_sheet_close).performScrollTo()
-            assertColor("$themeMode Smart sheet", palette.surfaceHigh, backgroundOf(close))
+            assertColor("$themeMode Smart sheet", sheetSurface(), backgroundOf(close))
             assertColor("$themeMode Smart Close", palette.textSub, colorOf(text(R.string.smart_sheet_close)))
             assertColor("$themeMode Smart Reject", palette.primaryLabel, colorOf(text(R.string.smart_reject_suggestion)))
 
             surface.value = Surface.CreateFolder
             composeRule.waitForIdle()
-            assertColor("$themeMode create-folder dialog", dialogSurface(), backgroundOf(text(R.string.new_folder_title)))
+            assertColor("$themeMode create-folder dialog", sheetSurface(), backgroundOf(text(R.string.new_folder_title)))
 
             surface.value = Surface.Discard
             composeRule.waitForIdle()
-            assertColor("$themeMode discard dialog", dialogSurface(), backgroundOf(text(R.string.post_scan_discard_title)))
+            assertColor("$themeMode discard dialog", sheetSurface(), backgroundOf(text(R.string.post_scan_discard_title)))
 
             surface.value = Surface.Recovery
             composeRule.waitForIdle()
@@ -374,8 +374,8 @@ class PostScanSurfacesBInstrumentedTest {
 
     private fun string(id: Int) = composeRule.activity.getString(id)
 
-    /** White in light, the raised step in dark. */
-    private fun dialogSurface(): Color = if (palette.isDark) palette.surfaceRaised else palette.surface
+    /** The container of sheets and dialogs: white in light, the raised step in dark. */
+    private fun sheetSurface(): Color = if (palette.isDark) palette.surfaceRaised else palette.surface
 
     /** The colour most of a node's captured pixels have: the surface behind a short text or a text button. */
     private fun backgroundOf(node: SemanticsNodeInteraction): Color {

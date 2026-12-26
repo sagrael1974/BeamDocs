@@ -15,9 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomSheet
-import com.rafaelpaula.beamdocs.core.ui.components.BeamMenuRow
+import com.rafaelpaula.beamdocs.core.ui.components.BeamActionSheetItem
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSheetTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
 /**
@@ -64,16 +65,17 @@ internal fun BulkSelectionMoreSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
                 .padding(bottom = BeamUi.space8)
         ) {
             Text(
                 text = stringResource(R.string.bulk_selection_caption),
                 style = MaterialTheme.typography.titleMedium,
                 color = BeamColors.current.text,
-                modifier = Modifier.padding(bottom = BeamUi.space12)
+                modifier = Modifier
+                    .padding(horizontal = BeamSheetTokens.contentInset)
+                    .padding(bottom = BeamUi.space12)
             )
-            BeamMenuRow(
+            BeamActionSheetItem(
                 icon = BeamIcons.Delete,
                 label = stringResource(R.string.bulk_action_delete),
                 onClick = { state.choose(onDeleteClick) },

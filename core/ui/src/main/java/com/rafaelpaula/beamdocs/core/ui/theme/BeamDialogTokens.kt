@@ -65,7 +65,7 @@ object BeamDialogTokens {
     val fieldGap = BeamUi.space6
 
     /**
-     * White in light, the raised step in dark. Not [BeamSurface.surfaceFloating], which the dropdown
+     * The fill of a dialog and of a bottom sheet: white in light, the raised step in dark. Not [BeamSurface.surfaceFloating], which the dropdown
      * menu reads too.
      */
     val container: Color
