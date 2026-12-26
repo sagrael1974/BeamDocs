@@ -121,7 +121,8 @@ private fun DetailEditorTool(
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(BeamRadius.pill))
+            // Not a pill: at 200% its round ends would cut the label's first and last letter.
+            .clip(RoundedCornerShape(BeamRadius.md))
             .clickable(enabled = spec.enabled, onClick = onClick)
             .detailRailActionSemantics(spec, spec.enabled)
             .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),

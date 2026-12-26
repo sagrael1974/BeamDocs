@@ -34,7 +34,8 @@ internal fun SigningPlacementHint(
     modifier: Modifier = Modifier
 ) {
     val palette = BeamColors.current
-    val shape = RoundedCornerShape(BeamRadius.pill)
+    // A pill at its normal height; fixed, so the corners of a taller hint at 200% stay clear of its text.
+    val shape = RoundedCornerShape(BeamRadius.sheet)
     Row(
         modifier = modifier
             .testTag(SigningPlacementHintTag)

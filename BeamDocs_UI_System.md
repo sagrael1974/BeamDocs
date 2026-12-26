@@ -50,7 +50,7 @@ below (R3, R4, R6, K2V, 2026-10-18); their behaviour clauses stand.
 - Selection frame: sapphire `#1D4ED8` on the page in both themes, a 2dp stroke
   with 6dp corners, the knob white in a sapphire ring (`BeamSigningOnPaper`).
   Drawing only; the touch zones and the frame's padding are unchanged.
-- Placement hint: a `surface` pill lifted like the OCR row, Cancel in
+- Placement hint: a `surface` pill (fixed 24 dp corners, so taller text at 200% stays inside) lifted like the OCR row, Cancel in
   `primary-label` (`primary` is under 4.5:1 on the dark surface). Supersedes
   `surfaceRaised` of R4.
 - Fit page: 12dp inside the page's top-left corner, in the counter's dark
