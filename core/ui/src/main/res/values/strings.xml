@@ -49,7 +49,7 @@
     <string name="all_documents">All Documents</string>
     <string name="view_all">View all</string>
     <string name="reminders_screen_title">Due dates</string>
-    <string name="reminders_empty">No saved due dates.</string>
+    <string name="reminders_empty">No saved due dates</string>
     <string name="reminder_group_overdue">Overdue</string>
     <string name="reminder_group_upcoming">Upcoming</string>
     <string name="reminder_group_later">Later</string>
@@ -240,16 +240,16 @@
     <string name="empty_welcome_body">Scan a document or import a PDF.</string>
     <string name="home_folder_hint_title">Organize in folders</string>
     <string name="home_next_step_hint">Press and hold a document, then tap the folder icon.</string>
-    <string name="filtered_empty_message">No documents found in this view.</string>
-    <string name="empty_unsorted_documents">No documents without a folder.</string>
+    <string name="filtered_empty_message">No documents found in this view</string>
+    <string name="empty_unsorted_documents">No documents without a folder</string>
     <string name="empty_folder_title">This folder is empty</string>
     <string name="empty_folder_body">Choose “%1$s” in the document menu.</string>
     <string name="empty_folder_view_all_documents">Show all documents</string>
-    <string name="empty_receipts_documents">No receipts in this view.</string>
-    <string name="empty_recent_documents">No recent documents.</string>
-    <string name="empty_unassigned_documents">All documents have a folder.</string>
-    <string name="empty_this_month_documents">No documents from this month.</string>
-    <string name="empty_invoices_documents">No invoices found.</string>
+    <string name="empty_receipts_documents">No receipts in this view</string>
+    <string name="empty_recent_documents">No recent documents</string>
+    <string name="empty_unassigned_documents">All documents have a folder</string>
+    <string name="empty_this_month_documents">No documents from this month</string>
+    <string name="empty_invoices_documents">No invoices found</string>
     <string name="selection_count">Selected: %d</string>
 
     <!-- Language -->

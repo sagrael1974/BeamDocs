@@ -35,6 +35,7 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreen
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamScreenTheme
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.model.DocumentItem
+import com.rafaelpaula.beamdocs.documents.ui.contract.folders.folderVisualsOf
 import com.rafaelpaula.beamdocs.folders.domain.model.FolderItem
 import java.io.IOException
 import java.time.LocalDate
@@ -62,8 +63,9 @@ import org.junit.runner.RunWith
  *
  * Points, light and dark: the page background below the content in each state (both segments, the
  * folder hub, a folder's documents, loading, the empty states, the filtered-empty state and the
- * error state); the fill of a selected row; the on-surface ink of a document title and a folder
- * name; the text button that reads `primary-label` (filtered-empty "show all"); the error state's
+ * error state); the fill of a selected row; the on-surface ink of a document title; a
+ * folder tile's name in its folder tone (the one value read from `BeamFolderTone`); the tonal pill
+ * of the filtered-empty state ("show all"); the error state's
  * retry button; and the Search overlay over Dokumenty, which renders Redesign B since `szukaj-b-screen`. The overlay's
  * visibility report (`onSearchOverlayChanged`) is not wired by this scene: the app's Dokumenty
  * destination wires it (`DocumentListDestinations.kt`, szukaj-b P1) and Start's report test covers the
@@ -77,6 +79,7 @@ class DocumentsDokumentyBInstrumentedTest {
 
     private val scene = StartReturnScene(composeRule)
     private var mode by mutableStateOf(ThemeMode.LIGHT)
+    private var alphaInk = Color.Unspecified
     private val density: Float get() = composeRule.density.density
 
     @After
@@ -114,7 +117,8 @@ class DocumentsDokumentyBInstrumentedTest {
             val b = if (dark) B_DARK else B_LIGHT
             assertPage("$chosen hub page", b)
             val folder = composeRule.onAllNodesWithText(FOLDER_ALPHA).onFirst()
-            assertTrue("$chosen folder name in on-surface", contains(folder, b.onSurface))
+            // A tile writes its name in its own folder colour since the folder tiles in B (S3-B3).
+            assertTrue("$chosen folder name in the tile's ink", contains(folder, alphaInk))
         }
         composeRule.onAllNodesWithText(FOLDER_ALPHA).onFirst().performClick()
         scene.settle()
@@ -222,6 +226,7 @@ class DocumentsDokumentyBInstrumentedTest {
             ScannerAppTheme(themeMode = mode) {
                 Box(modifier = Modifier.size(width = 360.dp, height = SCENE_HEIGHT)) {
                     BeamScreenTheme(BeamScreen.Folders) {
+                        alphaInk = folderVisualsOf(FOLDER_ALPHA_ID, FOLDER_ALPHA).tone.content
                         scene.ProductionBindingRoute(
                             entry = DocumentsRouteEntry(DocumentsTopLevelMode.Folders),
                             isCurrentBackStackEntry = true
@@ -289,9 +294,10 @@ class DocumentsDokumentyBInstrumentedTest {
     private companion object {
         val MODES = listOf(ThemeMode.LIGHT to false, ThemeMode.DARK to true)
         const val FOLDER_ALPHA = "Synthetic Alpha"
+        const val FOLDER_ALPHA_ID = 7L
         val SCENE_HEIGHT = 760.dp
         val DAY: LocalDate = LocalDate.of(2026, 9, 15)
-        val FOLDERS_SEED = listOf(FolderItem(7L, FOLDER_ALPHA, 1L), FolderItem(8L, "Synthetic Beta", 2L))
+        val FOLDERS_SEED = listOf(FolderItem(FOLDER_ALPHA_ID, FOLDER_ALPHA, 1L), FolderItem(8L, "Synthetic Beta", 2L))
 
         val B_LIGHT = Roles(
             background = Color(0xFFF2F5FC), surface = Color(0xFFFFFFFF), selectedContainer = Color(0xFFD6E2FF),

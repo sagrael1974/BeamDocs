@@ -474,7 +474,8 @@ unchanged. One owner, `EmptyStateBlock.kt` (`list/components`):
 - `EmptyStateBlock`: art, title, optional body, actions, centred. Title
   `headlineLarge`, `text`, a heading; it steps down through `headlineMedium`,
   `headlineSmall`, `titleLarge` to `titleMedium` only when a word would break
-  (`wholeWordRoleIndex`). Body `bodyMedium`, `textSub`, at most 320 dp wide.
+  (`wholeWordRoleIndex`). A title has no full stop, also when it is a sentence
+  (Rafael, 2026-12-26: "OK, bez kropek"). Body `bodyMedium`, `textSub`, at most 320 dp wide.
 - `EmptyStateTile`: 72 dp, radius 22, icon 32 dp, `surfaceRaised` / `textSub`;
   the Search overlay's no-results block uses the same tile.
 - `EmptyStatePrimaryAction`: `primary` pill, at least 56 dp, icon and
