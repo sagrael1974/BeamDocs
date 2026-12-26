@@ -767,7 +767,7 @@ context" from the nearest `suspend fun`, coroutine builder block or
 | Change type | Expected verification |
 | --- | --- |
 | Documentation only | `git diff --check` on touched docs. |
-| Kotlin compile-affecting change | `:app:compileDebugKotlin --console=plain` while working; `codex_check.ps1 -Mode kotlin` before a PR or a done report, because only the gate compiles every test source and runs the other modules' tests. |
+| Kotlin compile-affecting change | `:app:compileDebugKotlin --console=plain` while working; `codex_check.ps1 -Mode kotlin` before a PR or a done report (a small slice leaves it to CI, `docs/codex/WORKER_BRIEF.md` -> Test Size), because only the gate compiles every test source and runs the other modules' tests. |
 | Shared token/symbol/resource removed or renamed | Grep every module for the old name, then the full `-Mode kotlin` gate. A `core:*` deletion typically breaks a contract test in another module. |
 | Domain logic | Targeted unit tests plus compile. |
 | Room schema | Migration/DAO tests plus compile. |

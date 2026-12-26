@@ -90,8 +90,9 @@ Verify:
 - `REVIEW_CHECKLIST.md` self-review of the scoped diff
 - targeted unit tests when logic changes
 - `:app:compileDebugKotlin` while working
-- `codex_check.ps1 -Mode kotlin` before calling the slice done or opening a PR
-  (see `docs/codex/COMMANDS.md`)
+- the tests of the slice's size (`WORKER_BRIEF.md` -> Test Size); medium and
+  large run `codex_check.ps1 -Mode kotlin` before calling the slice done or
+  opening a PR (see `docs/codex/COMMANDS.md`)
 - `git diff --check`
 - screenshot/device QA when layout-sensitive
 

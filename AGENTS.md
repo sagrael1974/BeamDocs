@@ -136,11 +136,15 @@ signature, destructive-flow or ambiguous product changes, plan first using
 Commands and gate modes: `docs/codex/COMMANDS.md`.
 
 - While working, `:app:compileDebugKotlin` and `git diff --check` are enough.
-- **Before a PR, or before calling a slice with Android code changes done, run
-  the full gate:**
+- **Test size follows risk, not changed lines:** run the smallest set that would
+  catch the probable mistake; small, medium or large in
+  `docs/codex/WORKER_BRIEF.md` -> Test Size. In doubt, take the higher one.
+- **Medium and large: before a PR, or before calling a slice with Android code
+  changes done, run the full gate:**
   `powershell -ExecutionPolicy Bypass -File .\scripts\codex_check.ps1 -Mode kotlin`.
   The scoped compile misses test sources and other modules' unit tests. If the
-  gate is genuinely unavailable, say so instead of reporting the compile.
+  gate is genuinely unavailable, say so instead of reporting the compile. A
+  small slice leaves the full gate to CI and says so.
 - Run the relevant unit tests when logic changes. Privacy/security slices need
   targeted leak/failure checks; UI layout changes need Rafael's look check,
   then the captures in `docs/codex/WORKER_BRIEF.md` -> Look Evidence.
