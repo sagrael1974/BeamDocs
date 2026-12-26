@@ -58,7 +58,7 @@ internal fun DetailPreviewArea(
     // While the OCR panel is open the page beside or above it keeps its look but is not
     // used: a shield takes every touch on it, and it leaves the accessibility tree.
     val pageBlocked = isOcrPanelOpen && !signing.signingMode
-    val appearance = detailPreviewAppearance(editing = signing.signingMode)
+    val appearance = detailPreviewAppearance()
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
         appearance = appearance,

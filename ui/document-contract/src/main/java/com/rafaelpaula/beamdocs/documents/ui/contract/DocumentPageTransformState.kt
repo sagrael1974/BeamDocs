@@ -50,6 +50,15 @@ class DocumentPageTransformState {
     val canPan: Boolean
         get() = effectiveScale > DocumentPageZoomDefaults.MinScale
 
+    /**
+     * The part of a window of [windowSize] the paper of [contentAspectRatio] covers. That is all of it,
+     * except while a compensated page is narrower than a window that keeps all its room (R6c): then the
+     * window shows beside the paper. Read in layout or drawing, like the scale and offset it comes from.
+     */
+    fun paperInWindow(windowSize: IntSize, contentAspectRatio: Float): Rect =
+        pageRectOnScreen(WholePage, windowSize, contentAspectRatio, effectiveScale, offset)
+            .intersect(Rect(0f, 0f, windowSize.width.toFloat(), windowSize.height.toFloat()))
+
     fun toggleZoom(tapOffset: Offset, viewportSize: IntSize, contentAspectRatio: Float? = null) {
         if (isZoomed) {
             resetZoom()

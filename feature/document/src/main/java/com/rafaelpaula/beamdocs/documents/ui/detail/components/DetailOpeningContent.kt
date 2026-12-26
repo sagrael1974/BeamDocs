@@ -64,7 +64,7 @@ private fun DetailOpeningPreview(
     thumbnailUri: String?,
     modifier: Modifier
 ) {
-    val appearance = detailPreviewAppearance(editing = false)
+    val appearance = detailPreviewAppearance()
     PdfWorkspaceTrayBox(
         pageLayout = PdfWorkspacePageLayout.Horizontal,
         appearance = appearance,

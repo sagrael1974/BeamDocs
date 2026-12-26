@@ -13,12 +13,8 @@ internal val DetailBottomRailMaxWidth = 520.dp
 /** The OCR row's height on one line (board `B-Podglad`: 60 dp, round ends). */
 internal val DetailOcrRowMinHeight = BeamUi.space48 + BeamUi.space12
 
-/** The editor's docked bar's inner margins: beside its buttons, and above them under its top edge. */
-internal val DetailRailSideMargin = BeamUi.space16
-internal val DetailRailTopMargin = BeamUi.space8
-
 /**
- * The reading dock's floating capsule (`podglad-b-screen`, board `B-Podglad`, scope F33): [DetailDockSideMargin]
+ * Detail's floating capsule, the reading dock's and the editor's tool bar's (`podglad-b-screen`, board `B-Podglad`, scope F33): [DetailDockSideMargin]
  * from the sides, [DetailDockBottomMargin] above the navigation-bar inset, [DetailDockPadding] inside, at least
  * [DetailDockMinHeight] high, rounded by [DetailDockRadius] on one row and [DetailDockTwoRowRadius] on two. The
  * geometry is Detail's own; the fill and lift come from `beamTabPillSurface`, as the shell's tab pill's do.

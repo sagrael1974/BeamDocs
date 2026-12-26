@@ -400,8 +400,8 @@ data class BeamPalette(
     /**
      * The band behind the shell's bottom bar (`bottom-shell-surface`, slice 2.3a). Quiet Professional
      * keeps the colours the slot painted before: the page background in light, the graphite
-     * [BottomShellSurfaceDark] in dark. Detail's editor tool bar keeps `beamBottomBarSurface()`; its
-     * reading dock is a capsule on `beamTabPillSurface` (`podglad-b-screen`).
+     * [BottomShellSurfaceDark] in dark. Detail's docks, the editor's tool bar included, are capsules on
+     * `beamTabPillSurface`.
      */
     val bottomShellSurface: Color,
     /**

@@ -17,6 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -25,10 +28,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -129,6 +135,55 @@ class PdfWorkspaceFitPageInstrumentedTest {
         assertEquals("only the user's zoom goes", compensation, composeRule.runOnIdle { drawnScale }, Exact)
     }
 
+    /**
+     * wypelnij-b A: the fitted page shrinks with the keyboard's short tray while the paper keeps the
+     * width it had, so the counter and Fit page stay in the paper's corners instead of moving over it.
+     */
+    @Test
+    fun whileTypingTheCornerPillsStayInThePapersCorners() {
+        setScene(offersFitPage = true)
+        pinch()
+        val fit = hasText(resources.getString(R.string.fill_sign_fit_page)) and hasClickAction()
+        val counter = hasContentDescription(resources.getString(R.string.pdf_viewer_page_indicator_a11y, 1, PageCount))
+        fun bounds(matcher: SemanticsMatcher) = composeRule.onNode(matcher).fetchSemanticsNode().boundsInRoot
+        val tray = composeRule.onNodeWithTag(ContainerTag)
+        val restTray = tray.fetchSemanticsNode().boundsInRoot
+        val restFit = bounds(fit)
+        val restCounter = bounds(counter)
+
+        keyboard = true
+        room = KeyboardRoom
+        composeRule.waitForIdle()
+
+        val typingTray = tray.fetchSemanticsNode().boundsInRoot
+        assertEquals("Fit page's side", restFit.left - restTray.left, bounds(fit).left - typingTray.left, Rounding)
+        assertEquals("the counter's side", restTray.right - restCounter.right, typingTray.right - bounds(counter).right, Rounding)
+        assertEquals("Fit page's top", restFit.top - restTray.top, bounds(fit).top - typingTray.top, Rounding)
+        assertEquals("the counter's top", restCounter.top - restTray.top, bounds(counter).top - typingTray.top, Rounding)
+    }
+
+    /** wypelnij-b A: the paper is drawn larger while typing, its 12 dp corners are not. */
+    @Test
+    fun whileTypingThePapersCornersKeepTheirSize() {
+        setScene(offersFitPage = true)
+        assertEquals("at rest", Color.White, insideThePapersCorner())
+        keyboard = true
+        room = KeyboardRoom
+        composeRule.waitForIdle()
+        assertEquals("while typing", Color.White, insideThePapersCorner())
+    }
+
+    /** Just inside a 12 dp arc (3.5 dp deep on the diagonal), well outside the arc of a scaled one. */
+    private fun insideThePapersCorner(): Color {
+        val image = composeRule.onNodeWithTag(ContainerTag).captureToImage().toPixelMap()
+        val middle = image.width / 2
+        fun white(x: Int, y: Int) = image[x, y] == Color.White
+        val top = (0 until image.height).first { white(middle, it) }
+        val left = (0 until image.width).first { white(it, top + (image.height - top) / 2) }
+        val inside = with(composeRule.density) { 4.5.dp.roundToPx() }
+        return image[left + inside, top + inside]
+    }
+
     @Test
     fun aHostThatDoesNotAskNeverShowsFit() {
         setScene(offersFitPage = false)
@@ -158,7 +213,10 @@ class PdfWorkspaceFitPageInstrumentedTest {
                                 pageLayout = PdfWorkspacePageLayout.Horizontal,
                                 pageOverlay = { _, scale -> drawnScale = scale },
                                 keepPageScreenSize = { keyboard },
-                                offersFitPage = offersFitPage
+                                pageFocus = { TopOfPage },
+                                offersFitPage = offersFitPage,
+                                // The editor's look, the one host that offers it.
+                                appearance = PdfWorkspaceAppearance.DetailBoard
                             )
                         )
                     }
@@ -222,6 +280,9 @@ class PdfWorkspaceFitPageInstrumentedTest {
         const val PinchSteps = 10
         const val Exact = 0.01f
         const val Rounding = 2f
+
+        /** What is typed, near the top: the paper's top corners stay in the window. */
+        val TopOfPage = Rect(0.4f, 0.1f, 0.6f, 0.14f)
 
         // A portrait phone's tray at rest, and with the keyboard up.
         val RestingRoom = DpSize(360.dp, 500.dp)

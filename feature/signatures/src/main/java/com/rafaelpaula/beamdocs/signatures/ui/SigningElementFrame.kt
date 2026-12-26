@@ -7,19 +7,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onLayoutRectChanged
-import androidx.compose.ui.unit.toRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -30,6 +29,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toRect
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSigningOnPaper
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.signatures.domain.model.SignaturePlacement
 import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
@@ -220,8 +221,9 @@ private fun Modifier.signingElementSemantics(
  * The knob is the only resize affordance, so no other corner is marked: a dot there
  * would suggest a handle that does not exist. Drawing only — where the frame and the
  * knob sit comes from [SignatureGrabPolicy], the same zones the touch areas come from.
- * [origin] is the page point at this canvas's top-left. The stroke is divided by the
- * page's [scale], so it looks the same at any zoom, as the zones already do.
+ * [origin] is the page point at this canvas's top-left. The stroke and the corners are divided
+ * by the page's [scale], so they look the same at any zoom, as the zones already do. The page is
+ * light paper in both themes, so the sapphire and the white knob are too ([BeamSigningOnPaper]).
  */
 @Composable
 private fun SignatureSelectionFrame(
@@ -230,30 +232,31 @@ private fun SignatureSelectionFrame(
     scale: Float,
     modifier: Modifier = Modifier
 ) {
-    val color = MaterialTheme.colorScheme.primary
-    val knobRing = MaterialTheme.colorScheme.onPrimary
     Canvas(modifier = modifier) {
         val strokeWidth = SignatureFrameStyle.stroke.toPx() / scale
+        val corner = CornerRadius(SignatureFrameStyle.corner.toPx() / scale)
         val selection = zones.selection
-        drawRect(
-            color = color.copy(alpha = 0.9f),
+        drawRoundRect(
+            color = BeamSigningOnPaper.frame,
             topLeft = Offset(selection.left, selection.top) - origin,
             size = Size(selection.width, selection.height),
+            cornerRadius = corner,
             style = Stroke(width = strokeWidth)
         )
         val knob = zones.knob
         val center = Offset(knob.centerX, knob.centerY) - origin
-        drawCircle(knobRing, knob.radius, center)
-        drawCircle(color, knob.radius - strokeWidth, center)
+        drawCircle(BeamSigningOnPaper.frame, knob.radius, center)
+        drawCircle(BeamSigningOnPaper.knob, knob.radius - strokeWidth, center)
     }
 }
 
 /**
  * The frame's sizes on the screen. [metrics] turns them into page pixels at the page's
- * zoom for [SignatureGrabPolicy]; the stroke is only drawn.
+ * zoom for [SignatureGrabPolicy]; the stroke and the corner are only drawn.
  */
 internal object SignatureFrameStyle {
-    val stroke = 1.5.dp
+    val stroke = 2.dp
+    val corner = BeamUi.space6
     val padding = BeamUi.space4
     val knobRadius = 6.dp
 

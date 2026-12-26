@@ -96,23 +96,15 @@ class SharedSurfaceOwnershipTest {
 
     /**
      * The Start list header uses primary text and only its view-all action keeps the action colour.
-     * Detail's action bar keeps the docked surface: the page background with a top hairline in light
-     * mode, its own graphite in dark mode. The shell's band left it in slice 2.3a for its own
-     * `bottomShellSurface` role, without a line.
+     * The shell's band reads its own `bottomShellSurface` role, without a line (slice 2.3a). Detail's
+     * last docked bar, the editor's, became a capsule too (wypelnij-b A, 2026-12-26), so the docked
+     * surface they once shared is gone and must not return.
      */
     @Test
     fun `bottom navigation and the Start list header follow the list colour hierarchy`() {
-        assertOwnerNames(
-            BottomBarSurfaceOwner,
-            "BeamBottomBarSurface(color = BottomShellSurfaceDark, line = null)",
-            "BeamBottomBarSurface(color = MaterialTheme.colorScheme.background, line = palette.bottomNavBorder)"
-        )
-        // Detail's editor band keeps the shared surface (its reading docks float since `podglad-b-screen`);
-        // the shell's band reads its own role since slice 2.3a.
-        assertOwnerNames(DetailActionBarOwner, "beamBottomBarSurface()", "drawBeamBottomBarSurface(")
         assertOwnerNames(BottomNavOwner, "val color = BeamColors.current.bottomShellSurface")
         val slot = ownerSource(BottomNavOwner)
-        listOf("beamBottomBarSurface", "drawBeamBottomBarSurface", "bottomNavBorder").forEach { fragment ->
+        listOf("BottomBarSurface", "bottomNavBorder").forEach { fragment ->
             assertTrue("$BottomNavOwner must not paint $fragment on the shell band.", !slot.contains(fragment))
         }
         assertOwnerNames(RecentDocumentsHeaderOwner, "titleColor = BeamColors.current.textPrimary")
@@ -161,24 +153,22 @@ class SharedSurfaceOwnershipTest {
     }
 
     /**
-     * Detail's reading, opening and Original docks float in one capsule (`podglad-b-screen`, scope row 9 / F33)
-     * on the tab pill's surface, read only through `beamTabPillSurface`; the capsule keeps only its geometry.
-     * The editor's tool bar keeps the docked band.
+     * Detail's reading, opening and Original docks (`podglad-b-screen`, scope row 9 / F33) and the editor's
+     * tool bar (wypelnij-b A) float in one capsule on the tab pill's surface, read only through
+     * `beamTabPillSurface`; the capsule keeps only its geometry, and no caller restates it.
      */
     @Test
     fun `Detail's floating docks read the tab pill surface only through the one owner`() {
         assertOwnerNames(DetailDockOwner, ".beamTabPillSurface(shape)")
         val capsule = ownerSource(DetailDockOwner)
-        listOf("bottomNavContainer", ".shadow(", "fabElevation", ".background(", "drawBeamBottomBarSurface").forEach { fragment ->
+        listOf("bottomNavContainer", ".shadow(", "fabElevation", ".background(").forEach { fragment ->
             assertTrue("$DetailDockOwner must not paint the capsule itself: $fragment.", !capsule.contains(fragment))
         }
         DetailDockCallers.forEach { caller ->
             val source = ownerSource(caller)
             assertTrue("$caller must draw its dock in DetailDockCapsule.", source.contains("DetailDockCapsule("))
-            assertTrue("$caller must not draw the docked band.", !source.contains("DetailRailShell("))
+            assertTrue("$caller must not paint a dock surface itself.", !source.contains("beamTabPillSurface"))
         }
-        assertOwnerNames(DetailEditorToolbarOwner, "DetailRailShell(")
-        assertTrue("The editor keeps its band.", !ownerSource(DetailEditorToolbarOwner).contains("DetailDockCapsule("))
     }
 
     /**
@@ -273,21 +263,17 @@ class SharedSurfaceOwnershipTest {
             "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomShellSlot.kt"
         private const val ShellChromeOwner =
             "app/src/main/java/com/rafaelpaula/beamdocs/navigation/AppShellChrome.kt"
-        private const val DetailActionBarOwner =
-            "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components/DetailRailShell.kt"
-        private const val BottomBarSurfaceOwner =
-            "core/ui/src/main/java/com/rafaelpaula/beamdocs/core/ui/components/BeamBottomBarSurface.kt"
         private const val RecentDocumentsHeaderOwner =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/list/home/RecentDocumentsSection.kt"
         private const val TabPillSurfaceOwner = "$Components/BeamTabPillSurface.kt"
         private const val DetailComponents =
             "feature/document/src/main/java/com/rafaelpaula/beamdocs/documents/ui/detail/components"
         private const val DetailDockOwner = "$DetailComponents/DetailDockCapsule.kt"
-        private const val DetailEditorToolbarOwner = "$DetailComponents/DetailEditorToolbar.kt"
         private val DetailDockCallers = listOf(
             "$DetailComponents/DetailActionRail.kt",
             "$DetailComponents/DetailOpeningContent.kt",
-            "$DetailComponents/DetailOriginalDock.kt"
+            "$DetailComponents/DetailOriginalDock.kt",
+            "$DetailComponents/DetailEditorToolbar.kt"
         )
         private const val TabPillOwner = "app/src/main/java/com/rafaelpaula/beamdocs/navigation/BottomNavTabs.kt"
         private const val BulkActionBarOwner =

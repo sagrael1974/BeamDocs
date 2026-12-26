@@ -57,8 +57,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.EditorToolIndicatorDark
-import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
 import com.rafaelpaula.beamdocs.core.ui.theme.ScannerAppTheme
 import com.rafaelpaula.beamdocs.documents.domain.ocr.OcrStatus
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiModel
@@ -138,11 +136,11 @@ class DetailEditorHostInstrumentedTest(
     }
 
     /**
-     * Plan R4 (B7): Save is flat while there is nothing to save, the filled Sage button once there
+     * Plan R4 (B7): Save is flat while there is nothing to save, the filled `primary` pill once there
      * is, and stays filled while the save runs.
      */
     @Test
-    fun saveTurnsFilledSageOnceThereIsSomethingToSave() {
+    fun saveTurnsFilledOnceThereIsSomethingToSave() {
         setScreen()
         assertFalse("$case: filled with nothing to save", saveIsFilled())
 
@@ -199,16 +197,16 @@ class DetailEditorHostInstrumentedTest(
     }
 
     /**
-     * The Grafit bar of plan 2.4: the tools sit on the raised surface with no tile of their own,
-     * and only the armed tool has its icon on the neutral pill.
+     * The capsule of wypelnij-b A: the tools sit on the dock's surface with no tile of their own,
+     * and only the armed tool has its icon on the shell tabs' selected pill.
      */
     @Test
-    fun theToolsSitFlatOnTheGrafitBarAndOnlyTheArmedOneHasAPill() {
+    fun theToolsSitFlatOnTheCapsuleAndOnlyTheArmedOneHasAPill() {
         setScreen()
         tool(string(R.string.stamp_menu_date)).performScrollTo().performClick()
         composeRule.waitForIdle()
         val colors = checkNotNull(palette)
-        val indicator = if (colors.isDark) EditorToolIndicatorDark else SurfaceLight
+        val indicator = colors.bottomNavSelectedContainer
         val bar = composeRule.onNodeWithTag(DetailEditorToolbarTag)
         val barBounds = bar.fetchSemanticsNode().boundsInRoot
         val pixels = bar.captureToImage().toPixelMap()
@@ -228,7 +226,7 @@ class DetailEditorHostInstrumentedTest(
         listOf(R.string.stamp_menu_text, R.string.fill_sign_tool_check).forEach { id ->
             val idle = column(string(id))
             assertTrue("$case: '${string(id)}' has a pill or tile", idle.none { it.isNear(indicator) })
-            assertTrue("$case: '${string(id)}' not on the bar's surface", idle.any { it.isNear(colors.surfaceRaised) })
+            assertTrue("$case: '${string(id)}' not on the bar's surface", idle.any { it.isNear(colors.bottomNavContainer) })
         }
     }
 
@@ -518,7 +516,7 @@ class DetailEditorHostInstrumentedTest(
     companion object {
         // Inside the pill's side padding (16 dp beside a 20 dp icon), outside the icon.
         private const val IndicatorProbeDp = 18f
-        // Past the pill's rounded end, short of the label (24 dp content padding).
+        // Past the pill's rounded end, short of the check (16 dp content padding).
         private const val SaveSurfaceProbeDp = 12f
         private const val ColorTolerance = 0.03f
         private const val DocumentId = 1L

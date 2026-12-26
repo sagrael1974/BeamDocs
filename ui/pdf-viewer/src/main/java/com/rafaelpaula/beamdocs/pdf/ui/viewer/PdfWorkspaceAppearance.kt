@@ -66,7 +66,7 @@ object PdfWorkspaceMetrics {
  * never passed in, so a host still cannot restate a radius, a colour or an inset.
  */
 enum class PdfWorkspaceAppearance {
-    /** The Fill and Sign editor and the full-screen viewer: [PdfWorkspaceMetrics] as it always was. */
+    /** The full-screen viewer: [PdfWorkspaceMetrics] as it always was. */
     Standard,
 
     /**
@@ -76,13 +76,12 @@ enum class PdfWorkspaceAppearance {
     PostScanBoard,
 
     /**
-     * Reading Detail and its Original in Redesign B (podglad-b P5; Rafael 2026-12-14: "a, as default",
+     * Reading Detail, its Original and the Fill and Sign editor (wypelnij-b A) in Redesign B (podglad-b P5; Rafael 2026-12-14: "a, as default",
      * D4 no peek, D5 counter "1 z 4" in a dark pill, D9 page corners 12 dp, dark paper as PostScan's
      * board). The board's page of [PostScanBoard] ([isBoardFrame]) with Detail's own insets from
      * `B-Podglad`, the counter top-right in a dark pill, no peek, and the board's page error. Unlike
      * PostScan it has no visible container and its page sits at the top of the room (Rafael
      * 2026-12-16: "Tak, popraw 1 i 2"): [pdfWorkspaceTrayColor] and [trayAlignment].
-     * The Fill and Sign editor keeps [Standard].
      */
     DetailBoard
 }
@@ -205,16 +204,28 @@ internal fun PdfWorkspaceAppearance.pagePaddingPx(density: Density): IntSize =
  */
 internal fun PdfWorkspaceAppearance.pageIndicatorPadding(trayWidth: Dp, trayHeight: Dp): PaddingValues = when (this) {
     PdfWorkspaceAppearance.DetailBoard -> {
-        val roomWidth = maxOf(trayWidth - pageInsets.totalHorizontal, Dp(0f))
-        val roomHeight = maxOf(trayHeight - pageInsets.totalVertical, Dp(0f))
-        val pageWidth = minOf(roomWidth, roomHeight * DefaultPdfPageAspectRatio)
-        val pageHeight = pageWidth / DefaultPdfPageAspectRatio
+        val corner = fittedPageCorner(trayWidth, trayHeight)
         PaddingValues(
-            top = pageInsets.top + (roomHeight - pageHeight) / 2 + PdfWorkspaceMetrics.pageIndicatorPadding,
-            end = pageInsets.horizontal + (roomWidth - pageWidth) / 2 + PdfWorkspaceMetrics.pageIndicatorPadding
+            top = corner.top + PdfWorkspaceMetrics.pageIndicatorPadding,
+            end = corner.side + PdfWorkspaceMetrics.pageIndicatorPadding
         )
     }
     else -> PaddingValues(PdfWorkspaceMetrics.pageIndicatorPadding)
+}
+
+/** How far in from the tray's top corners the fitted page's own top corners lie, and the page's width. */
+internal data class PdfPageCorner(val side: Dp, val top: Dp, val pageWidth: Dp)
+
+internal fun PdfWorkspaceAppearance.fittedPageCorner(trayWidth: Dp, trayHeight: Dp): PdfPageCorner {
+    val roomWidth = maxOf(trayWidth - pageInsets.totalHorizontal, Dp(0f))
+    val roomHeight = maxOf(trayHeight - pageInsets.totalVertical, Dp(0f))
+    val pageWidth = minOf(roomWidth, roomHeight * DefaultPdfPageAspectRatio)
+    val pageHeight = pageWidth / DefaultPdfPageAspectRatio
+    return PdfPageCorner(
+        side = pageInsets.horizontal + (roomWidth - pageWidth) / 2,
+        top = pageInsets.top + (roomHeight - pageHeight) / 2,
+        pageWidth = pageWidth
+    )
 }
 
 /** The page counter's pill: its fill, its text and the hairline around it (none on the board). */

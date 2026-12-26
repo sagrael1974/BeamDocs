@@ -1,35 +1,35 @@
 package com.rafaelpaula.beamdocs.pdf.ui.viewer
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
-import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
-import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -37,8 +37,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import coil3.compose.AsyncImage
 import com.rafaelpaula.beamdocs.core.ui.R
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp1
+import com.rafaelpaula.beamdocs.core.ui.callback.noOp2
+import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamPalette
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentPageTransformState
@@ -98,7 +100,7 @@ internal fun PdfViewerPageItem(
     }
 
     // The window clips; the paper lies inside the zoom. They are one rect unless the page is
-    // compensated, when the window keeps the tray's width and the tray shows beside the paper.
+    // compensated, when the window keeps the tray's width and the tray may show beside the paper.
     // The frame around the window is unclipped, so the board's shadow and peek can lie outside it.
     val description = state.description
     Box(
@@ -112,7 +114,7 @@ internal fun PdfViewerPageItem(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .pageShadow(config.appearance)
+                .pageShadow(config.appearance, transformState, config.keepScreenSize)
                 .clip(config.appearance.pageShape)
         ) {
             ZoomableDocumentTransformBox(
@@ -123,7 +125,7 @@ internal fun PdfViewerPageItem(
                 focus = config.focus,
                 modifier = Modifier.fillMaxSize()
             ) {
-                PdfPagePaper(config.appearance) {
+                PdfPagePaper(config.appearance, transformState) {
                     PdfPageContent(state, onRetryPage, pdfPageLook(config.appearance), config.appearance)
                     // Layered over the page bitmap on the paper, so it shares the page's coordinate
                     // space (fills the same rect as the Fit bitmap); the scale it is drawn at is
@@ -135,12 +137,6 @@ internal fun PdfViewerPageItem(
     }
 }
 
-/** The board's page shadow, drawn by the window's own layer and so outside the page clip. */
-internal fun Modifier.pageShadow(appearance: PdfWorkspaceAppearance): Modifier {
-    val elevation = appearance.pageShadowElevation
-    return if (elevation > BeamElevation.none) shadow(elevation, appearance.pageShape, clip = false) else this
-}
-
 @Composable
 private fun pdfPageLook(appearance: PdfWorkspaceAppearance): PdfPageLook {
     val ink = pdfPagePaperInk(appearance)
@@ -148,12 +144,18 @@ private fun pdfPageLook(appearance: PdfWorkspaceAppearance): PdfPageLook {
 }
 
 @Composable
-private fun PdfPagePaper(appearance: PdfWorkspaceAppearance, content: @Composable BoxScope.() -> Unit) {
+private fun PdfPagePaper(
+    appearance: PdfWorkspaceAppearance,
+    page: DocumentPageTransformState,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val typing by remember(page) { derivedStateOf { page.scale != page.effectiveScale } }
+    val ownCorners = typing && appearance.isBoardFrame
     Surface(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().then(if (ownCorners) Modifier.paperCornersWhileTyping(page) else Modifier),
         color = pdfPageSurfaceColor(appearance),
         contentColor = pdfPagePaperInk(appearance).text,
-        shape = appearance.pageShape
+        shape = if (ownCorners) RectangleShape else appearance.pageShape
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center, content = content)
     }

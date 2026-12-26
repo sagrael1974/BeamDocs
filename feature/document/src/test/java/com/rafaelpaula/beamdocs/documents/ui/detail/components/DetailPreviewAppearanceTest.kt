@@ -4,16 +4,11 @@ import com.rafaelpaula.beamdocs.pdf.ui.viewer.PdfWorkspaceAppearance
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** podglad-b P5, P5-AC1: reading Detail and its Original lie on the B board; the editor keeps Standard. */
+/** One frame for Detail's page: reading, its Original, the opening placeholder and the editor (wypelnij-b A). */
 class DetailPreviewAppearanceTest {
 
     @Test
-    fun readingDetailAndTheOriginalUseTheDetailBoard() {
-        assertEquals(PdfWorkspaceAppearance.DetailBoard, detailPreviewAppearance(editing = false))
-    }
-
-    @Test
-    fun theFillAndSignEditorKeepsTheStandardTray() {
-        assertEquals(PdfWorkspaceAppearance.Standard, detailPreviewAppearance(editing = true))
+    fun readingDetailAndTheFillAndSignEditorUseTheSameDetailBoard() {
+        assertEquals(PdfWorkspaceAppearance.DetailBoard, detailPreviewAppearance())
     }
 }

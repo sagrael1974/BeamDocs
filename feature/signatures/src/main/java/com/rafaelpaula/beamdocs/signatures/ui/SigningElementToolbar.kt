@@ -39,19 +39,16 @@ import androidx.compose.ui.semantics.traversalIndex
 import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.icons.BeamIcons
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamSigningOnPaper
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.InverseOnSurfaceLight
-import com.rafaelpaula.beamdocs.core.ui.theme.InversePrimaryLight
-import com.rafaelpaula.beamdocs.core.ui.theme.InverseSurfaceLight
 import com.rafaelpaula.beamdocs.signatures.domain.model.StampContent
 import com.rafaelpaula.beamdocs.signatures.domain.model.TextStampKind
 import com.rafaelpaula.beamdocs.signatures.policy.ResizeFactor
 import kotlin.math.roundToInt
 
 /**
- * The selected element's actions, in a dark toolbar right above it with an arrow pointing
+ * The selected element's actions, in a navy pill ([BeamSigningOnPaper]) right above it with an arrow pointing
  * at it, below it when there is no room above. Icons only, each a 48 dp target that names
  * itself to TalkBack and shows its name on a long press: Edit for a text or date, Change for
  * the signature, then − and + (the drag-free resize of WCAG 2.2 SC 2.5.7, off at the bound
@@ -140,7 +137,8 @@ private fun SelectionToolbarLayout(element: ToolbarRect, content: @Composable ()
             // Past the knob's touch area, which reaches half a target below the frame's corner.
             gapBelow = (SignatureFrameStyle.padding + BeamUi.minTouchTarget / 2 + BeamUi.space4).toPx(),
             margin = BeamUi.space8.toPx(),
-            arrowInset = (BeamRadius.md + SelectionToolbarArrowWidth / 2).toPx()
+            // The arrow stays on the straight part of the edge, clear of the round ends.
+            arrowInset = (SelectionToolbarRadius + SelectionToolbarArrowWidth / 2).toPx()
         )
     }
     Layout(content = content, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
@@ -184,7 +182,7 @@ private fun SelectionToolbarArrow() {
             lineTo(size.width / 2f, size.height)
             close()
         }
-        drawPath(tip, SelectionToolbarColors.container)
+        drawPath(tip, BeamSigningOnPaper.toolbar)
     }
 }
 
@@ -201,9 +199,9 @@ private fun SelectionToolbarActions(
     val content = element.content
     Surface(
         modifier = Modifier.testTag(SigningSelectionToolbarTag),
-        shape = RoundedCornerShape(BeamRadius.md),
-        color = SelectionToolbarColors.container,
-        contentColor = SelectionToolbarColors.content,
+        shape = RoundedCornerShape(SelectionToolbarRadius),
+        color = BeamSigningOnPaper.toolbar,
+        contentColor = BeamSigningOnPaper.onToolbar,
         shadowElevation = BeamElevation.floating
     ) {
         Row(modifier = Modifier.padding(horizontal = BeamUi.space4)) {
@@ -231,7 +229,7 @@ private fun SelectionToolbarActions(
             ToolbarAction(
                 icon = BeamIcons.Check,
                 label = stringResource(R.string.fill_sign_done),
-                tint = SelectionToolbarColors.done,
+                tint = BeamSigningOnPaper.toolbarDone,
                 onClick = elements.onClearSelection
             )
         }
@@ -245,7 +243,7 @@ private fun ToolbarAction(
     icon: ImageVector,
     label: String,
     enabled: Boolean = true,
-    tint: Color = SelectionToolbarColors.content,
+    tint: Color = BeamSigningOnPaper.onToolbar,
     onClick: () -> Unit
 ) {
     TooltipBox(
@@ -258,7 +256,7 @@ private fun ToolbarAction(
             enabled = enabled,
             colors = IconButtonDefaults.iconButtonColors(
                 contentColor = tint,
-                disabledContentColor = SelectionToolbarColors.content.copy(alpha = BeamStateAlpha.DisabledContent)
+                disabledContentColor = BeamSigningOnPaper.onToolbar.copy(alpha = BeamStateAlpha.DisabledContent)
             ),
             modifier = Modifier.size(BeamUi.minTouchTarget)
         ) {
@@ -267,16 +265,8 @@ private fun ToolbarAction(
     }
 }
 
-/**
- * The toolbar lies on white paper in both themes, so it keeps the light theme's inverse
- * surface in both rather than following the theme; Done is the one green action on it.
- */
-private object SelectionToolbarColors {
-    val container = InverseSurfaceLight
-    val content = InverseOnSurfaceLight
-    val done = InversePrimaryLight
-}
-
+/** Fully rounded: half the one row of 48 dp targets that is the toolbar's height. */
+private val SelectionToolbarRadius = BeamUi.minTouchTarget / 2
 private val SelectionToolbarArrowWidth = BeamUi.space12
 private val SelectionToolbarArrowHeight = BeamUi.space6
 

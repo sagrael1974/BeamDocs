@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -32,28 +33,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.rafaelpaula.beamdocs.core.ui.components.BeamBottomBarSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateLayer
+import com.rafaelpaula.beamdocs.core.ui.theme.BeamStateAlpha
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
-import com.rafaelpaula.beamdocs.core.ui.theme.EditorToolIndicatorDark
-import com.rafaelpaula.beamdocs.core.ui.theme.SurfaceLight
 
 /**
- * The editor's tools on the dock's own shell: one labelled row that never reflows. Each
- * tool takes an equal share of the row while its label fits, and grows past it when the
- * label needs more - a long translation or a large font scale - and the row then
- * scrolls sideways instead of cutting or wrapping a label.
+ * The editor's tools in the reading dock's own capsule ([DetailDockCapsule], board `B-Wypelnij`): one
+ * labelled row that never reflows. Each tool takes an equal share of the row while its label fits, and
+ * grows past it when the label needs more - a long translation or a large font scale - and the row then
+ * scrolls sideways instead of cutting or wrapping a label, inside the capsule's round ends.
  *
- * It is the flat Grafit bar of plan 2.4 (K1): the raised surface instead of the reading
- * dock's, no tile under a tool, and the armed tool on a neutral pill with a bold label.
- * Green is left to Done and Save. The row is the single-row dock height; the dock's own
- * reserve keeps the page above the same size as while reading.
+ * The ink is the dock's ([detailDockColors]). The armed tool has its icon on the shell tabs' selected
+ * pill (`bottom-nav-selected-container`) and a bold label, as a selected tab does. The row is the
+ * single-row dock height; the dock's own reserve keeps the page above the same size as while reading.
  *
- * Beside the page the bar is a card in the column ([detailEditorCardInsets]): its surface,
- * unlike the reading dock's, stands out from the screen, and full-bleed it ran square into
- * the page's rounded tray and ended below it (A065 QA 2026-10-25).
+ * Beside the page the capsule is a card in the column ([DetailEditorCardMargins]), clear of the page
+ * and level with the end of its room.
  */
 @Composable
 internal fun DetailEditorToolbar(
@@ -61,27 +57,20 @@ internal fun DetailEditorToolbar(
     modifier: Modifier = Modifier
 ) {
     val besideThePage = rememberDetailWorkspaceLayout().isSideBySide
-    DetailRailShell(
-        height = detailBottomRailShellHeight(LocalDensity.current.fontScale),
-        surface = BeamBottomBarSurface(color = BeamColors.current.surfaceRaised, line = null),
+    DetailDockCapsule(
+        rowsHeight = detailBottomRailShellHeight(LocalDensity.current.fontScale),
+        twoRows = false,
+        margins = NoMargins,
         modifier = modifier
-            .then(
-                if (besideThePage) {
-                    Modifier
-                        .detailEditorCardInsets()
-                        .padding(bottom = DetailEditorCardBottomInset)
-                        .clip(RoundedCornerShape(DetailEditorCardRadius))
-                } else {
-                    Modifier
-                }
-            )
+            // Outside the tag, so the bar's bounds are the capsule's own.
+            .padding(if (besideThePage) DetailEditorCardMargins else DetailDockMargins)
             .testTag(DetailEditorToolbarTag)
             .semantics {
                 isTraversalGroup = true
                 traversalIndex = DetailEditorToolbarTraversalIndex
             }
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f).clip(DetailEditorToolsShape)) {
             val gaps = BeamUi.space6 * (tools.size - 1).coerceAtLeast(0)
             val share = ((maxWidth - gaps) / tools.size.coerceAtLeast(1)).coerceAtLeast(BeamUi.minTouchTarget)
             Row(
@@ -103,24 +92,25 @@ internal fun DetailEditorToolbar(
     }
 }
 
-/** One tool: its icon, on the neutral pill while armed, over its label. */
+/** One tool: its icon, on the selected pill while armed, over its label. */
 @Composable
 private fun DetailEditorTool(
     spec: DetailRailActionSpec,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val stateLayer = BeamStateLayer.current
+    val palette = BeamColors.current
     val selected = spec.isSelected == true
+    val ink = detailDockColors().content
     val content = when {
-        !spec.enabled -> stateLayer.disabledContent
-        selected -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        !spec.enabled -> ink.copy(alpha = BeamStateAlpha.DisabledContent)
+        selected -> palette.bottomNavSelectedContent
+        else -> ink
     }
     Column(
         modifier = modifier
             .fillMaxHeight()
-            .clip(RoundedCornerShape(BeamRadius.md))
+            .clip(RoundedCornerShape(BeamRadius.pill))
             .clickable(enabled = spec.enabled, onClick = onClick)
             .detailRailActionSemantics(spec, spec.enabled)
             .padding(horizontal = BeamUi.space4, vertical = BeamUi.space4),
@@ -129,7 +119,10 @@ private fun DetailEditorTool(
     ) {
         Box(
             modifier = Modifier
-                .background(if (selected) editorToolIndicator() else Color.Transparent, RoundedCornerShape(BeamRadius.pill))
+                .background(
+                    if (selected) palette.bottomNavSelectedContainer else Color.Transparent,
+                    RoundedCornerShape(BeamRadius.pill)
+                )
                 .padding(horizontal = DetailEditorToolIndicatorSidePadding, vertical = BeamUi.space4),
             contentAlignment = Alignment.Center
         ) {
@@ -148,24 +141,25 @@ private fun DetailEditorTool(
     }
 }
 
-/** White on the light Grafit bar, a lighter slate on the dark one. */
-@Composable
-private fun editorToolIndicator(): Color =
-    if (BeamColors.current.isDark) EditorToolIndicatorDark else SurfaceLight
-
 /**
  * The side margins of what the editor puts in the column beside the page: clear of the page's
- * tray by the gap the stacked layout keeps under it, and as far from the window's edge as the
+ * room by the gap the stacked layout keeps under it, and as far from the window's edge as the
  * page is on its other side.
  */
 internal fun Modifier.detailEditorCardInsets(): Modifier =
-    padding(start = BeamUi.space12, end = BeamUi.space20)
+    padding(start = DetailEditorCardStart, end = DetailEditorCardEnd)
 
-/** Level with the bottom of the page's tray, which keeps this much above the column's end. */
-private val DetailEditorCardBottomInset = BeamUi.space12
+private val DetailEditorCardStart = BeamUi.space12
+private val DetailEditorCardEnd = BeamUi.space20
 
-/** The page's tray corner (`PdfWorkspaceMetrics.trayCornerRadius`), so the two read as a pair. */
-private val DetailEditorCardRadius = BeamRadius.md
+/** The tool bar's: the same sides, and level with the page's room, which ends this much above the column. */
+private val DetailEditorCardMargins =
+    PaddingValues(start = DetailEditorCardStart, end = DetailEditorCardEnd, bottom = BeamUi.space12)
+
+private val NoMargins = PaddingValues()
+
+/** The capsule's round ends inside its padding: tools scrolled to its edge stay inside them. */
+private val DetailEditorToolsShape = RoundedCornerShape(DetailDockRadius - DetailDockPadding)
 
 internal const val DetailEditorToolbarTag = "detail_editor_toolbar"
 private const val DetailEditorToolbarTraversalIndex = 2f

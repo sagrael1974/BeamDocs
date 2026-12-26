@@ -99,7 +99,9 @@ class RedesignBAdoptionGuardTest {
                 // The public preview container radius door (postscan-b P3): the only way to the 36 dp corner.
                 "$THEME/BeamPreviewContainerRadius.kt" +
                 // The public document paper door (postscan-b P3 fix): the only way to `document-paper`.
-                "$THEME/BeamDocumentPaper.kt"
+                "$THEME/BeamDocumentPaper.kt" +
+                // The public door for what signing draws on the page (wypelnij-b A): light roles in both themes.
+                "$THEME/BeamSigningOnPaper.kt"
         val BEAM_DESIGN_FILES = setOf(
             "$THEME/BeamDesign.kt",
             "$THEME/Theme.kt",

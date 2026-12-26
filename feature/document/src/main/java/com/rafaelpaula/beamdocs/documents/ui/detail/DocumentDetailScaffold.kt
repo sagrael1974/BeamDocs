@@ -16,7 +16,6 @@ import com.rafaelpaula.beamdocs.core.ui.R
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailAction
 import com.rafaelpaula.beamdocs.documents.ui.contract.DocumentDetailUiState
-import com.rafaelpaula.beamdocs.documents.ui.contract.postScanPalette
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.DocumentDetailTopBar
 import com.rafaelpaula.beamdocs.documents.ui.detail.components.documentWorkspaceTelemetry
 import com.rafaelpaula.beamdocs.documents.ui.detail.content.DetailTouchShield
@@ -24,7 +23,8 @@ import com.rafaelpaula.beamdocs.documents.ui.detail.content.DocumentDetailConten
 
 /**
  * Detail's background (`podglad-b-screen` row 3, board `B-Podglad`): `surface-low` in light, `surface` in dark,
- * drawn behind the top bar and the floating dock down through the navigation-bar inset.
+ * drawn behind the top bar and the floating dock down through the navigation-bar inset, while reading
+ * and in the Fill and Sign editor alike.
  */
 @Composable
 @ReadOnlyComposable
@@ -42,7 +42,6 @@ internal fun DocumentDetailScaffold(
     telemetry: DocumentDetailTelemetryCallbacks,
     actions: DocumentDetailScreenActions
 ) {
-    val palette = postScanPalette()
     val doc = (state.uiState as? DocumentDetailUiState.Success)?.document
     val isLoading = state.uiState is DocumentDetailUiState.Loading
     // While the shown document is being deleted, or the route is not the current entry (popped and
@@ -62,8 +61,7 @@ internal fun DocumentDetailScaffold(
                     }
                 )
                 .then(if (blocksInput) Modifier.clearAndSetSemantics { } else Modifier),
-            // The editor keeps its own background with its own top bar (its layout waits for its slice).
-            containerColor = if (holders.signingSession != null) palette.bg else detailScreenBackground(),
+            containerColor = detailScreenBackground(),
             topBar = {
                 // Editing replaces the document's top bar with the editor's own row.
                 val editingSession = holders.signingSession
