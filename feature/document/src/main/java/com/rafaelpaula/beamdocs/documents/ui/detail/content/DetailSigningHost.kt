@@ -3,6 +3,8 @@ package com.rafaelpaula.beamdocs.documents.ui.detail.content
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -95,9 +97,11 @@ internal fun DetailSignatureSourceSheet(
             onSourceChosen = { signing.showSignatureSources = false },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = BeamUi.space20)
+                // Large text can make the content taller than the window.
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = BeamUi.sheetHorizontalPadding, vertical = BeamUi.sheetContentSpacing)
                 .navigationBarsPadding()
-                .padding(bottom = BeamUi.space16)
+                .padding(bottom = BeamUi.space8)
         )
     }
 }

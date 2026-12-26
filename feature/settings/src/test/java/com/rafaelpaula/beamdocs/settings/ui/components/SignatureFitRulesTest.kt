@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The three "side by side or not" rules of the signature screen (`opcje-b-subpages`, P3-AC3), at their edges. */
+/** The "side by side or not" rules of the signature screen (`opcje-b-subpages`, P3-AC3), at their edges. */
 class SignatureFitRulesTest {
 
     @Test
@@ -48,12 +48,4 @@ class SignatureFitRulesTest {
 
     private fun addFitsBeside(longestWord: Dp, addLabel: Dp, available: Dp, lines: Int = 2): Boolean =
         signatureAddFitsBeside(longestWord, addLabel, available) { lines }
-
-    @Test
-    fun `one label too wide for its tile turns all three into rows`() {
-        // (320 - 2 * 10) / 3 = 100 a tile; 8 at each side and 1 for rounding leave 83.
-        assertTrue(signatureSourceTilesFit(listOf(40.dp, 83.dp, 50.dp), available = 320.dp))
-        assertFalse(signatureSourceTilesFit(listOf(40.dp, 84.dp, 50.dp), available = 320.dp))
-        assertFalse(signatureSourceTilesFit(listOf(40.dp, 83.dp, 50.dp), available = 317.dp))
-    }
 }

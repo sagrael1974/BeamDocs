@@ -57,9 +57,9 @@ class SharedSurfaceOwnershipTest {
         assertOwnerNames(
             DialogFrameOwner,
             "color = BeamDialogTokens.container",
-            "shape = MaterialTheme.shapes.extraLarge",
-            "BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont"
+            "shape = MaterialTheme.shapes.extraLarge"
         )
+        assertOwnerNames(UnsavedChangesDialogOwner, "contentColor = palette.danger,", "containerColor = palette.dangerCont,")
         assertOwnerNames(DialogOwner, "containerColor = palette.primary,", "contentColor = palette.onPrimary,")
         assertOwnerNames(DestructiveDialogOwner, "containerColor = palette.error,", "contentColor = palette.onError,")
         listOf(DialogOwner, DestructiveDialogOwner, UnsavedChangesDialogOwner).forEach { owner ->
@@ -69,8 +69,8 @@ class SharedSurfaceOwnershipTest {
 
     /**
      * A field in a dialog is `BeamDialogTextField` (`okna-b-pola`): label above the box, one outline and
-     * one error row. The new-folder sheet uses it too (`arkusze-b`). The two surfaces that still draw
-     * Material's field are no dialogs.
+     * one error row. The new-folder sheet (`arkusze-b`) and the editor's text panel (`wypelnij-b-okna`)
+     * use it too. The one surface that still draws Material's field is no dialog.
      */
     @Test
     fun `no dialog goes back to the raw Material text field`() {
@@ -304,10 +304,7 @@ class SharedSurfaceOwnershipTest {
             "Snackbar" to setOf(SnackbarOwner)
         )
 
-        private val RawTextFieldSurfaces = setOf(
-            "DetailSmartSuggestionSection.kt",
-            "SigningTextDraftPanel.kt"
-        )
+        private val RawTextFieldSurfaces = setOf("DetailSmartSuggestionSection.kt")
 
         private val ProductionRoots = listOf("app", "core", "data", "domain", "feature", "ui")
 

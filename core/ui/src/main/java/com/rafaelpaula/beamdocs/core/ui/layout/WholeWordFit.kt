@@ -2,6 +2,8 @@ package com.rafaelpaula.beamdocs.core.ui.layout
 
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 
 // The one rule that keeps the words of a large text whole (Rafael 2026-12-10, the folder name; since
 // 2026-12-22 also the Settings subpage bar), and the one measure of a text's widest word.
@@ -20,6 +22,10 @@ fun TextMeasurer.wholeWordRoleIndex(text: String, roles: List<TextStyle>, availa
 
 /** The width in px of the widest word of [text], the least a wrapped text needs to keep its words whole. */
 fun TextMeasurer.widestWordWidth(text: String, style: TextStyle): Int = widestWordWidth(this, wordsOf(text), style)
+
+/** The width of [text] on one line. */
+fun TextMeasurer.singleLineWidth(text: String, style: TextStyle, density: Density): Dp =
+    with(density) { measure(text, style, softWrap = false).size.width.toDp() }
 
 /**
  * The index of the first of [candidateCount] roles whose widest word, as [widestWordWidth] reports

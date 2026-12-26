@@ -17,25 +17,20 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
@@ -44,7 +39,6 @@ import com.rafaelpaula.beamdocs.core.ui.layout.wholeWordRoleIndex
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamColors
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamDialogTokens
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamElevation
-import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamSurface
 import com.rafaelpaula.beamdocs.core.ui.theme.BeamUi
 
@@ -206,64 +200,5 @@ fun BeamDialogMessage(text: String, modifier: Modifier = Modifier) {
         modifier = modifier,
         style = MaterialTheme.typography.bodyMedium,
         color = BeamColors.current.textSub
-    )
-}
-
-/**
- * What a text-style button of the exit question means: `Neutral` is its Save, `Destructive` its
- * Discard. [BeamDialog] and [BeamDestructiveConfirmDialog] have their own filled confirm.
- */
-internal enum class BeamDialogConfirmTone { Neutral, Destructive }
-
-@Composable
-internal fun BeamDialogDismissButton(
-    onClick: () -> Unit,
-    label: String
-) {
-    val palette = BeamColors.current
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
-        colors = ButtonDefaults.textButtonColors(contentColor = palette.textSub)
-    ) {
-        BeamDialogButtonLabel(label)
-    }
-}
-
-@Composable
-internal fun BeamDialogConfirmButton(
-    label: String,
-    onClick: () -> Unit,
-    tone: BeamDialogConfirmTone,
-    enabled: Boolean = true
-) {
-    val palette = BeamColors.current
-    // A neutral confirm is plain primary text (the label role). Only a destructive one carries a
-    // tinted container, so an irreversible choice never looks like an ordinary one.
-    val (content, container) = when (tone) {
-        BeamDialogConfirmTone.Neutral -> palette.primaryLabel to Color.Transparent
-        BeamDialogConfirmTone.Destructive -> palette.danger to palette.dangerCont
-    }
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.heightIn(min = BeamUi.minTouchTarget),
-        shape = RoundedCornerShape(BeamRadius.pill),
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = content,
-            containerColor = container,
-            disabledContentColor = palette.disabledContent
-        )
-    ) {
-        BeamDialogButtonLabel(label)
-    }
-}
-
-@Composable
-private fun BeamDialogButtonLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold
     )
 }

@@ -88,8 +88,13 @@ class SigningAddElementReachabilityInstrumentedTest(
         setContent { SigningExitDialog(inertSigningSession(signedSigningState().copy(confirmingExit = true))) }
 
         composeRule.onNodeWithText(string(R.string.fill_sign_exit_title)).assertIsDisplayed()
-        listOf(R.string.fill_sign_exit_discard, R.string.fill_sign_exit_keep_editing, R.string.fill_sign_save).forEach { id ->
-            val answer = composeRule.onNode(hasText(string(id)) and hasClickAction())
+        val answers = listOf(R.string.fill_sign_save, R.string.fill_sign_exit_keep_editing, R.string.fill_sign_exit_discard)
+        fun answer(id: Int) = composeRule.onNode(hasText(string(id)) and hasClickAction())
+        answers.map { answer(it).fetchSemanticsNode().boundsInRoot }.zipWithNext { above, below ->
+            assertTrue("exit answers are not one under the other: $above, $below", above.bottom <= below.top)
+        }
+        answers.forEach { id ->
+            val answer = answer(id)
             answer.assertIsDisplayed()
             assertTarget("exit '${string(id)}'", answer)
             assertWhole("'${string(id)}'", composeRule.onNodeWithText(string(id), useUnmergedTree = true))

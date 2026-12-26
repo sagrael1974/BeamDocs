@@ -48,16 +48,20 @@ internal fun signedSigningState(): SignDocumentUiState {
     )
 }
 
-/** A session over [state] whose callbacks do nothing, for composables that only read it. */
+/**
+ * A session over [state] whose callbacks do nothing, for composables that only read it. [onSource] hears
+ * which signature source was asked for.
+ */
 internal fun inertSigningSession(
     state: SignDocumentUiState,
-    selectionAnchor: SigningSelectionAnchor = SigningSelectionAnchor()
+    selectionAnchor: SigningSelectionAnchor = SigningSelectionAnchor(),
+    onSource: (String) -> Unit = {}
 ): SignDocumentSession = SignDocumentSession(
     state = state,
-    onDrawSignature = {},
-    onUseSavedSignature = {},
-    onScanSignature = {},
-    onPickSignature = {},
+    onDrawSignature = { onSource("draw") },
+    onUseSavedSignature = { onSource("saved") },
+    onScanSignature = { onSource("scan") },
+    onPickSignature = { onSource("photo") },
     elements = SigningSessionElements(
         actions = SigningElementActions(onSelect = {}, onPlace = { _, _ -> }, onMove = { _, _ -> }, onResize = { _, _ -> }),
         onRemove = {},

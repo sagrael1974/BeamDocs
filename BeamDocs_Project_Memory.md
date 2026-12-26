@@ -1835,13 +1835,12 @@ Adaptive/layout direction:
   classes and adaptive behavior.
 - `BeamUi.AdaptivePolicy` first slice is implemented and passed through
   `BeamAdaptiveContent`.
-- The policy drives shared quick actions, Paywall bottom/content padding and
+- The policy drives Paywall bottom/content padding and
   Signature bottom actions.
-- Shared adaptive action groups are a baseline: `BeamQuickActions` switches
-  between multi-column action tiles and full-width list rows for narrow screens
-  or large font scale; new action groups use it instead of local action-row
-  logic. Today the signature source panel uses it; Detail has its docked rail
-  and PostScan has had no quick actions since 2026-08-30.
+- The signature sources of Settings and of the editor share one adaptive group,
+  `SignatureSourceOptions`: tiles, or full-width rows when a label does not fit.
+  It replaced `BeamQuickActions`, removed with its last caller (`wypelnij-b-okna`,
+  2026-12-26); Detail has its docked rail.
 - Settings rows with trailing actions now stack the action below row copy when
   needed so long German labels do not collide with CTA text.
 - Continue extending the policy to remaining shared components such as Home
