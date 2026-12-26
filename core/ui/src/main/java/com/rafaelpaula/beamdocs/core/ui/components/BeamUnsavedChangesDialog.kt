@@ -1,6 +1,7 @@
 package com.rafaelpaula.beamdocs.core.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -15,9 +16,9 @@ import com.rafaelpaula.beamdocs.core.ui.theme.BeamRadius
  * Leaving would lose unsaved work: save it, discard it or keep editing.
  *
  * Keep editing is the dismiss, so Back and a tap outside choose it too and nothing is lost by
- * accident. Discard is the tonal danger pill at the start of the row and Save the filled confirm
- * at its end, with the outlined Keep editing between them; a row too narrow for all three wraps in
- * that order. The frame is [BeamDialogFrame]'s.
+ * accident. The three answers do not fit one row on a phone, so they stand one under the other at
+ * the dialog's full width (Rafael 2026-12-26): the filled Save, the outlined Keep editing and, last,
+ * Discard as the tonal danger pill. The frame is [BeamDialogFrame]'s.
  */
 @Composable
 fun BeamUnsavedChangesDialog(
@@ -35,21 +36,25 @@ fun BeamUnsavedChangesDialog(
         onDismissRequest = onKeepEditing,
         modifier = modifier,
         buttons = {
-            DiscardButton(discard)
-            BeamNeutralOutlinedButton(label = keepEditingLabel, onClick = onKeepEditing)
-            BeamNeutralConfirmButton(action = save)
+            BeamNeutralConfirmButton(action = save, modifier = Modifier.fillMaxWidth())
+            BeamNeutralOutlinedButton(
+                label = keepEditingLabel,
+                onClick = onKeepEditing,
+                modifier = Modifier.fillMaxWidth()
+            )
+            DiscardButton(discard, Modifier.fillMaxWidth())
         }
     )
 }
 
 /** Tonal, not filled: the question's one destructive answer, beside a Save that is the way on. */
 @Composable
-private fun DiscardButton(action: BeamDialogAction) {
+private fun DiscardButton(action: BeamDialogAction, modifier: Modifier = Modifier) {
     val palette = BeamColors.current
     TextButton(
         onClick = action.onClick,
         enabled = action.enabled,
-        modifier = Modifier.heightIn(min = BeamDialogTokens.confirmMinHeight),
+        modifier = modifier.heightIn(min = BeamDialogTokens.confirmMinHeight),
         shape = RoundedCornerShape(BeamRadius.pill),
         colors = ButtonDefaults.textButtonColors(
             contentColor = palette.danger,

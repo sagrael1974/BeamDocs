@@ -420,7 +420,7 @@
     <string name="signature_field_found">Znaleziono pole podpisu. Nadal możesz je poprawić.</string>
     <string name="scan_signature">Skanuj</string>
     <string name="pick_signature">Zdjęcie</string>
-    <string name="use_saved_signature">Użyj zapisanej</string>
+    <string name="use_saved_signature">Użyj zapisanego</string>
     <string name="signature_error_save">Nie udało się zapisać podpisu.</string>
     <string name="fill_sign_changes_saved">Zapisano zmiany.</string>
     <string name="fill_sign_error_save">Nie udało się zapisać zmian.</string>

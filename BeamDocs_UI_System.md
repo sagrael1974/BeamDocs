@@ -63,9 +63,11 @@ sources, the notes and the exit question: the part B entry below.
 ## 2026-12-26 Fill and Sign windows in Redesign B (wypelnij-b B, look only)
 
 Scope approved by Rafael on 2026-12-26 with part A. No board draws these windows;
-they follow the shared B pieces named here. Texts, conditions, order, callbacks,
-Back and the traversal order are unchanged. **Supersedes** the look clauses of the
-older Fill and Sign entries for these windows; their behaviour clauses stand.
+they follow the shared B pieces named here. Conditions, callbacks and Back are
+unchanged; so are texts and order, but for the exit question's order and the Polish
+`use_saved_signature` („Użyj zapisanego”), both Rafael 2026-12-26. **Supersedes**
+the look clauses of the older Fill and Sign entries for these windows; their
+behaviour clauses stand.
 
 - One card, `signingCard()`: `surface`, 24dp corners, lifted by
   `BeamUi.fabElevation`. The placement hint, the text panel, the keep-signature
@@ -89,8 +91,9 @@ older Fill and Sign entries for these windows; their behaviour clauses stand.
   `error-container` tile, title and body centred, Back a filled `primary` pill.
   Supersedes the `error-container` card.
 - Exit question: Save filled `primary`, Keep editing outlined in `outline-strong`,
-  Discard stays the tonal danger pill; all at least 52dp. When the three do not fit
-  one row, Save goes under the other two, in the same order.
+  Discard stays the tonal danger pill; all at least 52dp. They stand one under the
+  other at the dialog's full width, in this order from the top, as the three do not
+  fit one row on a phone (Rafael 2026-12-26). Supersedes the row that began with Discard.
 - Editor title: one line of `titleLarge` while it fits beside Save; otherwise two
   lines of `titleMedium` or `titleSmall`, no word broken, only while both fit the
   row's 48dp, so the bar never grows; otherwise one line with an ellipsis.
@@ -1522,7 +1525,7 @@ future extraction, not a component to import.
 | `BeamDestructiveConfirmDialog` | Shared confirmation surface for irreversible local actions; use it for document, folder, reminder, signature, scan-discard and comparable deletion/forget flows. Adds to the shared frame a trash tile without a label of its own, an outlined Cancel, a filled `error` confirm and a scrolling message; the look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamDialog` | Non-destructive decision or short input - consent, a name, a password, a choice from a list. Renders through the same `BeamDialogFrame` as the destructive dialog: title, optional message, content, a plain Cancel and a filled primary confirm; `icon` adds the tile above the title. An opt-in busy confirm (`BeamDialogAction.busy`, default off) is not clickable, keeps its fill and label colour and shows a spinner before the label; it is not the disabled look. The look is in Bottom Sheets, Dialogs And Full Screens. | same name |
 | `BeamDialogTextField` | The one single-line text field of a dialog, of the new-folder sheet and of the editor's text panel (with the cursor, as a `TextFieldValue`): label above the box, error row and counter under it (`BeamDialogFieldStatus`), keyboard and password options and a placeholder (`BeamDialogFieldInput`). A raw `OutlinedTextField` in a dialog fails `SharedSurfaceOwnershipTest`. | same name |
-| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Discard (danger pill, start of the row), Keep editing (outlined; the dismiss, also Back and a tap outside) and Save (filled primary, end of the row), through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
+| `BeamUnsavedChangesDialog` | Leaving would lose unsaved work: Save (filled primary), Keep editing (outlined; the dismiss, also Back and a tap outside) and Discard (danger pill), one under the other at full width, through the same `BeamDialogFrame`. Used by the fill-and-sign editor's exit. | same name |
 | `BeamSnackbarHost` | The one snackbar appearance: Material's queue, duration, action and live region on `surfaceFloating` with a primary action under Quiet Professional (under Redesign B the four `snackbar-*` roles, `docs/design.md` -> Redesign B D4a), plus the swipe-to-dismiss Material does not provide. The caller keeps its own bottom reservation above sticky bars and docks. | same name |
 | `SelectionTopAppBar` | Shared multi-select header for document surfaces; preserve the regular top-level header footprint so selection never shifts list content. | none shared: `HomeTopBar`, `DocumentsTopBar`, `SearchOverlaySelectionHeader` |
 | `SignatureSourceOptions` | The signature sources of both sheets, Settings' and the editor's: equal tiles, or full-width rows when a label does not fit (`wypelnij-b-okna`, 2026-12-26). | same name |

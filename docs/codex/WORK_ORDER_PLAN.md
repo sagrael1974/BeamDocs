@@ -14,7 +14,7 @@
 |---|---|---|
 | 0 | Rozgrzewka | zrobione (#346, #347); trzy sprawdzenia na telefonie odłożone, sekcja 3 |
 | 1 | Redesign B — fundament; obrót stron R0–R4 bez interfejsu | zrobione (29.11) |
-| 2 | Redesign B — ekrany | w toku: zostały Wypełnij i podpisz, puste stany |
+| 2 | Redesign B — ekrany | w toku: zostały puste stany |
 | 3 | Narzędzia stron — interfejs: obrót (R5) i zmiana kolejności stron | do zrobienia |
 | 4 | Skan dowodu / paszportu | do zrobienia |
 | 5 | Łączenie PDF | do zrobienia |
@@ -34,8 +34,8 @@ Terminy obok kolejności:
 
 **Zostało:**
 
-1. **Wypełnij i podpisz** w B: część A, ekran edytora (`wypelnij-b-edytor`, #453). Zostaje część B (zakres zatwierdzony 26.12): pole tekstu i daty, arkusz wyboru podpisu, komunikaty, przyciski pytania o wyjście.
-2. **Grupa 1 (zrobiona):** okna i arkusze. Wspólna ramka okien B i okno usuwania B-Usun (#448); okna neutralne: przyciski, ikony okien hasła, wspólne pole tekstowe z wierszem błędu (`okna-b-pola`, #449). Trzy arkusze (Więcej, Przenieś z wyborem folderu w PostScan i nowym folderem, Dodaj/Edytuj termin) (`arkusze-b`, #450). Przyciski pytania o wyjście z edytora: razem z „Wypełnij i podpisz”.
+1. **Wypełnij i podpisz (zrobione)** w B: część A, ekran edytora (`wypelnij-b-edytor`, #453); część B, okna edytora i niemiecki tytuł w dwóch liniach (`wypelnij-b-okna`, #454).
+2. **Grupa 1 (zrobiona):** okna i arkusze. Wspólna ramka okien B i okno usuwania B-Usun (#448); okna neutralne: przyciski, ikony okien hasła, wspólne pole tekstowe z wierszem błędu (`okna-b-pola`, #449). Trzy arkusze (Więcej, Przenieś z wyborem folderu w PostScan i nowym folderem, Dodaj/Edytuj termin) (`arkusze-b`, #450).
 3. **Puste stany** — z ilustracjami; także motyw pustej listy „Bez folderu” (dziś lupa).
 4. **Kolejka „Poprawki przepływu”** i **efekty** (niżej), każda pozycja przy swoim ekranie.
 
